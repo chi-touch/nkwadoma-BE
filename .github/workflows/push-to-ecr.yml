@@ -55,7 +55,7 @@ jobs:
           
           echo "DOCKER_TAG=$DOCKER_TAG" >> $GITHUB_ENV
           echo "SHA_TAG=$SHA_TAG" >> $GITHUB_ENV
-          echo "LATEST_TAG=$LATEST_TAG" >> $GITHUB_ENV
+          echo "LATEST_TAG=$LATEST_TAG" >> $GITHUB_ENV 
                    
       - name: Push Docker image to ECR
         run: |
