@@ -528,4 +528,15 @@ public class LoanController {
                 .build();
         return new ResponseEntity<>(apiResponse,HttpStatus.OK);
     }
+
+
+    @GetMapping("track/all/loan/progress")
+    @PreAuthorize("hasRole('LOANEE')")
+    public ResponseEntity<ApiResponse<?>> trackAllLoanProgress(@AuthenticationPrincipal Jwt meedlUser,
+                                                               @RequestParam(name = "pageSize", defaultValue = "10" )int pageSize,
+                                                               @RequestParam(name = "pageNumber", defaultValue = "0" )int pageNumber
+    ) throws MeedlException {
+
+        Page<Loan> loanProgress = loanUseCase.viewAllLoanProgress(meedlUser.getClaimAsString("sub"),pageSize,pageNumber);
+    }
 }

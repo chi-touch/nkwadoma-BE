@@ -5,10 +5,13 @@ import africa.nkwadoma.nkwadoma.domain.enums.constants.*;
 import africa.nkwadoma.nkwadoma.domain.enums.constants.identity.UserMessages;
 import africa.nkwadoma.nkwadoma.domain.enums.constants.loan.LoaneeMessages;
 import africa.nkwadoma.nkwadoma.domain.exceptions.*;
+import africa.nkwadoma.nkwadoma.domain.model.loan.Loan;
 import africa.nkwadoma.nkwadoma.domain.model.loan.Loanee;
 import africa.nkwadoma.nkwadoma.domain.validation.MeedlValidator;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.persistence.entity.loanentity.LoaneeEntity;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.mapper.loanee.LoaneeMapper;
+import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.persistence.repository.loan.LoanProjection;
+import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.persistence.repository.loan.LoaneeProjection;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.persistence.repository.loan.LoaneeRepository;
 import africa.nkwadoma.nkwadoma.domain.exceptions.loan.LoanException;
 import lombok.RequiredArgsConstructor;
@@ -95,6 +98,21 @@ public class LoaneePersistenceAdapter implements LoaneeOutputPort {
         Pageable pageRequest = PageRequest.of(pageNumber, pageSize);
         Page<LoaneeEntity> loaneeEntities =  loaneeRepository.findAll(pageRequest);
         return loaneeEntities.map(loaneeMapper::toLoanee);
+    }
+
+
+    @Override
+    public Page<Loan> viewAllLoanProgress(String id, int pageSize, int pageNumber) throws MeedlException {
+        MeedlValidator.validateUUID(id,LoaneeMessages.INVALID_LOANEE_ID.getMessage());
+        MeedlValidator.validatePageSize(pageSize);
+        MeedlValidator.validatePageNumber(pageNumber);
+
+        Pageable pageRequest = PageRequest.of(pageNumber,pageSize);
+
+        Page<LoaneeProjection> loaneeProjection =
+                loaneeRepository.findAllLoanProgress(id,pageRequest);
+
+        return null;
     }
 
     @Override

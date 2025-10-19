@@ -62,4 +62,17 @@ public interface LoaneeRepository extends JpaRepository<LoaneeEntity,String> {
                                                    @Param("organizationId") String organizationId);
 
 
+    @Query("""
+        select loanee from LoaneeEntity loanee
+           join CohortLoaneeEntity cohortLoanee ON cohortLoanee.loanee.id = loanee.id 
+           join CohortEntity cohort ON cohort.id = cohortLoanee.cohort.id    
+           join ProgramEntity program ON program.id = cohort.programId  
+           join OrganizationEntity organization ON organization.id = program.organizationIdentity.id
+           join LoanReferralEntity loanReferral ON loanReferral.cohortLoanee.id = cohortLoanee.id
+           join LoanRequestEntity loanRequest ON loanRequest.id = loanReferral.id
+           join LoanOfferEntity loanOffer on loanOffer.id = loanRequest.id
+           join LoanProductEntity loanProductEntity ON loanProductEntity.id = loanOffer.loanProduct.id  
+           left join LoanEntity loanEntity on loanEntity.loanOfferId = loanOffer.id  
+    """)
+    Page<LoaneeProjection> findAllLoanProgress(@Param("id") String id, Pageable pageRequest);
 }
