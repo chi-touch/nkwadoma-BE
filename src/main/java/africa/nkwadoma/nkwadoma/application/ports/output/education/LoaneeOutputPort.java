@@ -1,10 +1,7 @@
 package africa.nkwadoma.nkwadoma.application.ports.output.education;
 
-import africa.nkwadoma.nkwadoma.domain.enums.loanee.LoaneeStatus;
 import africa.nkwadoma.nkwadoma.domain.exceptions.MeedlException;
-import africa.nkwadoma.nkwadoma.domain.model.loan.Loan;
 import africa.nkwadoma.nkwadoma.domain.model.loan.Loanee;
-import africa.nkwadoma.nkwadoma.domain.model.loan.LoaneeLoanAggregate;
 import org.springframework.data.domain.Page;
 
 import java.util.*;
@@ -30,5 +27,4 @@ public interface LoaneeOutputPort {
 
     Page<Loanee> findAllLoanee(int pageSize, int pageNumber) throws MeedlException;
 
-    Page<Loan> viewAllLoanProgress(String id, int pageSize, int pageNumber);
 }

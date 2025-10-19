@@ -383,7 +383,7 @@ public class LoanService implements  ViewLoanReferralsUseCase,
             throw new ResourceNotFoundException("Loanee does not exist");
         }
 
-        return loaneeOutputPort.viewAllLoanProgress(loanee.get().getId(),pageSize,pageNumber);
+        return loanOutputPort.viewAllLoanProgress(loanee.get().getId(),pageSize,pageNumber);
     }
 
     private String getLoanAccountId(Loanee foundLoanee) throws MeedlException {

@@ -223,7 +223,7 @@ public interface LoanRepository extends JpaRepository<LoanEntity, String> {
           lp.interestRate as interestRate,
           l.id as loaneeId , c.id as cohortId
    
-              
+    
             from LoanEntity le
           join LoanOfferEntity loe on loe.id = le.loanOfferId
            join LoanProductEntity lp on lp.id = loe.loanProduct.id
@@ -375,4 +375,37 @@ public interface LoanRepository extends JpaRepository<LoanEntity, String> {
     THEN true ELSE false END
    """)
     boolean checkIfLoanHasStartedForLoanOffer(@Param("id") String id);
-}
+
+
+
+    @Query("""
+         select
+          loan.id as id,
+          loan.startDate as startDate,
+          loanee.userIdentity.firstName as firstName,
+          loanee.userIdentity.lastName as lastName,
+          cohortLoanee.loaneeLoanDetail.initialDeposit as initialDeposit,
+          loanRequest.createdDate as createdDate, loanRequest.loanAmountRequested as loanAmountRequested,
+          cohort.name as cohortName, cohort.startDate as cohortStartDate, loanOffer.dateTimeOffered as offerDate,
+          program.name as programName,
+          loanRequest.loanAmountApproved as loanAmountApproved,
+          cohort.tuitionAmount as tuitionAmount,
+          organization.name as referredBy,
+          loaneeLoanDetail.amountOutstanding as amountOutstanding,
+          loaneeLoanDetail.amountRepaid as amountRepaid,
+          loanProductEntity.interestRate as interestRate,
+          loanee.id as loaneeId , cohort.id as cohortId,loanOffer.id as loanOfferId
+
+           from LoaneeEntity loanee
+           join CohortLoaneeEntity cohortLoanee ON cohortLoanee.loanee.id = loanee.id
+           join LoaneeLoanDetailEntity loaneeLoanDetail ON loaneeLoanDetail.id = cohortLoanee.loaneeLoanDetail.id  
+           join CohortEntity cohort ON cohort.id = cohortLoanee.cohort.id
+           join ProgramEntity program ON program.id = cohort.programId
+           join OrganizationEntity organization ON organization.id = program.organizationIdentity.id
+           join LoanReferralEntity loanReferral ON loanReferral.cohortLoanee.id = cohortLoanee.id
+           join LoanRequestEntity loanRequest ON loanRequest.id = loanReferral.id
+           join LoanOfferEntity loanOffer on loanOffer.id = loanRequest.id
+           join LoanProductEntity loanProductEntity ON loanProductEntity.id = loanOffer.loanProduct.id  
+           left join LoanEntity loan on loan.loanOfferId = loanOffer.id  
+    """)
+    Page<LoanProjection> findAllLoanProgress(@Param("id") String id, Pageable pageRequest);}
