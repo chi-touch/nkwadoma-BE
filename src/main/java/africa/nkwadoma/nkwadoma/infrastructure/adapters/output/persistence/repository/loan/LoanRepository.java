@@ -401,5 +401,7 @@ public interface LoanRepository extends JpaRepository<LoanEntity, String> {
            join LoanOfferEntity loanOffer on loanOffer.id = loanRequest.id
            join LoanProductEntity loanProductEntity ON loanProductEntity.id = loanOffer.loanProduct.id  
            left join LoanEntity loan on loan.loanOfferId = loanOffer.id  
+               
+           where loanee.id = :id   
     """)
     Page<LoanProjection> findAllLoanProgress(@Param("id") String id, Pageable pageRequest);}

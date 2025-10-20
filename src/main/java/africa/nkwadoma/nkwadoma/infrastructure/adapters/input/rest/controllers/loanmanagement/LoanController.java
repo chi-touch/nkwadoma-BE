@@ -530,7 +530,7 @@ public class LoanController {
     }
 
 
-    @GetMapping("track/all/loan/progress")
+    @GetMapping("track/all/progress")
     @PreAuthorize("hasRole('LOANEE')")
     public ResponseEntity<ApiResponse<?>> trackAllLoanProgress(@AuthenticationPrincipal Jwt meedlUser,
                                                                @RequestParam(name = "pageSize", defaultValue = "10" )int pageSize,
