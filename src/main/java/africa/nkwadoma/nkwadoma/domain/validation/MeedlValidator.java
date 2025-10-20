@@ -89,6 +89,7 @@ public class MeedlValidator {
 
     public static void validateBigDecimalDataElement(BigDecimal dataElement, String message) throws MeedlException {
         if (dataElement == null) {
+            log.error("{}", MeedlMessages.EMPTY_INPUT_FIELD_ERROR.getMessage());
             throw new MeedlException(message);
         }
     }
@@ -239,7 +240,7 @@ public class MeedlValidator {
     }
 
     public static void validateNegativeAmount(BigDecimal itemAmount,String message) throws MeedlException {
-        MeedlValidator.validateBigDecimalDataElement(itemAmount);
+        MeedlValidator.validateBigDecimalDataElement(itemAmount, message);
         if (itemAmount.compareTo(BigDecimal.ZERO) < 0) {
             log.info("{} --- {}",LoaneeLoanBreakdownMessages.AMOUNT_CANNOT_BE_LESS_THAN_ZERO.getMessage(),itemAmount);
             throw new MeedlException(message
