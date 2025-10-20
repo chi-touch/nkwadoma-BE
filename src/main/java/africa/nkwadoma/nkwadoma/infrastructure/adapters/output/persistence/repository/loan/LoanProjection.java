@@ -51,4 +51,5 @@ public interface LoanProjection {
     Double getInterestRate();
     BigDecimal getInterestIncurred();
     String getLoanTermsAndCondition();
+    LoanType getLoanType();
 }

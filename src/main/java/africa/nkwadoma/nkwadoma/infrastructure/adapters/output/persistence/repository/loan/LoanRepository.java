@@ -380,22 +380,16 @@ public interface LoanRepository extends JpaRepository<LoanEntity, String> {
 
     @Query("""
          select
-          loan.id as id,
-          loan.startDate as startDate,
-          loanee.userIdentity.firstName as firstName,
-          loanee.userIdentity.lastName as lastName,
-          cohortLoanee.loaneeLoanDetail.initialDeposit as initialDeposit,
-          loanRequest.createdDate as createdDate, loanRequest.loanAmountRequested as loanAmountRequested,
-          cohort.name as cohortName, cohort.startDate as cohortStartDate, loanOffer.dateTimeOffered as offerDate,
-          program.name as programName,
           loanRequest.loanAmountApproved as loanAmountApproved,
-          cohort.tuitionAmount as tuitionAmount,
           organization.name as referredBy,
           loaneeLoanDetail.amountOutstanding as amountOutstanding,
           loaneeLoanDetail.amountRepaid as amountRepaid,
-          loanProductEntity.interestRate as interestRate,
-          loanee.id as loaneeId , cohort.id as cohortId,loanOffer.id as loanOfferId
-
+          loanOffer.id as loanOfferId,
+              case
+                 when loan is null then "LOAN_OFFER"
+                 when loan is not null then "LOAN_DISBURSAL"
+              end as loanType
+                  
            from LoaneeEntity loanee
            join CohortLoaneeEntity cohortLoanee ON cohortLoanee.loanee.id = loanee.id
            join LoaneeLoanDetailEntity loaneeLoanDetail ON loaneeLoanDetail.id = cohortLoanee.loaneeLoanDetail.id  

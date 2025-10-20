@@ -538,6 +538,21 @@ public class LoanController {
     ) throws MeedlException {
 
         Page<Loan> loanProgress = loanUseCase.viewAllLoanProgress(meedlUser.getClaimAsString("sub"),pageSize,pageNumber);
+        Page<AllLoanProgressResponse> allLoanProgressResponses = loanProgress.map(loanRestMapper::toAllLoanProgressResponse);
 
+        PaginatedResponse<AllLoanProgressResponse> paginatedResponse =
+                PaginatedResponse.<AllLoanProgressResponse>builder()
+                        .body(allLoanProgressResponses.getContent())
+                        .pageSize(pageSize)
+                        .pageNumber(pageNumber)
+                        .totalElement(allLoanProgressResponses.getTotalElements())
+                        .hasNextPage(allLoanProgressResponses.hasNext())
+                        .build();
+        ApiResponse<PaginatedResponse<AllLoanProgressResponse>> apiResponse = ApiResponse.<PaginatedResponse<AllLoanProgressResponse>>builder()
+                .data(paginatedResponse)
+                .message(ALL_LOAN)
+                .statusCode(HttpStatus.OK.toString())
+                .build();
+        return new ResponseEntity<>(apiResponse,HttpStatus.OK);
     }
 }
