@@ -46,6 +46,7 @@ import static africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.messag
 import static africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.message.loan.SuccessMessages.LOANEE_HAS_BEEN_REFERED;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 @Slf4j
@@ -261,7 +262,31 @@ public class CohortService implements CohortUseCase {
             log.error("While trying to view all cohort in a program, the program {} was not found.", cohort.getProgramId());
             throw new ResourceNotFoundException(PROGRAM_NOT_FOUND.getMessage());
         }
-        return cohortOutputPort.findAllCohortInAProgram(cohort);
+        Page<Cohort> cohorts = cohortOutputPort.findAllCohortInAProgram(cohort);
+
+        List<String> cohortIds = cohorts.getContent()
+                .stream()
+                .map(Cohort::getId)
+                .collect(Collectors.toList());
+
+        List<LoanBreakdown> allBreakdowns = loanBreakdownOutputPort.findAllByCohortIds(cohortIds);
+
+        Map<String, List<LoanBreakdown>> breakdownsByCohort = allBreakdowns.stream()
+                .collect(Collectors.groupingBy(
+                        loanBreakdown -> loanBreakdown.getCohort().getId(),
+                        Collectors.toList()
+                ));
+
+        cohorts.getContent().forEach(eachCohort -> {
+            List<LoanBreakdown> breakdowns = breakdownsByCohort.getOrDefault(
+                    eachCohort.getId(),
+                    Collections.emptyList()
+            );
+            eachCohort.setLoanBreakdowns(breakdowns);
+        });
+
+
+        return cohorts;
     }
 
     @Override
