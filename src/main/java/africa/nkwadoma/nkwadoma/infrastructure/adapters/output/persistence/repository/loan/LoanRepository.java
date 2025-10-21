@@ -22,7 +22,8 @@ public interface LoanRepository extends JpaRepository<LoanEntity, String> {
                  l.userIdentity.dateOfBirth as dateOfBirth, l.userIdentity.residentialAddress as residentialAddress, l.userIdentity.nationality as nationality,
                  l.userIdentity.stateOfOrigin as stateOfOrigin, l.userIdentity.stateOfResidence as stateOfResidence,
                  cle.id as cohortLoaneeId,loe.amountApproved as loanAmountApproved,lld.amountOutstanding as amountOutstanding,
-                 lld.amountRepaid as amountRepaid ,lp.interestRate as interestRate, lld.interestIncurred as interestIncurred , lp.termsAndCondition as loanTermsAndCondition
+                 lld.amountRepaid as amountRepaid ,lp.interestRate as interestRate, lld.interestIncurred as interestIncurred , lp.termsAndCondition as loanTermsAndCondition,
+                 lo.id as loanOfferId
 
           from LoanEntity le
           join LoanOfferEntity lo on lo.id = le.loanOfferId
@@ -81,7 +82,7 @@ public interface LoanRepository extends JpaRepository<LoanEntity, String> {
           lr.loanAmountRequested as loanAmountRequested,
           c.name as cohortName, c.startDate as cohortStartDate, lo.dateTimeOffered as offerDate,
           p.name as programName,lr.loanAmountApproved as loanAmountApproved,c.tuitionAmount as tuitionAmount,
-          l.id as loaneeId , c.id as cohortId
+          l.id as loaneeId , c.id as cohortId, lo.id as loanOfferId
     
     FROM LoanEntity le
     join LoanOfferEntity lo on lo.id = le.loanOfferId
@@ -113,7 +114,7 @@ public interface LoanRepository extends JpaRepository<LoanEntity, String> {
           lr.loanAmountRequested as loanAmountRequested,
           c.name as cohortName, c.startDate as cohortStartDate, loe.dateTimeOffered as offerDate,
           p.name as programName,lr.loanAmountApproved as loanAmountApproved,c.tuitionAmount as tuitionAmount,
-          l.id as loaneeId , c.id as cohortId
+          l.id as loaneeId , c.id as cohortId,loe.id as loanOfferId
 
 
           from LoanEntity le
@@ -146,7 +147,7 @@ public interface LoanRepository extends JpaRepository<LoanEntity, String> {
           lr.loanAmountApproved as loanAmountApproved,
           c.tuitionAmount as tuitionAmount,
           o.name as referredBy,
-          l.id as loaneeId , c.id as cohortId
+          l.id as loaneeId , c.id as cohortId,  loe.id as loanOfferId
 
           from LoanEntity le
           join LoanOfferEntity loe on loe.id = le.loanOfferId
@@ -221,7 +222,7 @@ public interface LoanRepository extends JpaRepository<LoanEntity, String> {
           lld.amountOutstanding as amountOutstanding,
           lld.amountRepaid as amountRepaid,
           lp.interestRate as interestRate,
-          l.id as loaneeId , c.id as cohortId
+          l.id as loaneeId , c.id as cohortId , loe.id as loanOfferId
    
               
             from LoanEntity le
@@ -270,7 +271,7 @@ public interface LoanRepository extends JpaRepository<LoanEntity, String> {
           lld.amountOutstanding as amountOutstanding,
           lld.amountRepaid as amountRepaid,
           lp.interestRate as interestRate,
-          l.id as loaneeId , c.id as cohortId
+          l.id as loaneeId , c.id as cohortId , loe.id as loanOfferId
         
             from LoanEntity le
           join LoanOfferEntity loe on loe.id = le.loanOfferId
@@ -304,7 +305,7 @@ public interface LoanRepository extends JpaRepository<LoanEntity, String> {
           lld.amountOutstanding as amountOutstanding,
           lld.amountRepaid as amountRepaid,
           lp.interestRate as interestRate,
-          l.id as loaneeId , c.id as cohortId
+          l.id as loaneeId , c.id as cohortId, loe.id as loanOfferId
 
           
               
@@ -343,7 +344,7 @@ public interface LoanRepository extends JpaRepository<LoanEntity, String> {
           lld.amountOutstanding as amountOutstanding,
           lld.amountRepaid as amountRepaid,
           lp.interestRate as interestRate,
-          l.id as loaneeId , c.id as cohortId
+          l.id as loaneeId , c.id as cohortId , loe.id as loanOfferId
                   
           
               
