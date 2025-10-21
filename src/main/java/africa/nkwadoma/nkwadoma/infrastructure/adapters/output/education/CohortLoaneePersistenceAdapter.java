@@ -195,4 +195,13 @@ public class CohortLoaneePersistenceAdapter implements CohortLoaneeOutputPort {
         return cohortLoaneeMapper.toCohortLoanee(cohortLoaneeEntity);
     }
 
+    @Override
+    public List<CohortLoanee> findAllLoaneeInCohortByCohortId(String cohortId) throws MeedlException {
+        MeedlValidator.validateUUID(cohortId,CohortMessages.INVALID_COHORT_ID.getMessage());
+
+        List<CohortLoaneeEntity> cohortLoaneeEntities = cohortLoaneeRepository.findAllCohortLoaneeByCohortId(cohortId);
+        log.info("number of loanee returned is {}", cohortLoaneeEntities.size());
+        return cohortLoaneeEntities.stream().map(cohortLoaneeMapper::toCohortLoanee).collect(Collectors.toList());
+    }
+
 }

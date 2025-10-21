@@ -193,4 +193,11 @@ public interface CohortLoaneeRepository extends JpaRepository<CohortLoaneeEntity
        where co.id = :cohortId and lo.id = :loaneeId            
     """)
     CohortLoaneeEntity findByCohortIdAndLoaneeId(@Param("loaneeId") String loaneeId,@Param("cohortId") String cohortId);
+
+
+    @Query("""
+    select cl from CohortLoaneeEntity cl
+        where cl.cohort.id = :cohortId
+    """)
+    List<CohortLoaneeEntity> findAllCohortLoaneeByCohortId(@Param("cohortId") String cohortId);
 }

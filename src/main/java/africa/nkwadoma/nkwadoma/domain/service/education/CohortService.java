@@ -7,6 +7,7 @@ import africa.nkwadoma.nkwadoma.application.ports.output.identity.OrganizationId
 import africa.nkwadoma.nkwadoma.application.ports.output.identity.UserIdentityOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.loanmanagement.LoanBreakdownOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.loanmanagement.LoanOfferOutputPort;
+import africa.nkwadoma.nkwadoma.application.ports.output.loanmanagement.LoaneeLoanDetailsOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.notification.email.AsynchronousMailingOutputPort;
 import africa.nkwadoma.nkwadoma.domain.enums.constants.loan.FinancialConstants;
 import africa.nkwadoma.nkwadoma.domain.enums.identity.ActivationStatus;
@@ -25,9 +26,12 @@ import africa.nkwadoma.nkwadoma.domain.model.identity.OrganizationIdentity;
 import africa.nkwadoma.nkwadoma.domain.model.identity.UserIdentity;
 import africa.nkwadoma.nkwadoma.domain.model.loan.LoanReferral;
 import africa.nkwadoma.nkwadoma.domain.model.loan.Loanee;
+import africa.nkwadoma.nkwadoma.domain.model.loan.LoaneeLoanBreakdown;
+import africa.nkwadoma.nkwadoma.domain.model.loan.LoaneeLoanDetail;
 import africa.nkwadoma.nkwadoma.domain.validation.MeedlValidator;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.mapper.education.CohortLoanDetailMapper;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.mapper.education.CohortMapper;
+import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.mapper.loanManagement.LoanBreakdownMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.*;
@@ -58,6 +62,7 @@ public class CohortService implements CohortUseCase {
     private final ProgramCohortOutputPort programCohortOutputPort;
     private final LoanBreakdownOutputPort loanBreakdownOutputPort;
     private final CohortMapper cohortMapper;
+    private final LoanBreakdownMapper loanBreakdownMapper;
     private final UserIdentityOutputPort userIdentityOutputPort;
     private final LoaneeUseCase loaneeUseCase;
     private final OrganizationIdentityOutputPort organizationIdentityOutputPort;
@@ -67,6 +72,7 @@ public class CohortService implements CohortUseCase {
     private final CohortLoaneeOutputPort cohortLoaneeOutputPort;
     private final LoanOfferOutputPort loanOfferOutputPort;
     private final InstituteMetricsOutputPort instituteMetricsOutputPort;
+    private final LoaneeLoanDetailsOutputPort loaneeLoanDetailsOutputPort;
 
     @Override
     public Cohort createCohort(Cohort cohort) throws MeedlException {
@@ -143,16 +149,63 @@ public class CohortService implements CohortUseCase {
         Cohort foundCohort = cohortOutputPort.findCohortById(cohort.getId());
         Program program = programOutputPort.findProgramById(foundCohort.getProgramId());
         checkIfCohortNameExist(cohort, foundCohort);
-        if (!ObjectUtils.isEmpty(foundCohort.getLoanDetail())) {
-            throw new EducationException(CohortMessages.COHORT_WITH_LOAN_DETAILS_CANNOT_BE_EDITED.getMessage());
+        if (foundCohort.getNumberOfReferredLoanee() >= 1) {
+            throw new EducationException(CohortMessages.COHORT_WITH_REFERRED_LOANEE_CANNOT_BE_EDITED.getMessage());
         }
+        boolean isThereNewTuitionAmount = !foundCohort.getTuitionAmount().equals(cohort.getTuitionAmount());
+        log.info("is there a new tuition amount == {}", isThereNewTuitionAmount);
+
+        List<LoanBreakdown> loanBreakdowns = new ArrayList<>(List.of());
+        if (! cohort.getLoanBreakdowns().isEmpty()) {
+            BigDecimal totalCohortFee = foundCohort.getTuitionAmount();
+            for (LoanBreakdown loanBreakdown : cohort.getLoanBreakdowns()) {
+               LoanBreakdown foundLoanBreakdown =  loanBreakdownOutputPort.findById(loanBreakdown.getLoanBreakdownId());
+               if (ObjectUtils.isEmpty(foundLoanBreakdown)) {
+                   throw new EducationException("Loan break down not found");
+               }
+               loanBreakdownMapper.updateLoanBreakDown(foundLoanBreakdown,loanBreakdown);
+               loanBreakdowns.add(foundLoanBreakdown);
+               totalCohortFee = totalCohortFee.add(loanBreakdown.getItemAmount());
+            }
+            foundCohort.setTotalCohortFee(totalCohortFee);
+        }
+
         cohortMapper.updateCohort(foundCohort, cohort);
         foundCohort.setUpdatedAt(LocalDateTime.now());
         foundCohort.setExpectedEndDate(foundCohort.getStartDate().plusMonths(program.getDuration()));
         activateStatus(foundCohort);
-        List<LoanBreakdown> foundLoanBreakDown = loanBreakdownOutputPort.findAllByCohortId(cohort.getId());
         cohortOutputPort.save(foundCohort);
-        foundCohort.setLoanBreakdowns(foundLoanBreakDown);
+
+        if (isThereNewTuitionAmount) {
+            List<CohortLoanee> cohortLoanees = cohortLoaneeOutputPort.findAllLoaneeInCohortByCohortId(foundCohort.getId());
+            for (CohortLoanee cohortLoanee : cohortLoanees) {
+                LoaneeLoanDetail loaneeLoanDetail = cohortLoanee.getLoaneeLoanDetail();
+                loaneeLoanDetail.setAmountRequested(loaneeLoanDetail.getAmountRequested()
+                        .subtract(loaneeLoanDetail.getTuitionAmount()));
+                log.info("amount requested after subtracting previous tuition amount === {}",loaneeLoanDetail.getAmountRequested());
+                loaneeLoanDetail.setAmountRequested(loaneeLoanDetail.getAmountRequested().add(foundCohort.getTuitionAmount()));
+                log.info("amount requested after adding new tuition amount === {}",loaneeLoanDetail.getAmountRequested());
+
+                loaneeLoanDetail.setTuitionAmount(foundCohort.getTuitionAmount());
+                loaneeLoanDetailsOutputPort.save(loaneeLoanDetail);
+            }
+            if (! loanBreakdowns.isEmpty()){
+                BigDecimal totalLoanBreakDownFee =  loanBreakdowns.stream().map(LoanBreakdown::getItemAmount)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add);
+                foundCohort.setTotalCohortFee(totalLoanBreakDownFee.add(foundCohort.getTuitionAmount()));
+            }else {
+                foundCohort.setTotalCohortFee(foundCohort.getTuitionAmount());
+            }
+            cohortOutputPort.save(foundCohort);
+        }
+
+        if (!loanBreakdowns.isEmpty()){
+            loanBreakdownOutputPort.saveAllLoanBreakDown(loanBreakdowns);
+        }else {
+            loanBreakdownOutputPort.deleteAllLoaneBreakDownAttachedToCohort(foundCohort.getId());
+        }
+
+        foundCohort.setLoanBreakdowns(loanBreakdowns);
         foundCohort.setProgramName(program.getName());
         return foundCohort;
     }

@@ -44,4 +44,5 @@ public interface CohortLoaneeOutputPort {
     CohortLoanee findByLoaneeAndCohortId(String loaneeId, String cohortId) throws MeedlException;
 
 
+    List<CohortLoanee> findAllLoaneeInCohortByCohortId(String id) throws MeedlException;
 }

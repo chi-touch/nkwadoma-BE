@@ -21,6 +21,7 @@ import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static africa.nkwadoma.nkwadoma.domain.enums.ServiceOfferingType.TRAINING;
@@ -139,6 +140,26 @@ public class CohortLoaneePersistenceAdapterTest {
         assertEquals(savedLoanee.getLoanee().getId(),loanee.getId());
         assertEquals(savedLoanee.getCohort().getId(),cohort.getId());
         assertEquals(savedLoanee.getCreatedBy(),meedleUser.getId());
+    }
+
+
+    @Order(2)
+    @Test
+    void findAllCohortLoaneeByCohortId(){
+        List<CohortLoanee> cohortLoanees = new ArrayList<>();
+        try {
+            cohortLoanees = cohortLoaneeOutputPort.findAllLoaneeInCohortByCohortId(cohort.getId());
+        }catch (MeedlException exception){
+            log.info("Failed to set up cohort loanee {}", exception.getMessage());
+        }
+        assertEquals(1, cohortLoanees.size());
+    }
+
+
+    @Test
+    void findAllCohortLoaneeByInvalidCohortId(){
+        assertThrows(MeedlException.class, ()->
+                cohortLoaneeOutputPort.findAllLoaneeInCohortByCohortId("invalid-cohort-id"));
     }
 
     @Test

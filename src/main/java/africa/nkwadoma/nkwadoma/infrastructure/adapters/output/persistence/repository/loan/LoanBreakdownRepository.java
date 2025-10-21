@@ -21,4 +21,6 @@ public interface LoanBreakdownRepository extends JpaRepository<LoanBreakdownEnti
     void deleteAllLoanBreakdownByProgramId(@Param("id") String id);
 
     LoanBreakdownEntity findByItemNameIgnoreCaseAndCohortId(String itemName, String cohortId);
+
+    void deleteAllByCohortId(String id);
 }
