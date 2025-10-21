@@ -196,6 +196,7 @@ public class LoaneeService implements LoaneeUseCase {
         updateCohortValues(cohort);
         updateMeedlPortfolio(cohortLoanee.getLoanee());
         cohortLoanee.getLoanee().setCohortId(cohort.getId());
+        cohortLoanee.getLoanee().setLoaneeLoanDetail(cohortLoanee.getLoaneeLoanDetail());
         return cohortLoanee.getLoanee();
     }
 
