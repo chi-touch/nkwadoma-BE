@@ -289,8 +289,10 @@ public class LoanProductService implements CreateLoanProductUseCase, ViewLoanPro
 //        List<String> vendorIds = getVendorIds(vendors);
 
         log.info("About to delete existing loan product vendors in update flow");
-        loanProductVendorOutputPort.deleteMultipleById(loanProductVendorIds);
+        if (!loanProductVendorIds.isEmpty()) {
+            loanProductVendorOutputPort.deleteMultipleById(loanProductVendorIds);
 //        vendorOutputPort.deleteMultipleById(vendorIds);
+        }
 
         log.info("Saving vendor and loan product vendor details in update loan product");
         vendors = vendorOutputPort.saveVendors(loanProduct.getVendors());
