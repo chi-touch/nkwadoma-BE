@@ -108,7 +108,7 @@ public class ProgramPersistenceAdapter implements ProgramOutputPort {
         MeedlValidator.validateUUID(organizationId,OrganizationMessages.ORGANIZATION_ID_IS_REQUIRED.getMessage());
         MeedlValidator.validatePageSize(pageSize);
         MeedlValidator.validatePageNumber(pageNumber);
-        PageRequest pageRequest = PageRequest.of(pageNumber, pageSize);
+        PageRequest pageRequest = PageRequest.of(pageNumber, pageSize, Sort.by(Sort.Direction.DESC, "createdAt"));
         Page<ProgramProjection> programEntities = programRepository.findAllByOrganizationIdentityId(organizationId, pageRequest);
         return programEntities.map(programMapper::mapFromProgramProjectionToProgram);
     }
@@ -151,7 +151,7 @@ public class ProgramPersistenceAdapter implements ProgramOutputPort {
     @Override
     public Page<Program> findAllPrograms(String meedlUserId, int pageSize, int pageNumber) throws MeedlException {
         OrganizationIdentity foundOrganizationIdentity = findCreatorOrganization(meedlUserId);
-        Pageable pageRequest = PageRequest.of(pageNumber, pageSize);
+        Pageable pageRequest = PageRequest.of(pageNumber, pageSize, Sort.by(Sort.Direction.DESC, "createdAt"));
         Page<ProgramProjection> programEntities = programRepository.findAllByOrganizationIdentityId(foundOrganizationIdentity.getId(), pageRequest);
         log.info("proigram entites size {}",programEntities.getContent().size());
         return programEntities.map(programMapper::mapFromProgramProjectionToProgram);
