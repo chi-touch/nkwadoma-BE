@@ -52,7 +52,7 @@ jobs:
 
       - name: Set client secret in realm export
         run: |
-          sed -i 's/\[\[CLIENT_SECRET\]\]/${KEYCLOAK_CLIENT_SECRET}/g' infra/keycloak/conf/meedl-realm-export.json
+          sed -i "s/\[\[CLIENT_SECRET\]\]/${KEYCLOAK_CLIENT_SECRET}/g" infra/keycloak/conf/meedl-realm-export.json
           grep '"secret"' ./infra/keycloak/conf/meedl-realm-export.json
 
       - name: Set up Docker Compose
