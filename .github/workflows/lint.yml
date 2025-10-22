@@ -5,8 +5,8 @@ on:
 
 env:
   ### VARS 
-  POSTGRES_IMAGE: ${{ github.vars.POSTGRES_IMAGE }}
-  POSTGRES_USER: ${{ vars.POSTGRES_USER }}
+  POSTGRES_IMAGE: ${{ env.POSTGRES_IMAGE }}
+  POSTGRES_USER: ${{ env.POSTGRES_USER }}
   
   ### SECRETS
   POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
