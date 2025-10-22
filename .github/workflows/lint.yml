@@ -83,8 +83,17 @@ jobs:
       - name: Set up Docker Compose
         uses: docker/setup-compose-action@v1.2.0
 
-      - name: Check compose config
+      - name: Run compose config
         run: docker compose -f docker-compose-ci.yml config 
+
+      - name: Build and start services
+        run: docker compose -f docker-compose-ci.yml up --build 
+
+      - name: Stop and remove services (cleanup)
+        if: always() # Ensures cleanup even if tests fail
+        run: docker compose -f docker-compose-ci.yml down 
+
+
 
             
     
