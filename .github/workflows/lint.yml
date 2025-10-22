@@ -17,7 +17,7 @@ env:
   # ===============================================================
   # KEYCLOAK ENV 
   # ===============================================================
-  KC_IMAGE: ${{ vars.KC_IMAGE }}
+  KEYCLOAK_IMAGE: ${{ var.KEYCLOAK_IMAGE }}
   KC_DB_NAME: ${{ vars.KC_DB_NAME }}
   KC_DB_USERNAME: ${{ vars.KC_DB_USERNAME }}
   KC_BOOTSTRAP_ADMIN_USERNAME: ${{ vars.KC_BOOTSTRAP_ADMIN_USERNAME }}

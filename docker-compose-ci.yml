@@ -40,7 +40,7 @@ services:
       - ./postgres/conf:/docker-entrypoint-initdb.d
 
   keycloak:
-    image: ${KC_IMAGE:?ERROR KC_IMAGE NOT SET}
+    image: ${KEYCLOAK_IMAGE:?ERROR KEYCLOAK_IMAGE NOT SET}
     command: |
       
       start-dev
@@ -50,7 +50,6 @@ services:
     #   - :9000
     environment:
       TZ: Africa/Lagos
-      KC_IMAGE: ${KEYCLOAK_IMAGE:?ERROR KEYCLOAK_IMAGE NOT SET}
       KC_DB_: ${KC_DB_NAME:?ERROR KC_DB_NAME NOT SET}
       KC_DB_URL_HOST: ${POSTGRES_HOST}
       KC_DB_PORT: ${POSTGRES_PORT}
