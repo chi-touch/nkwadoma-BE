@@ -3,6 +3,7 @@ services:
 
   db:
     image: ${POSTGRES_IMAGE:?ERROR POSTGRES_IMAGE NOT SET}
+    container_name: ${POSTGRES_HOST:?ERROR POSTGRES_HOST NOT SET}
     healthcheck:
       test: 'pg_isready -U ${POSTGRES_USER} --dbname=${POSTGRES_DB}'
       interval: 10s
@@ -51,7 +52,7 @@ services:
       TZ: Africa/Lagos
       KC_IMAGE: ${KEYCLOAK_IMAGE:?ERROR KEYCLOAK_IMAGE NOT SET}
       KC_DB_: ${KC_DB_NAME:?ERROR KC_DB_NAME NOT SET}
-      KC_DB_URL_HOST: db
+      KC_DB_URL_HOST: ${POSTGRES_HOST}
       KC_DB_PORT: ${POSTGRES_PORT}
       # KC_DOMAIN: auth.${DOMAIN:?ERROR DOMAIN NOT SET}
       KC_HOST: ${KC_HOST:?ERROR KC_HOST NOT SET}
