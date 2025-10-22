@@ -59,7 +59,7 @@ jobs:
         uses: docker/setup-compose-action@v1.2.0
 
       - name: Check compose config
-        run: docker-compose -f docker-compose-ci.yml config 
+        run: docker compose -f docker-compose-ci.yml config 
 
             
     
