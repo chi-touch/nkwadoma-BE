@@ -72,6 +72,6 @@ services:
       # - KC_HOST_BACKCHANNEL_DYNAMIC=false
       # - KC_HTTP_ENABLED=true
     volumes:
-      ./keycloak/conf:/opt/keycloak/data/import
+      - ./keycloak/conf:/opt/keycloak/data/import
     depends_on:
       - db
