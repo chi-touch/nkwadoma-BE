@@ -8,23 +8,23 @@ env:
   POSTGRES_IMAGE: ${{ vars.POSTGRES_IMAGE }}
   POSTGRES_USER: ${{ vars.POSTGRES_USER }}
   POSTGRES_DB: ${{ vars.POSTGRES_DB }}
-  POSTGRES_PORT: ${{ vars.POSTGRES_PORT:? NOT SET }}
-  POSTGRES_HOST: ${{ vars.POSTGRES_HOST:? NOT SET }}
-  PGUSER: ${{ vars.PGUSER:? NOT SET }}
-  REPLICATION_SLOT_1: ${{ vars.REPLICATION_SLOT_1:? NOT SET }}
-  REPLICATION_SLOT_2: ${{ vars.REPLICATION_SLOT_2:? NOT SET }}
+  POSTGRES_PORT: ${{ vars.POSTGRES_PORT }}
+  POSTGRES_HOST: ${{ vars.POSTGRES_HOST }}
+  PGUSER: ${{ vars.PGUSER }}
+  REPLICATION_SLOT_1: ${{ vars.REPLICATION_SLOT_1 }}
+  REPLICATION_SLOT_2: ${{ vars.REPLICATION_SLOT_2 }}
 
   # ===============================================================
   # KEYCLOAK ENV 
   # ===============================================================
-  KC_IMAGE: ${{ vars.KC_IMAGE:? NOT SET }}
-  KC_DB_NAME: ${{ vars.KC_DB_NAME:? NOT SET }}
-  KC_DB_USERNAME: ${{ vars.KC_DB_USERNAME:? NOT SET }}
-  KC_BOOTSTRAP_ADMIN_USERNAME: ${{ vars.KC_BOOTSTRAP_ADMIN_USERNAME:? NOT SET }}
-  KC_DB_HOST: ${{ vars.KC_DB_HOST:? NOT SET }}
-  KC_DB_PORT: ${{ vars.KC_DB_PORT:? NOT SET }}
-  KC_HTTP_PORT: ${{ vars.KC_HTTP_PORT:? NOT SET }}
-  KC_HOST: ${{ vars.KC_HOST:? NOT SET }}
+  KC_IMAGE: ${{ vars.KC_IMAGE }}
+  KC_DB_NAME: ${{ vars.KC_DB_NAME }}
+  KC_DB_USERNAME: ${{ vars.KC_DB_USERNAME }}
+  KC_BOOTSTRAP_ADMIN_USERNAME: ${{ vars.KC_BOOTSTRAP_ADMIN_USERNAME }}
+  KC_DB_HOST: ${{ vars.KC_DB_HOST }}
+  KC_DB_PORT: ${{ vars.KC_DB_PORT }}
+  KC_HTTP_PORT: ${{ vars.KC_HTTP_PORT }}
+  KC_HOST: ${{ vars.KC_HOST }}
   
   ### SECRETS
   POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
