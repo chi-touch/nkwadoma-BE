@@ -1,0 +1,63 @@
+name: Super linter
+
+on:
+  push:
+
+env:
+  ### VARS 
+  POSTGRES_IMAGE: ${{ vars.POSTGRES_IMAGE }}
+  POSTGRES_USER: ${{ vars.POSTGRES_USER }}
+  
+  ### SECRETS
+  POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+  PGPASSWORD: ${{ secrets.PGPASSWORD }}
+  
+  # ==============================================================
+  # KEYCLOAK SECRETS 
+  # ==============================================================
+  KEYCLOAK_CLIENT_SECRET: ${{ secrets.KEYCLOAK_CLIENT_SECRET }}
+  KC_DB_PASSWORD: ${{ secrets.KC_DB_PASSWORD }}
+  KC_BOOTSTRAP_ADMIN_PASSWORD: ${{ secrets.KC_BOOTSTRAP_ADMIN_PASSWORD }}
+  
+  # ==============================================================
+  # API SECRETS
+  # ==============================================================
+  PREMBLY_LIVE_APP_KEY: ${{ secrets.PREMBLY_LIVE_APP_KEY }}
+  JWT_SECRET: ${{ secrets.JWT_SECRET }}
+  APP_DB_PASSWORD: ${{ secrets.APP_DB_PASSWORD }}
+  IV_AES_KEY: ${{ secrets.IV_AES_KEY }}
+  EMAIL_PASSWORD: ${{ secrets.EMAIL_PASSWORD }}
+  AES_SECRET_KEY: ${{ secrets.AES_SECRET_KEY }}
+  CREDIT_REGISTRY_PASSWORD: ${{ secrets.CREDIT_REGISTRY_PASSWORD }}
+
+  ### ENV
+
+
+
+jobs:
+  build:
+    name: Build Code Base
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Super-Linter
+        uses: docker://github/super-linter:v4
+        env:
+          VALIDATE_ALL_CODEBASE: false
+
+      - name: Set client secret in realm export
+        run: |
+          sed -i 's/\[\[CLIENT_SECRET\]\]/${KEYCLOAK_CLIENT_SECRET}/g' infra/keycloak/conf/meedl-realm-export.json
+          grep '"secret"' ./infra/keycloak/conf/meedl-realm-export.json
+
+      - name: Set up Docker Compose
+        uses: docker/setup-compose-action@v1.2.0
+
+            
+    
+                    
