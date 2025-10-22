@@ -11,6 +11,7 @@ public enum ContextMessages {
     CONTEXT_ROLE("role"),
     CONTEXT_LOAN_OFFER_ID("loanOfferId"),
     CONTEXT_LINK("link"),
+    CONTEXT_START_DATE("startDate"),
     CONTEXT_FIRST_NAME("firstName"),
     CONTEXT_VEHICLE_NAME("vehicleName"),
     CONTEXT_DEACTIVATION_REASON("deactivationReason"),

@@ -1,6 +1,7 @@
 package africa.nkwadoma.nkwadoma.application.ports.input.loanmanagement;
 
 import africa.nkwadoma.nkwadoma.domain.exceptions.MeedlException;
+import africa.nkwadoma.nkwadoma.domain.model.loan.Loan;
 import africa.nkwadoma.nkwadoma.domain.model.loan.disbursement.DisbursementRule;
 import org.springframework.data.domain.Page;
 
@@ -20,4 +21,6 @@ public interface DisbursementRuleUseCase {
     Page<DisbursementRule> search(DisbursementRule disbursementRule) throws MeedlException;
 
     DisbursementRule applyDisbursementRuleToLoans(DisbursementRule disbursementRule) throws MeedlException;
+
+    void applyDisbursementRUleOnLoanStart(String disbursementRulId, Loan loan) throws MeedlException;
 }

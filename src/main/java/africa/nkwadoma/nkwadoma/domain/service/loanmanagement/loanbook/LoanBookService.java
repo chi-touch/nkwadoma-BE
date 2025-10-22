@@ -229,6 +229,7 @@ public class LoanBookService implements LoanBookUseCase {
                         log.info("loan referral is {}", loanReferral);
                         LoanRequest loanRequest = acceptLoanRequest(cohortLoanee, loanReferral, loanBook);
                         log.info("loan request is {}", loanRequest);
+                        loanRequest.setActorId(loanBook.getActorId());
                         loanRequest.setLoanee(cohortLoanee.getLoanee());
                         acceptLoanOffer(loanRequest);
                         startLoan(loanRequest,cohortLoanee.getLoaneeLoanDetail().getLoanStartDate());
@@ -241,7 +242,12 @@ public class LoanBookService implements LoanBookUseCase {
     private void startLoan(LoanRequest loanRequest, LocalDateTime loanStartDate) throws MeedlException {
         log.info("loan request is {}", loanRequest);
         log.info("The loan start date is {} for user with email {}", loanStartDate, loanRequest.getLoanee().getUserIdentity().getEmail());
-        Loan loan = Loan.builder().loaneeId(loanRequest.getLoanee().getId()).startDate(loanStartDate).loanOfferId(loanRequest.getId()).build();
+        Loan loan = Loan.builder()
+                .loaneeId(loanRequest.getLoanee().getId())
+                .startDate(loanStartDate)
+                .loanOfferId(loanRequest.getId())
+                .actorId(loanRequest.getActorId())
+                .build();
         loanUseCase.startLoan(loan);
         log.info("Loan started for loanee {}", loanRequest.getLoanee().getUserIdentity().getEmail());
     }

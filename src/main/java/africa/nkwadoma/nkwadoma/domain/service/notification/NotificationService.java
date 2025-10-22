@@ -215,6 +215,20 @@ public class NotificationService implements OrganizationEmployeeEmailUseCase, Se
     }
 
     @Override
+    public void sendLoaneeLoanStartEmail(Loan savedLoan) throws MeedlException {
+        UserIdentity userIdentity = savedLoan.getUserIdentity();
+        Context context = emailOutputPort.getLoaneeStartLoanContextLink(getLink(userIdentity),savedLoan);
+        Email email = Email.builder()
+                .context(context)
+                .subject(LoaneeMessages.LOAN_HAS_STARTED.getMessage())
+                .to(userIdentity.getEmail())
+                .template(LoaneeMessages.START_LOAN.getMessage())
+                .firstName(userIdentity.getFirstName())
+                .build();
+        sendMail(userIdentity,email);
+    }
+
+    @Override
     public void sendPortforlioManagerEmail(UserIdentity portfolioManager, LoanOffer loanOffer) {
         Context context = emailOutputPort.getNameAndLinkContextAndLoanOfferIdAndLoaneeId(portfolioManager.getFirstName(),
                 getLoanOfferAndLoaneeLink(loanOffer.getId(),loanOffer.getLoaneeId()));
@@ -251,8 +265,9 @@ public class NotificationService implements OrganizationEmployeeEmailUseCase, Se
     public MeedlNotification sendNotification(MeedlNotification meedlNotification) throws MeedlException {
         meedlNotification.setTimestamp(LocalDateTime.now());
         meedlNotification.validate();
-        UserIdentity userIdentity = userIdentityOutputPort.findById(meedlNotification.getUser().getId());
-        if (ObjectUtils.isEmpty(userIdentity)) {
+        boolean userExistById = userIdentityOutputPort.existById(meedlNotification.getUser().getId());
+        if (!userExistById) {
+            log.error("User doesn't exist by id {} when trying to send notification", meedlNotification.getUser().getId());
             throw new MeedlNotificationException("Un-Existing user cannot receive notification");
         }
         log.info("is read at the point of sending notification {}",meedlNotification.isRead());

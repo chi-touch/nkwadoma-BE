@@ -145,6 +145,12 @@ public class UserIdentityAdapter implements UserIdentityOutputPort {
         userEntityRepository.save(userEntity);
     }
 
+    @Override
+    public boolean existById(String id) throws MeedlException {
+        MeedlValidator.validateUUID(id, UserMessages.INVALID_USER_ID.getMessage());
+        return userEntityRepository.existsById(id);
+    }
+
     private void validateRoles(Set<IdentityRole> roles) throws MeedlException {
         MeedlValidator.validateCollection(roles, "Please provide a list of roles for search for.");
         roles.forEach(identityRole -> {

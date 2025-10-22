@@ -3,6 +3,7 @@ package africa.nkwadoma.nkwadoma.application.ports.output.notification.email;
 
 import africa.nkwadoma.nkwadoma.domain.exceptions.*;
 import africa.nkwadoma.nkwadoma.domain.model.identity.UserIdentity;
+import africa.nkwadoma.nkwadoma.domain.model.loan.Loan;
 import africa.nkwadoma.nkwadoma.domain.model.notification.*;
 import org.thymeleaf.context.*;
 
@@ -33,4 +34,6 @@ public interface EmailOutputPort {
     Context getFirstNameAndCompanyNameAndLinkContextAndInvestmentVehicleName(String financierToVehicleLink, String firstName, String investmentVehicleName, String companyName);
 
     Context getDeactivateOrganizationContext(String firstName, String name, String deactivationReason);
+
+    Context getLoaneeStartLoanContextLink(String link, Loan loan);
 }

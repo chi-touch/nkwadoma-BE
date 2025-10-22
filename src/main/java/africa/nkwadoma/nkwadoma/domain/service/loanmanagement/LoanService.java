@@ -8,6 +8,7 @@ import africa.nkwadoma.nkwadoma.application.ports.output.investmentvehicle.Inves
 import africa.nkwadoma.nkwadoma.application.ports.output.loanmanagement.*;
 import africa.nkwadoma.nkwadoma.application.ports.output.loanmanagement.loanProduct.LoanProductOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.meedlportfolio.PortfolioOutputPort;
+import africa.nkwadoma.nkwadoma.application.ports.output.notification.email.AsynchronousMailingOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.notification.meedlNotification.AsynchronousNotificationOutputPort;
 import africa.nkwadoma.nkwadoma.domain.enums.identity.IdentityRole;
 import africa.nkwadoma.nkwadoma.domain.enums.constants.*;
@@ -79,12 +80,16 @@ public class LoanService implements  ViewLoanReferralsUseCase,
     private final LoaneeLoanAggregateMapper loaneeLoanAggregateMapper;
     private final PortfolioOutputPort portfolioOutputPort;
     private final CohortLoaneeOutputPort cohortLoaneeOutputPort;
+    private final DisbursementRuleUseCase disbursementRuleUseCase;
+    private final AsynchronousMailingOutputPort asynchronousMailingOutputPort;
 
     @Override
     public Loan startLoan(Loan loan) throws MeedlException {
-        log.info("------> loan---> {}", loan);
+        log.info("------> loan---💸💰> {}", loan);
         MeedlValidator.validateObjectInstance(loan, LoanMessages.LOAN_CANNOT_BE_EMPTY.getMessage());
         MeedlValidator.validateUUID(loan.getLoaneeId(), LoaneeMessages.PLEASE_PROVIDE_A_VALID_LOANEE_IDENTIFICATION.getMessage());
+        String disbursementRuleId = loan.getDisbursementRuleId();
+        UserIdentity actor = userIdentityOutputPort.findById(loan.getActorId());
         Loanee foundLoanee = loaneeOutputPort.findLoaneeById(loan.getLoaneeId());
         LoanOffer loanOffer = loanOfferOutputPort.findLoanOfferById(loan.getLoanOfferId());
         if (! foundLoanee.getId().equals(loanOffer.getLoaneeId())) {
@@ -117,17 +122,49 @@ public class LoanService implements  ViewLoanReferralsUseCase,
         }
 
         Loan savedLoan = loanOutputPort.save(loan);
-        updateLoanProductOutstandingAmount(loanOffer, savedLoan);
+        updateLoanProductOutstandingAmount(loanOffer);
         log.info("Saved loan: {}", savedLoan);
         updateLoanDetail(foundLoanee,loanOffer,savedLoan.getStartDate());
         String referBy = loanOutputPort.findLoanReferal(savedLoan.getId());
         CohortLoanee cohortLoanee = cohortLoaneeOutputPort.findCohortLoaneeByLoanId(savedLoan.getId());
         updateLoanDisbursalOnLoamMatrics(referBy,cohortLoanee.getOnboardingMode());
         updateInvestmentVehicleTalentFunded(savedLoan);
+        setSavedLoanOtherDetails(loan, savedLoan, foundLoanee, actor, disbursementRuleId, referBy, loanOffer);
+        addDisbursementRule(disbursementRuleId, savedLoan);
+        asynchronousNotificationOutputPort.sendNotificationsOnLoanStart(savedLoan);
+        asynchronousMailingOutputPort.sendLoaneeLoanStartEmail(savedLoan);
+
         return savedLoan;
     }
 
-    private void updateLoanProductOutstandingAmount(LoanOffer loanOffer, Loan savedLoan) throws MeedlException {
+
+    private static void setSavedLoanOtherDetails(Loan loan, Loan savedLoan, Loanee foundLoanee, UserIdentity actor, String disbursementRuleId, String referBy, LoanOffer loanOffer) {
+        log.info("Saved loan start date {}", savedLoan.getStartDate());
+        log.info("Saved loan loanee {}", savedLoan.getLoanee());
+        log.info("Saved loan actor {}", savedLoan.getUserIdentity());
+        savedLoan.setStartDate(loan.getStartDate());
+        savedLoan.setLoanee(foundLoanee);
+        savedLoan.setUserIdentity(actor);
+        savedLoan.setDisbursementRuleId(disbursementRuleId);
+        savedLoan.setReferredBy(referBy);
+        savedLoan.setLoanAmountApproved(loanOffer.getAmountApproved());
+    }
+
+    private void addDisbursementRule(String disbursementRuleId, Loan savedLoan) throws MeedlException {
+        if (StringUtils.isNotEmpty(disbursementRuleId)){
+            log.info("Disbursement rule id was provided");
+            try {
+                disbursementRuleUseCase.applyDisbursementRUleOnLoanStart(disbursementRuleId, savedLoan);
+            } catch (MeedlException e) {
+                log.warn("Apply disbursement rule failed on start loan error: {}",e.getMessage(), e);
+                asynchronousNotificationOutputPort
+                        .notifyMeedlAdminOfApplyDisbursementRuleOnStartLoanFailure(e.getMessage(), savedLoan);
+            }
+        }
+    }
+
+
+    private void updateLoanProductOutstandingAmount(LoanOffer loanOffer) throws MeedlException {
         LoanProduct loanProduct = loanProductOutputPort.findLoanProductByLoanOfferId(loanOffer.getId());
         if (ObjectUtils.isEmpty(loanProduct.getTotalOutstandingLoan())){
             loanProduct.setTotalOutstandingLoan(BigDecimal.ZERO);
