@@ -4,9 +4,9 @@ services:
     build:
       context: .
       dockerfile: Dockerfile-ci
-    command: ["mvn", "test"]
+    command: ["mvn", "-B",  "clean",  "test",  "-Dspring.profiles.active=dev"]
     volumes:
-      - maven-cache:/root/.m2
+      - ~/.m2:/root/.m2
     depends_on:
       - keycloak
       - db
@@ -18,9 +18,9 @@ services:
       - DDL=${DDL:?ERROR DDL NOT SET}
       - DIALECT=${DIALECT:?ERROR DIALECT NOT SET}
       - APPLICATION_NAME=${APPLICATION_NAME:?ERROR APPLICATION_NAME NOT SET}
-      - PORT=${PORT:?ERROR PORT NOT SET}
+      - PORT=${API_PORT:?ERROR API_PORT NOT SET}
       - PROFILE=${PROFILE:?ERROR PROFILE NOT SET}
-      - KEYCLOAK_PASSWORD=${KEYCLOAK_PASSWORD:?ERROR KEYCLOAK_PASSWORD NOT SET}
+      - KEYCLOAK_PASSWORD=${KC_BOOTSTRAP_ADMIN_PASSWORD:?ERROR KC_BOOTSTRAP_ADMIN_PASSWORD NOT SET}
       - KEYCLOAK_USERNAME=${KEYCLOAK_USERNAME:?ERROR KEYCLOAK_USERNAME NOT SET}
       - KEYCLOAK_SERVER=${KEYCLOAK_SERVER:?ERROR KEYCLOAK_SERVER NOT SET}
       - KEYCLOAK_CLIENT_ID=${KEYCLOAK_CLIENT_ID:?ERROR KEYCLOAK_CLIENT_ID NOT SET}
@@ -92,11 +92,8 @@ services:
       -c max_wal_senders=10 
       -c max_replication_slots=10 
       -c hot_standby_feedback=on
-      # -c synchronous_commit='*'
-      # -c synchronous_standby_name='*'
-      # -c wal_log_hint=on
     volumes:
-      - ./postgres/conf:/docker-entrypoint-initdb.d
+      - ./infra/postgres/conf:/docker-entrypoint-initdb.d
 
   keycloak:
     image: ${KEYCLOAK_IMAGE:?ERROR KEYCLOAK_IMAGE NOT SET}
@@ -129,6 +126,6 @@ services:
       # - KC_HOST_BACKCHANNEL_DYNAMIC=false
       KC_HTTP_ENABLED: true
     volumes:
-      - ./keycloak/conf:/opt/keycloak/data/import
+      - ./infra/keycloak/conf:/opt/keycloak/data/import
     depends_on:
       - db

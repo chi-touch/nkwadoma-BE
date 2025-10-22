@@ -41,3 +41,4 @@ docker-compose-local.yml
 .secrets
 .vars
 .env
+*.log
