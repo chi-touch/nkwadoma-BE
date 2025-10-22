@@ -87,7 +87,9 @@ jobs:
         run: docker compose -f docker-compose-ci.yml config 
 
       - name: Build and start services
-        run: docker compose -f docker-compose-ci.yml up --build 
+        run: |
+          docker compose -f docker-compose-ci.yml up --build -d --abort-on-container-exit
+          docker compose -f docker-compose-ci.yml logs
 
       - name: Stop and remove services (cleanup)
         if: always() # Ensures cleanup even if tests fail
