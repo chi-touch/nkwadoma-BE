@@ -36,6 +36,13 @@ env:
   KEYCLOAK_CLIENT_SECRET: ${{ secrets.KEYCLOAK_CLIENT_SECRET }}
   KC_DB_PASSWORD: ${{ secrets.KC_DB_PASSWORD }}
   KC_BOOTSTRAP_ADMIN_PASSWORD: ${{ secrets.KC_BOOTSTRAP_ADMIN_PASSWORD }}
+
+  # ===============================================================
+  # API ENV 
+  # ===============================================================
+  APP_DB_NAME: ${{ vars.APP_DB_NAME }}
+  APP_DB_USERNAME: ${{ vars.APP_DB_USERNAME }}
+  APP_DB_URL: ${{ vars.APP_DB_URL }}
   
   # ==============================================================
   # API SECRETS
