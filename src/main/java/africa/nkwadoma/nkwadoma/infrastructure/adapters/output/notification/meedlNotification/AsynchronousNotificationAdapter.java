@@ -579,16 +579,19 @@ public class AsynchronousNotificationAdapter implements AsynchronousNotification
     public void sendNotificationsOnLoanStart(Loan savedLoan) {
         try {
             sendLoaneeStartLoanNotification(savedLoan);
+            log.info("Send Loanee Start Loan Notification successful");
         } catch (MeedlException e) {
             log.error("Error sending loanee loan start notification {}", e.getMessage(), e);
         }
         try {
             sendOrganizationNotificationOnStartLoan(savedLoan);
+            log.info("send Organization Notification On Start Loan successful");
         } catch (MeedlException e) {
             log.error("Error sending organization admins loan start notification {}", e.getMessage(), e);
         }
         try {
             sendMeedlNotificationOnStartLoan(savedLoan);
+            log.info("send Meedl Notification On Start Loan successful");
         } catch (MeedlException e) {
             log.error("Error sending meedl pm loan start notification {}", e.getMessage(), e);
         }
@@ -596,13 +599,14 @@ public class AsynchronousNotificationAdapter implements AsynchronousNotification
     }
 
     private void sendMeedlNotificationOnStartLoan(Loan savedLoan) throws MeedlException {
-        List<UserIdentity> portfolioManagers = userIdentityOutputPort.findAllByRoles(Set.of(IdentityRole.PORTFOLIO_MANAGER));
+        List<UserIdentity> portfolioManagers = userIdentityOutputPort.findAllByRoles(Set.of(IdentityRole.PORTFOLIO_MANAGER, IdentityRole.MEEDL_SUPER_ADMIN));
         UserIdentity actor = userIdentityOutputPort.findById(savedLoan.getActorId());
         for (UserIdentity portfolioManager: portfolioManagers){
             String contentDetail = getContentDetailForPmOnStartLoan(savedLoan, portfolioManager);
 
             MeedlNotification meedlNotification = MeedlNotification.builder()
                     .contentId(savedLoan.getId())
+                    .title("Loan Started")
                     .senderMail(actor.getEmail())
                     .user(portfolioManager)
                     .contentDetail(contentDetail)
@@ -654,6 +658,7 @@ public class AsynchronousNotificationAdapter implements AsynchronousNotification
 
             MeedlNotification meedlNotification = MeedlNotification.builder()
                     .contentId(savedLoan.getId())
+                    .title("Loan Started")
                     .senderMail("help@meedl.africa")
                     .user(organizationEmployeeIdentity.getMeedlUser())
                     .contentDetail(contentDetail)
@@ -739,12 +744,14 @@ public class AsynchronousNotificationAdapter implements AsynchronousNotification
 
         MeedlNotification meedlNotification = MeedlNotification.builder()
                 .contentId(savedLoan.getId())
+                .title("Loan Started")
                 .senderMail("help@meedl.africa")
                 .user(savedLoan.getLoanee().getUserIdentity())
                 .contentDetail(contentDetail)
                 .notificationFlag(NotificationFlag.LOAN_START)
                 .senderFullName("Meedl")
                 .build();
+        log.info("About to send loanee start loan in app notification");
         meedlNotificationUsecase.sendNotification(meedlNotification);
 
     }

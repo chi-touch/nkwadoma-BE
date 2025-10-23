@@ -216,7 +216,7 @@ public class NotificationService implements OrganizationEmployeeEmailUseCase, Se
 
     @Override
     public void sendLoaneeLoanStartEmail(Loan savedLoan) throws MeedlException {
-        UserIdentity userIdentity = savedLoan.getUserIdentity();
+        UserIdentity userIdentity = savedLoan.getLoanee().getUserIdentity();
         Context context = emailOutputPort.getLoaneeStartLoanContextLink(getLink(userIdentity),savedLoan);
         Email email = Email.builder()
                 .context(context)

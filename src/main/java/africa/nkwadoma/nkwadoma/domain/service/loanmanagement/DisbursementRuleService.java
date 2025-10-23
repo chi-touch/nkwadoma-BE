@@ -185,6 +185,7 @@ public class DisbursementRuleService  implements DisbursementRuleUseCase {
     public void applyDisbursementRUleOnLoanStart(String disbursementRulId, Loan loan) throws MeedlException {
         DisbursementRule foundDisbursementRule = disbursementRuleOutputPort.findById(disbursementRulId);
         checkIfDisbursementRuleCanBeAppliedToLoan(loan, foundDisbursementRule);
+        foundDisbursementRule.setUserIdentity(loan.getUserIdentity());
         applyDisbursementRuleToLoan(loan, foundDisbursementRule);
 
     }

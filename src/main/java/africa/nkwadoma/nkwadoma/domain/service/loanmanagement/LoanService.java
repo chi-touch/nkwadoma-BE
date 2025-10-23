@@ -131,6 +131,7 @@ public class LoanService implements  ViewLoanReferralsUseCase,
         updateInvestmentVehicleTalentFunded(savedLoan);
         setSavedLoanOtherDetails(loan, savedLoan, foundLoanee, actor, disbursementRuleId, referBy, loanOffer);
         addDisbursementRule(disbursementRuleId, savedLoan);
+        log.info("Sending start loan notifications...");
         asynchronousNotificationOutputPort.sendNotificationsOnLoanStart(savedLoan);
         asynchronousMailingOutputPort.sendLoaneeLoanStartEmail(savedLoan);
 
@@ -145,6 +146,7 @@ public class LoanService implements  ViewLoanReferralsUseCase,
         savedLoan.setStartDate(loan.getStartDate());
         savedLoan.setLoanee(foundLoanee);
         savedLoan.setUserIdentity(actor);
+        savedLoan.setActorId(actor.getId());
         savedLoan.setDisbursementRuleId(disbursementRuleId);
         savedLoan.setReferredBy(referBy);
         savedLoan.setLoanAmountApproved(loanOffer.getAmountApproved());
