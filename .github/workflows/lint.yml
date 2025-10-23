@@ -21,10 +21,11 @@ env:
   KC_DB_NAME: ${{ vars.KC_DB_NAME }}
   KC_DB_USERNAME: ${{ vars.KC_DB_USERNAME }}
   KC_BOOTSTRAP_ADMIN_USERNAME: ${{ vars.KC_BOOTSTRAP_ADMIN_USERNAME }}
-  KC_DB_HOST: ${{ vars.KC_DB_HOST }}
-  KC_DB_PORT: ${{ vars.KC_DB_PORT }}
+  KC_DB_HOST: ${{ vars.KC_POSTGRES_HOST }}
+  KC_DB_PORT: ${{ vars.POSTGRES_PORT }}
   KC_HTTP_PORT: ${{ vars.KC_HTTP_PORT }}
   KC_HOST: ${{ vars.KC_HOST }}
+  KC_HOST_URL: ${{ vars.KC_HOST }}${{ vars.KC_HTTP_PORT }}
   
   ### SECRETS
   POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
@@ -140,11 +141,27 @@ jobs:
           sed -i "s/\[\[CLIENT_SECRET\]\]/${KEYCLOAK_CLIENT_SECRET}/g" infra/keycloak/conf/meedl-realm-export.json
           grep '"secret"' ./infra/keycloak/conf/meedl-realm-export.json
 
+      - name: Set APP_DB_URL
+        run: |
+          if [[ -z ${APP_DB_URL// /} ]]; then 
+            echo "Setting APP_DB_URL..."
+            echo "APP_DB_URL=jdbc:postgresql://${POSTGRES_HOST}:${POSTGRES_PORT}/${APP_DB_NAME}" >> ${GITHUB_ENV}
+          else
+            echo "Nothing to set in APP_DB_URL..."
+          fi
+
       - name: Set up Docker Compose
         uses: docker/setup-compose-action@v1.2.0
 
       - name: Run compose config
         run: docker compose -f docker-compose-ci.yml config 
+    
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build and start services
         run: |
