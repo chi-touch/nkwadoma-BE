@@ -165,6 +165,7 @@ jobs:
 
       - name: Build and start services
         run: |
+          echo ${{ secrets.GHCR_PAT }} | docker login ghcr.io -u ${{ vars.GHCR_USER }} --password-stdin
           docker compose -f docker-compose-ci.yml up --build --abort-on-container-exit -V
         #   docker compose -f docker-compose-ci.yml logs
 
