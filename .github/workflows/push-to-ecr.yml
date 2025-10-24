@@ -45,9 +45,9 @@ jobs:
       - name: Tag Docker image with commit sha + timestamp
         run: |
           TIMESTAMP=$(TZ=Africa/Lagos date +'%Y%m%d%H%M')
-          DOCKER_TAG=${{ env.REPO_URL }}:uat-${TIMESTAMP}
-          SHA_TAG=${{ env.REPO_URL }}:uat-$GITHUB_SHA
-          LATEST_TAG=${{ env.REPO_URL }}:uat-Latest
+          DOCKER_TAG=${{ env.REPO_URL }}:sys-${TIMESTAMP}
+          SHA_TAG=${{ env.REPO_URL }}:sys-$GITHUB_SHA
+          LATEST_TAG=${{ env.REPO_URL }}:sys-Latest
           
           docker tag ${{ env.REPO_URL }}:$GITHUB_SHA $DOCKER_TAG
           docker tag ${{ env.REPO_URL }}:$GITHUB_SHA $SHA_TAG
@@ -55,7 +55,7 @@ jobs:
           
           echo "DOCKER_TAG=$DOCKER_TAG" >> $GITHUB_ENV
           echo "SHA_TAG=$SHA_TAG" >> $GITHUB_ENV
-          echo "LATEST_TAG=$LATEST_TAG" >> $GITHUB_ENV
+          echo "LATEST_TAG=$LATEST_TAG" >> $GITHUB_ENV 
                    
       - name: Push Docker image to ECR
         run: |
