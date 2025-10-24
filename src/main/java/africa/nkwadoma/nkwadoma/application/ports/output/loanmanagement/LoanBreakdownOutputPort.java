@@ -17,6 +17,8 @@ public interface LoanBreakdownOutputPort {
 
     LoanBreakdown findByItemNameAndCohortId(String itemName,String cohortId) throws MeedlException;
 
+    List<LoanBreakdown> findAllByCohortIds(List<String> cohortIds);
+
     LoanBreakdown findById(String loanBreakdownId) throws MeedlException;
 
     void deleteAllLoaneBreakDownAttachedToCohort(String id) throws MeedlException;

@@ -362,7 +362,31 @@ public class CohortService implements CohortUseCase {
             log.error("While trying to view all cohort in a program, the program {} was not found.", cohort.getProgramId());
             throw new ResourceNotFoundException(PROGRAM_NOT_FOUND.getMessage());
         }
-        return cohortOutputPort.findAllCohortInAProgram(cohort);
+        Page<Cohort> cohorts = cohortOutputPort.findAllCohortInAProgram(cohort);
+
+        List<String> cohortIds = cohorts.getContent()
+                .stream()
+                .map(Cohort::getId)
+                .collect(Collectors.toList());
+
+        List<LoanBreakdown> allBreakdowns = loanBreakdownOutputPort.findAllByCohortIds(cohortIds);
+
+        Map<String, List<LoanBreakdown>> breakdownsByCohort = allBreakdowns.stream()
+                .collect(Collectors.groupingBy(
+                        loanBreakdown -> loanBreakdown.getCohort().getId(),
+                        Collectors.toList()
+                ));
+
+        cohorts.getContent().forEach(eachCohort -> {
+            List<LoanBreakdown> breakdowns = breakdownsByCohort.getOrDefault(
+                    eachCohort.getId(),
+                    Collections.emptyList()
+            );
+            eachCohort.setLoanBreakdowns(breakdowns);
+        });
+
+
+        return cohorts;
     }
 
     @Override
@@ -442,7 +466,8 @@ public class CohortService implements CohortUseCase {
         UserIdentity userIdentity = userIdentityOutputPort.findById(userId);
 
         Cohort foundCohort = cohortOutputPort.findCohortById(cohortId);
-        List<CohortLoanee> cohortLoanees = cohortLoaneeOutputPort.findSelectedLoaneesInCohort(foundCohort.getId(), loaneeIds);
+        List<CohortLoanee> cohortLoanees = cohortLoaneeOutputPort.findSelectedLoaneesInCohort(cohortId, loaneeIds);
+        OrganizationIdentity organizationIdentity = organizationIdentityOutputPort.findById(foundCohort.getOrganizationId());
         if (cohortLoanees == null || cohortLoanees.isEmpty()){
             log.info("Loanee(s) selected is/are not referable.");
             throw new EducationException("Loanee(s) selected is/are not referable.");
@@ -450,14 +475,14 @@ public class CohortService implements CohortUseCase {
         if (cohortLoanees.size() == 1){
            LoanReferral loanReferral = inviteTrainee(cohortLoanees.get(0));
             asynchronousMailingOutputPort.notifyLoanReferralActors(List.of(loanReferral),List.of(cohortLoanees.get(0).getLoanee()),
-                    userIdentity);
+                    userIdentity, organizationIdentity);
 //            loaneeUseCase.notifyLoanReferralActors(cohortLoanees);
             return LOANEE_HAS_BEEN_REFERED;
         }
         List<LoanReferral> loanReferrals = referCohort(cohortLoanees);
         log.info("Number of referable loanees :{} ", cohortLoanees.size());
         List<Loanee> loanees = cohortLoanees.stream().map(CohortLoanee::getLoanee).toList();
-        asynchronousMailingOutputPort.notifyLoanReferralActors(loanReferrals,loanees,userIdentity);
+        asynchronousMailingOutputPort.notifyLoanReferralActors(loanReferrals,loanees,userIdentity, organizationIdentity);
 //        loaneeUseCase.notifyLoanReferralActors(cohortLoanees);
         return COHORT_INVITED;
     }

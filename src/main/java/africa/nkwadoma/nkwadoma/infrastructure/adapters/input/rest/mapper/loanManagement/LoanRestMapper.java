@@ -17,4 +17,11 @@ public interface LoanRestMapper {
     LoanQueryResponse toLoanQueryResponse(Loan loan);
 
     LoanDetailSummaryResponse toLoanSummaryDetail(LoanDetailSummary loanDetailSummary);
+
+    @Mapping(target = "loanProgressId", source = "loanOfferId")
+    @Mapping(target = "loanAmount", source = "loanAmountApproved")
+    @Mapping(target = "amountOutstanding", source = "loanAmountOutstanding")
+    @Mapping(target = "amountRepaid", source = "loanAmountRepaid")
+    @Mapping(target = "organizationName", source = "referredBy")
+    AllLoanProgressResponse toAllLoanProgressResponse(Loan loan);
 }
