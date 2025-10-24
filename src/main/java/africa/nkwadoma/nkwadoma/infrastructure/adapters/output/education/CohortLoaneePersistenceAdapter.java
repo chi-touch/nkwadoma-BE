@@ -67,14 +67,14 @@ public class CohortLoaneePersistenceAdapter implements CohortLoaneeOutputPort {
     }
 
     @Override
-    public CohortLoanee findCohortLoaneeByProgramIdAndLoaneeId(String programId, String loaneeId) throws MeedlException {
+    public boolean checkIfLoaneeExistInAnActiveCohortInSameProgram(String programId, String loaneeId) throws MeedlException {
         MeedlValidator.validateUUID(loaneeId, LoaneeMessages.INVALID_LOANEE_ID.getMessage());
         MeedlValidator.validateUUID(programId, ProgramMessages.INVALID_PROGRAM_ID.getMessage());
 
-        CohortLoaneeEntity cohortLoaneeEntity =
-                cohortLoaneeRepository.findCohortLoaneeEntityByCohort_ProgramIdAndLoanee_Id(programId,loaneeId);
-        log.info("After finding cohort loanee by program ID  = : {}", cohortLoaneeEntity);
-        return cohortLoaneeMapper.toCohortLoanee(cohortLoaneeEntity);
+        boolean isActiveInAnotherCohort =
+                cohortLoaneeRepository.checkIfLoaneeExistInAnActiveCohortInSameProgram(programId,loaneeId);
+        log.info("is loanee in an active cohort  = : {}",isActiveInAnotherCohort);
+        return isActiveInAnotherCohort;
     }
 
     @Override

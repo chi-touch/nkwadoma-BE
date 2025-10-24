@@ -25,8 +25,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static africa.nkwadoma.nkwadoma.domain.enums.ServiceOfferingType.TRAINING;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
@@ -203,17 +202,15 @@ public class CohortLoaneePersistenceAdapterTest {
 
     @Order(3)
     @Test
-    void findCohortLoaneeByProgramIdAndLoaneeId(){
-        CohortLoanee foundCohortLoanee;
+    void checkIfLoaneeExistInAnActiveCohortInSameProgram(){
+        boolean isActiveInCohort;
         try {
-            foundCohortLoanee = cohortLoaneeOutputPort.findCohortLoaneeByProgramIdAndLoaneeId(cohort.getProgramId(),loanee.getId());
+            isActiveInCohort = cohortLoaneeOutputPort.checkIfLoaneeExistInAnActiveCohortInSameProgram(cohort.getProgramId(),loanee.getId());
         } catch (MeedlException exception) {
             log.info("Failed to find  cohort loanee {}", exception.getMessage());
             throw new RuntimeException(exception);
         }
-        assertEquals(foundCohortLoanee.getLoanee().getId(),loanee.getId());
-        assertEquals(foundCohortLoanee.getCohort().getId(),cohort.getId());
-        assertEquals(foundCohortLoanee.getCreatedBy(),meedleUser.getId());
+        assertFalse(isActiveInCohort);
     }
 
 
