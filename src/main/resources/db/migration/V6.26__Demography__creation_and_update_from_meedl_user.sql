@@ -54,37 +54,37 @@ SELECT
     uuid_generate_v4()::text AS id,
     'Meedl' AS name,
     -- Gender counts
-    SUM(CASE WHEN gender = 'Male' THEN 1 ELSE 0 END) AS male_count,
-    SUM(CASE WHEN gender = 'Female' THEN 1 ELSE 0 END) AS female_count,
-    SUM(CASE WHEN gender IN ('Male', 'Female') THEN 1 ELSE 0 END) AS total_gender_count,
+    COALESCE(SUM(CASE WHEN gender = 'Male' THEN 1 ELSE 0 END),0 )AS male_count,
+    COALESCE(SUM(CASE WHEN gender = 'Female' THEN 1 ELSE 0 END),0) AS female_count,
+    COALESCE(SUM(CASE WHEN gender IN ('Male', 'Female') THEN 1 ELSE 0 END),0) AS total_gender_count,
     -- Age groups with TRY_TO_DATE
-    SUM(CASE WHEN date_of_birth IS NOT NULL
+    COALESCE(SUM(CASE WHEN date_of_birth IS NOT NULL
         AND TRY_TO_DATE(date_of_birth) IS NOT NULL
         AND date_part('year', age(current_date, TRY_TO_DATE(date_of_birth))) BETWEEN 17 AND 25
-                 THEN 1 ELSE 0 END) AS age_17_to_25_count,
-    SUM(CASE WHEN date_of_birth IS NOT NULL
+                 THEN 1 ELSE 0 END),0)AS age_17_to_25_count,
+    COALESCE(SUM(CASE WHEN date_of_birth IS NOT NULL
         AND TRY_TO_DATE(date_of_birth) IS NOT NULL
         AND date_part('year', age(current_date, TRY_TO_DATE(date_of_birth))) BETWEEN 26 AND 35
-                 THEN 1 ELSE 0 END) AS age_25_to_35_count,
-    SUM(CASE WHEN date_of_birth IS NOT NULL
+                 THEN 1 ELSE 0 END) ,0)AS age_25_to_35_count,
+    COALESCE(SUM(CASE WHEN date_of_birth IS NOT NULL
         AND TRY_TO_DATE(date_of_birth) IS NOT NULL
         AND date_part('year', age(current_date, TRY_TO_DATE(date_of_birth))) BETWEEN 36 AND 45
-                 THEN 1 ELSE 0 END) AS age_35_to_45_count,
+                 THEN 1 ELSE 0 END),0 )AS age_35_to_45_count,
     -- Geopolitical zones
-    SUM(CASE WHEN state_of_origin IS NOT NULL AND state_of_origin ILIKE ANY(ARRAY['Abia','Anambra','Ebonyi','Enugu','Imo']) THEN 1 ELSE 0 END) AS south_east_count,
-    SUM(CASE WHEN state_of_origin IS NOT NULL AND state_of_origin ILIKE ANY(ARRAY['Ekiti','Lagos','Ogun','Ondo','Osun','Oyo']) THEN 1 ELSE 0 END) AS south_west_count,
-    SUM(CASE WHEN state_of_origin IS NOT NULL AND state_of_origin ILIKE ANY(ARRAY['Akwa Ibom','Bayelsa','Cross River','Delta','Edo','Rivers']) THEN 1 ELSE 0 END) AS south_south_count,
-    SUM(CASE WHEN state_of_origin IS NOT NULL AND state_of_origin ILIKE ANY(ARRAY['Adamawa','Bauchi','Borno','Gombe','Taraba','Yobe']) THEN 1 ELSE 0 END) AS north_east_count,
-    SUM(CASE WHEN state_of_origin IS NOT NULL AND state_of_origin ILIKE ANY(ARRAY['Jigawa','Kaduna','Kano','Katsina','Kebbi','Sokoto','Zamfara']) THEN 1 ELSE 0 END) AS north_west_count,
-    SUM(CASE WHEN state_of_origin IS NOT NULL AND state_of_origin ILIKE ANY(ARRAY['Benue','Kogi','Kwara','Nasarawa','Niger','Plateau','FCT']) THEN 1 ELSE 0 END) AS north_central_count,
-    SUM(CASE WHEN state_of_origin IS NOT NULL AND state_of_origin NOT ILIKE ANY(
+    COALESCE(SUM(CASE WHEN state_of_origin IS NOT NULL AND state_of_origin ILIKE ANY(ARRAY['Abia','Anambra','Ebonyi','Enugu','Imo']) THEN 1 ELSE 0 END),0) AS south_east_count,
+    COALESCE(SUM(CASE WHEN state_of_origin IS NOT NULL AND state_of_origin ILIKE ANY(ARRAY['Ekiti','Lagos','Ogun','Ondo','Osun','Oyo']) THEN 1 ELSE 0 END),0) AS south_west_count,
+    COALESCE(SUM(CASE WHEN state_of_origin IS NOT NULL AND state_of_origin ILIKE ANY(ARRAY['Akwa Ibom','Bayelsa','Cross River','Delta','Edo','Rivers']) THEN 1 ELSE 0 END),0) AS south_south_count,
+    COALESCE(SUM(CASE WHEN state_of_origin IS NOT NULL AND state_of_origin ILIKE ANY(ARRAY['Adamawa','Bauchi','Borno','Gombe','Taraba','Yobe']) THEN 1 ELSE 0 END),0) AS north_east_count,
+    COALESCE(SUM(CASE WHEN state_of_origin IS NOT NULL AND state_of_origin ILIKE ANY(ARRAY['Jigawa','Kaduna','Kano','Katsina','Kebbi','Sokoto','Zamfara']) THEN 1 ELSE 0 END),0) AS north_west_count,
+    COALESCE(SUM(CASE WHEN state_of_origin IS NOT NULL AND state_of_origin ILIKE ANY(ARRAY['Benue','Kogi','Kwara','Nasarawa','Niger','Plateau','FCT']) THEN 1 ELSE 0 END),0) AS north_central_count,
+    COALESCE(SUM(CASE WHEN state_of_origin IS NOT NULL AND state_of_origin NOT ILIKE ANY(
         ARRAY['Abia','Anambra','Ebonyi','Enugu','Imo',
             'Ekiti','Lagos','Ogun','Ondo','Osun','Oyo',
             'Akwa Ibom','Bayelsa','Cross River','Delta','Edo','Rivers',
             'Adamawa','Bauchi','Borno','Gombe','Taraba','Yobe',
             'Jigawa','Kaduna','Kano','Katsina','Kebbi','Sokoto','Zamfara',
             'Benue','Kogi','Kwara','Nasarawa','Niger','Plateau','FCT']
-        ) THEN 1 ELSE 0 END) AS non_nigerian,
+        ) THEN 1 ELSE 0 END), 0)AS non_nigerian,
     0 AS o_level_count,
     0 AS tertiary_count
 FROM meedl_user
