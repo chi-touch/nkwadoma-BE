@@ -27,6 +27,9 @@ public class VendorService implements VendorUseCase {
     @Override
     public Page<String> viewAllProviderService(Vendor vendor) throws MeedlException {
         log.info("Viewing all provider service at the vendor service level...");
+        MeedlValidator.validateObjectInstance(vendor, "Vendor cannot be empty");
+        MeedlValidator.validatePageSize(vendor.getPageSize());
+        MeedlValidator.validatePageNumber(vendor.getPageNumber());
         return vendorOutputPort.viewAllProviderService(vendor);
     }
 }
