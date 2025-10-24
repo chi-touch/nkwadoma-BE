@@ -371,6 +371,21 @@ public class LoanService implements  ViewLoanReferralsUseCase,
         return loanOutputPort.searchLoanByLoaneeName(loan);
     }
 
+    @Override
+    public Page<Loan> viewAllLoanProgress(String loaneeUserId, int pageSize, int pageNumber) throws MeedlException {
+        MeedlValidator.validateUUID(loaneeUserId,UserMessages.INVALID_USER_ID.getMessage());
+        MeedlValidator.validatePageSize(pageSize);
+        MeedlValidator.validatePageNumber(pageNumber);
+
+
+        Optional<Loanee> loanee = loaneeOutputPort.findByUserId(loaneeUserId);
+        if (loanee.isEmpty()){
+            throw new ResourceNotFoundException("Loanee does not exist");
+        }
+
+        return loanOutputPort.viewAllLoanProgress(loanee.get().getId(),pageSize,pageNumber);
+    }
+
     private String getLoanAccountId(Loanee foundLoanee) throws MeedlException {
         LoaneeLoanAccount loaneeLoanAccount = loaneeLoanAccountOutputPort.findByLoaneeId(foundLoanee.getId());
         log.info("Found loanee account: {}", loaneeLoanAccount);

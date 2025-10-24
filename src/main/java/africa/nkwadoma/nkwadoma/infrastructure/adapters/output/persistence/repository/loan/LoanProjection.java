@@ -9,6 +9,7 @@ public interface LoanProjection {
     String getId();
     String getLoaneeId();
     String getCohortId();
+    String getLoanOfferId();
     String getFirstName();
     String getEmail();
     String getPhoneNumber();
@@ -50,4 +51,5 @@ public interface LoanProjection {
     Double getInterestRate();
     BigDecimal getInterestIncurred();
     String getLoanTermsAndCondition();
+    LoanType getLoanType();
 }
