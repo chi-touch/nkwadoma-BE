@@ -5,6 +5,7 @@ import africa.nkwadoma.nkwadoma.domain.enums.constants.notification.ContextMessa
 import africa.nkwadoma.nkwadoma.domain.exceptions.MeedlException;
 import africa.nkwadoma.nkwadoma.domain.exceptions.meedlexception.MeedlNotificationException;
 import africa.nkwadoma.nkwadoma.domain.model.identity.UserIdentity;
+import africa.nkwadoma.nkwadoma.domain.model.loan.Loan;
 import africa.nkwadoma.nkwadoma.domain.model.notification.Email;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
@@ -144,6 +145,16 @@ public class EmailAdapter implements EmailOutputPort {
         context.setVariable(ContextMessages.CONTEXT_FIRST_NAME.getMessage(), firstName);
         context.setVariable(ContextMessages.CONTEXT_DEACTIVATION_REASON.getMessage(), deactivationReason);
         context.setVariable(ContextMessages.CONTEXT_ORGANIZATION_NAME.getMessage(), name);
+        return context;
+    }
+
+    @Override
+    public Context getLoaneeStartLoanContextLink(String link, Loan loan) {
+        Context context = new Context();
+        context.setVariable(ContextMessages.CONTEXT_FIRST_NAME.getMessage(), loan.getLoanee().getUserIdentity().getFirstName());
+        context.setVariable(ContextMessages.CONTEXT_ORGANIZATION_NAME.getMessage(), loan.getReferredBy());
+        context.setVariable(ContextMessages.CONTEXT_START_DATE.getMessage(), loan.getStartDate());
+        context.setVariable(ContextMessages.CONTEXT_TOKEN.getMessage(), link);
         return context;
     }
 

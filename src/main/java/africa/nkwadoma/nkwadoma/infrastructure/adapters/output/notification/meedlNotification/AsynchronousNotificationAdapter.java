@@ -3,7 +3,9 @@ package africa.nkwadoma.nkwadoma.infrastructure.adapters.output.notification.mee
 import africa.nkwadoma.nkwadoma.application.ports.input.meedlnotification.MeedlNotificationUsecase;
 import africa.nkwadoma.nkwadoma.application.ports.output.education.CohortOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.identity.OrganizationEmployeeIdentityOutputPort;
+import africa.nkwadoma.nkwadoma.application.ports.output.identity.OrganizationIdentityOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.identity.UserIdentityOutputPort;
+import africa.nkwadoma.nkwadoma.application.ports.output.notification.email.AsynchronousMailingOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.notification.meedlNotification.AsynchronousNotificationOutputPort;
 import africa.nkwadoma.nkwadoma.domain.enums.identity.IdentityRole;
 import africa.nkwadoma.nkwadoma.domain.enums.NotificationFlag;
@@ -17,6 +19,7 @@ import africa.nkwadoma.nkwadoma.domain.model.identity.OrganizationEmployeeIdenti
 import africa.nkwadoma.nkwadoma.domain.model.identity.OrganizationIdentity;
 import africa.nkwadoma.nkwadoma.domain.model.identity.UserIdentity;
 import africa.nkwadoma.nkwadoma.domain.model.investmentvehicle.InvestmentVehicle;
+import africa.nkwadoma.nkwadoma.domain.model.loan.Loan;
 import africa.nkwadoma.nkwadoma.domain.model.loan.disbursement.DisbursementRule;
 import africa.nkwadoma.nkwadoma.domain.model.loan.LoanOffer;
 import africa.nkwadoma.nkwadoma.domain.model.loan.Loanee;
@@ -43,6 +46,7 @@ public class AsynchronousNotificationAdapter implements AsynchronousNotification
     private final MeedlNotificationUsecase meedlNotificationUsecase;
     private final OrganizationEmployeeIdentityOutputPort organizationEmployeeIdentityOutputPort;
     private final CohortOutputPort cohortOutputPort;
+    private final OrganizationIdentityOutputPort organizationIdentityOutputPort;
     private List<MeedlNotification> notificationsToSend;
 
     @Override
@@ -548,6 +552,241 @@ public class AsynchronousNotificationAdapter implements AsynchronousNotification
             meedlNotificationUsecase.sendNotification(meedlNotification);
         }
 
+    }
+
+    @Override
+    public void notifyMeedlAdminOfApplyDisbursementRuleOnStartLoanFailure(String message, Loan savedLoan) throws MeedlException {
+        log.info("About to notify meedl admin of apply disbursement rule on start loan failure");
+        List<UserIdentity> meedlAdmin = userIdentityOutputPort
+                .findAllByRoles(Set.of(IdentityRole.MEEDL_ADMIN));
+        UserIdentity actor = savedLoan.getUserIdentity();
+        String contentDetail = getContentDetailForStartLoanWithDisbursementRuleFailure(message, savedLoan);
+
+        for (UserIdentity userIdentity : meedlAdmin){
+            MeedlNotification meedlNotification = MeedlNotification.builder()
+                    .contentId(savedLoan.getId())
+                    .senderMail(actor.getEmail())
+                    .user(userIdentity)
+                    .contentDetail(contentDetail)
+                    .notificationFlag(null)
+                    .senderFullName(actor.getFullName())
+                    .build();
+            meedlNotificationUsecase.sendNotification(meedlNotification);
+        }
+    }
+
+    @Override
+    public void sendNotificationsOnLoanStart(Loan savedLoan) {
+        try {
+            sendLoaneeStartLoanNotification(savedLoan);
+            log.info("Send Loanee Start Loan Notification successful");
+        } catch (MeedlException e) {
+            log.error("Error sending loanee loan start notification {}", e.getMessage(), e);
+        }
+        try {
+            sendOrganizationNotificationOnStartLoan(savedLoan);
+            log.info("send Organization Notification On Start Loan successful");
+        } catch (MeedlException e) {
+            log.error("Error sending organization admins loan start notification {}", e.getMessage(), e);
+        }
+        try {
+            sendMeedlNotificationOnStartLoan(savedLoan);
+            log.info("send Meedl Notification On Start Loan successful");
+        } catch (MeedlException e) {
+            log.error("Error sending meedl pm loan start notification {}", e.getMessage(), e);
+        }
+
+    }
+
+    private void sendMeedlNotificationOnStartLoan(Loan savedLoan) throws MeedlException {
+        List<UserIdentity> portfolioManagers = userIdentityOutputPort.findAllByRoles(Set.of(IdentityRole.PORTFOLIO_MANAGER, IdentityRole.MEEDL_SUPER_ADMIN));
+        UserIdentity actor = userIdentityOutputPort.findById(savedLoan.getActorId());
+        for (UserIdentity portfolioManager: portfolioManagers){
+            String contentDetail = getContentDetailForPmOnStartLoan(savedLoan, portfolioManager);
+
+            MeedlNotification meedlNotification = MeedlNotification.builder()
+                    .contentId(savedLoan.getId())
+                    .title("Loan Started")
+                    .senderMail(actor.getEmail())
+                    .user(portfolioManager)
+                    .contentDetail(contentDetail)
+                    .notificationFlag(NotificationFlag.LOAN_START)
+                    .senderFullName(actor.getFullName())
+                    .build();
+            meedlNotificationUsecase.sendNotification(meedlNotification);
+        }
+
+    }
+
+    private static String getContentDetailForPmOnStartLoan(Loan savedLoan, UserIdentity userIdentity) {
+        String contentDetail = String.format(
+                """
+                Dear %s,
+            
+                This is to inform you that a new loan has officially **started** for a loanee under the organization **%s**.
+            
+                Loan Details:
+                - Loanee Name: %s %s
+                - Loanee Email: %s  
+                - Organization: %s  
+                - Loan Start Date: %s  
+            
+                Kindly take note of this update and monitor the loan’s progress through the portfolio dashboard as part of your oversight responsibilities.
+            
+                Kind regards,  
+                **Meedl Loan Management System**
+                """,
+                userIdentity.getFullName(),
+                savedLoan.getReferredBy(), // Organization name
+                savedLoan.getLoanee().getUserIdentity().getFirstName(),
+                savedLoan.getLoanee().getUserIdentity().getLastName(),
+                savedLoan.getLoanee().getUserIdentity().getEmail(),
+                savedLoan.getReferredBy(),
+                savedLoan.getStartDate()
+        );
+        return contentDetail;
+    }
+
+    private void sendOrganizationNotificationOnStartLoan(Loan savedLoan) throws MeedlException {
+        OrganizationIdentity organizationIdentity = organizationIdentityOutputPort.findOrganizationByName(savedLoan.getReferredBy())
+                .orElseThrow(()-> new MeedlException("Organization not found with name"+savedLoan.getReferredBy()));
+        List<OrganizationEmployeeIdentity> organizationEmployeeIdentities = organizationEmployeeIdentityOutputPort
+                .findAllByOrganization(organizationIdentity.getId());
+
+        for (OrganizationEmployeeIdentity organizationEmployeeIdentity: organizationEmployeeIdentities ){
+            String contentDetail = getContentDetailForOrganizationLoanStart(savedLoan, organizationEmployeeIdentity);
+
+            MeedlNotification meedlNotification = MeedlNotification.builder()
+                    .contentId(savedLoan.getId())
+                    .title("Loan Started")
+                    .senderMail("help@meedl.africa")
+                    .user(organizationEmployeeIdentity.getMeedlUser())
+                    .contentDetail(contentDetail)
+                    .notificationFlag(NotificationFlag.LOAN_START)
+                    .senderFullName("Meedl")
+                    .build();
+            meedlNotificationUsecase.sendNotification(meedlNotification);
+        }
+
+    }
+
+    private static String getContentDetailForOrganizationLoanStart(Loan savedLoan, OrganizationEmployeeIdentity organizationEmployeeIdentity) {
+        return String.format(
+                """
+                Dear %s ,
+            
+                We are pleased to inform you that the loan for your loanee **%s %s** (%s) has officially **started on %s** through the **Meedl Loan Management System**.
+            
+                Loan Details:
+                - Loanee Name: %s %s
+                - Loanee Email: %s
+                - Organization: %s
+                - Loan Start Date: %s
+            
+                You can track this loan and monitor its progress via your Meedl organization dashboard under **Loans → Active Loans**.
+            
+                Kind regards,
+                **Meedl Loan Management System**
+                """,
+                organizationEmployeeIdentity.getMeedlUser().getFullName(), // Organization name (e.g., "Bright Future Cooperative")
+                savedLoan.getLoanee().getUserIdentity().getFirstName(),
+                savedLoan.getLoanee().getUserIdentity().getLastName(),
+                savedLoan.getLoanee().getUserIdentity().getEmail(),
+                savedLoan.getStartDate(),
+                savedLoan.getLoanee().getUserIdentity().getFirstName(),
+                savedLoan.getLoanee().getUserIdentity().getLastName(),
+                savedLoan.getLoanee().getUserIdentity().getEmail(),
+                savedLoan.getReferredBy(),
+                savedLoan.getStartDate()
+        );
+    }
+
+    private static String getContentDetailForLoaneeStartLoanNotification(Loan savedLoan) {
+        String contentDetail = String.format(
+                """
+                Dear %s %s,
+            
+                We are pleased to inform you that your loan with **%s** has officially **started on %s** through the **Meedl Loan Management System**.
+            
+                Loan Details:
+                - Amount approved: %s
+                - Organization: %s
+                - Start Date: %s
+            
+                You can now view and manage your loan directly from your Meedl dashboard.  
+                To monitor your loan:
+                ➤ Log in to your Meedl account.  
+                ➤ Navigate to **Loans → My Loans**.  
+                ➤ There, you can track:
+                   - Amount Repaid  
+                   - Outstanding Balance  
+                   - Repayment Schedule  
+                   - Loan Status and History  
+            
+                Please ensure timely repayments according to your loan terms to maintain eligibility for future financing.
+            
+                Kind regards,  
+                **Meedl Loan Management System**
+                """,
+                savedLoan.getLoanAmountApproved(),
+                savedLoan.getLoanee().getUserIdentity().getFirstName(),
+                savedLoan.getLoanee().getUserIdentity().getLastName(),
+                savedLoan.getReferredBy(),                                // Organization name
+                savedLoan.getStartDate(),               // Loan start date
+                savedLoan.getReferredBy(),                                // Repeat for clarity
+                savedLoan.getStartDate()                // Optional second mention
+        );
+        return contentDetail;
+    }
+
+    private void sendLoaneeStartLoanNotification(Loan savedLoan) throws MeedlException {
+        String contentDetail = getContentDetailForLoaneeStartLoanNotification(savedLoan);
+
+        MeedlNotification meedlNotification = MeedlNotification.builder()
+                .contentId(savedLoan.getId())
+                .title("Loan Started")
+                .senderMail("help@meedl.africa")
+                .user(savedLoan.getLoanee().getUserIdentity())
+                .contentDetail(contentDetail)
+                .notificationFlag(NotificationFlag.LOAN_START)
+                .senderFullName("Meedl")
+                .build();
+        log.info("About to send loanee start loan in app notification");
+        meedlNotificationUsecase.sendNotification(meedlNotification);
+
+    }
+
+    private static String getContentDetailForStartLoanWithDisbursementRuleFailure(String message, Loan savedLoan) {
+        return String.format(
+                """
+                Dear Meedl Admin,
+            
+                The system encountered an issue while attempting to apply a disbursement rule for a loan in the organization **%s**.
+            
+                The disbursement rule was selected successfully but could not be applied due to the following reason:
+                ➤ %s
+            
+                Loan Details:
+                - Loanee Name: %s %s
+                - Loanee Email: %s
+                - Organization: %s
+                - Loan ID: %s
+                - Disbursement rule Id: %s
+            
+                Please review this incident and take the necessary technical or administrative action to resolve the issue.
+            
+                Kind regards,
+                Meedl Loan Processing System
+                """,
+                savedLoan.getReferredBy(),                            // Organization name
+                message,                             // Reason for failure
+                savedLoan.getLoanee().getUserIdentity().getFirstName(),
+                savedLoan.getLoanee().getUserIdentity().getLastName(),
+                savedLoan.getLoanee().getUserIdentity().getEmail(),
+                savedLoan.getReferredBy(),                             // Repeat org name for clarity
+                savedLoan.getId(),                   // Loan ID
+                savedLoan.getDisbursementRuleId()
+        );
     }
 
     @Override

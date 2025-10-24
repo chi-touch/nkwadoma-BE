@@ -29,6 +29,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.time.chrono.ChronoLocalDate;
+import java.time.chrono.ChronoLocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -187,9 +188,58 @@ public class DisbursementRuleService  implements DisbursementRuleUseCase {
         }
 
         List<Loan> loans = getAllLoansToApplyDisbursementTo(disbursementRule);
-        checkIfDisbursementRuleCanBeAppliedToLoan(loans, foundDisbursementRule);
+        checkIfDisbursementRuleCanBeAppliedToLoans(loans, foundDisbursementRule);
         applyDisbursementRuleToLoans(loans, foundDisbursementRule);
         return disbursementRule;
+    }
+
+    @Override
+    public void applyDisbursementRUleOnLoanStart(String disbursementRulId, Loan loan) throws MeedlException {
+        DisbursementRule foundDisbursementRule = disbursementRuleOutputPort.findById(disbursementRulId);
+        checkIfDisbursementRuleCanBeAppliedToLoan(loan, foundDisbursementRule);
+        foundDisbursementRule.setUserIdentity(loan.getUserIdentity());
+        applyDisbursementRuleToLoan(loan, foundDisbursementRule);
+
+    }
+
+    private void checkIfDisbursementRuleCanBeAppliedToLoan(Loan loan, DisbursementRule disbursementRule) throws MeedlException {
+        LocalDateTime latestDateInList = disbursementRule.getDistributionDates().stream()
+                .max(LocalDateTime::compareTo)
+                .orElseThrow(() -> new MeedlException("No valid dates found on disbursement distribution"));
+        if (loan.getStartDate().isAfter(ChronoLocalDateTime.from(latestDateInList))) {
+            throw new MeedlException(String.format(
+                    "The cohort start date %s is beyond the latest allowed date %s.",
+                    loan.getStartDate(), latestDateInList
+            ));
+        }
+
+    }
+
+
+    private void applyDisbursementRuleToLoan(Loan loan, DisbursementRule disbursementRule) throws MeedlException {
+        List<LoanDisbursementRule> loanDisbursementRules =  loanDisbursementRuleOutputPort.findAllByLoanIdAndDisbursementRuleId(loan.getId(), disbursementRule.getId());
+        log.info("Updating number of times disbursement rule hase been applied. Previous count is  {}", disbursementRule.getNumberOfTimesApplied());
+        String message = "";
+        if(ObjectUtils.isEmpty(loanDisbursementRules)) {
+            log.info("Applying disbursement rule on start loan ...");
+            LoanDisbursementRule loanDisbursementRule = createLoanDisbursementRule(loan, disbursementRule);
+            disbursementRule.setNumberOfTimesApplied(disbursementRule.getNumberOfTimesApplied() + 1);
+            disbursementRuleOutputPort.save(disbursementRule);
+            log.info("New number of times disbursement rule hase been applied is on start loan {}", disbursementRule.getNumberOfTimesApplied());
+             message = String.format(
+                    "Disbursement rule with name %s has been applied to loan ",
+                    disbursementRule.getName()
+            );
+             log.info(message);
+//             asynchronousNotificationOutputPort
+        }else {
+            log.warn("Loan previously have disbursement rule applied although this is start loan. Count {} \n They are {}", loanDisbursementRules.size(), loanDisbursementRules);
+            message = String.format(
+                    "Disbursement rule with name %s cannot be applied to loan. Other rules has already been applied. Please reapply.",
+                    disbursementRule.getName()
+            );
+            asynchronousNotificationOutputPort.notifyMeedlAdminOfApplyDisbursementRuleOnStartLoanFailure(message, loan);
+        }
     }
 
     private void applyDisbursementRuleToLoans(List<Loan> loans, DisbursementRule foundDisbursementRule) throws MeedlException {
@@ -229,7 +279,7 @@ public class DisbursementRuleService  implements DisbursementRuleUseCase {
                 .toList();
     }
 
-    private void checkIfDisbursementRuleCanBeAppliedToLoan(List<Loan> loans, DisbursementRule foundDisbursementRule) throws MeedlException {
+    private void checkIfDisbursementRuleCanBeAppliedToLoans(List<Loan> loans, DisbursementRule foundDisbursementRule) throws MeedlException {
         LocalDateTime latestDateInList = foundDisbursementRule.getDistributionDates().stream()
                 .max(LocalDateTime::compareTo)
                 .orElseThrow(() -> new MeedlException("No valid dates found on disbursement distribution"));

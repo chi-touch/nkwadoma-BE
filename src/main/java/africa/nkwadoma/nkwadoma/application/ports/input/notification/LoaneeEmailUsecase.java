@@ -13,4 +13,5 @@ public interface LoaneeEmailUsecase {
 
     void sendLoanRequestApprovalEmail(LoanRequest loanRequest) throws MeedlException;
 
+    void sendLoaneeLoanStartEmail(Loan savedLoan) throws MeedlException;
 }

@@ -9,6 +9,7 @@ import africa.nkwadoma.nkwadoma.domain.model.identity.OrganizationEmployeeIdenti
 import africa.nkwadoma.nkwadoma.domain.model.identity.OrganizationIdentity;
 import africa.nkwadoma.nkwadoma.domain.model.identity.UserIdentity;
 import africa.nkwadoma.nkwadoma.domain.model.investmentvehicle.InvestmentVehicle;
+import africa.nkwadoma.nkwadoma.domain.model.loan.Loan;
 import africa.nkwadoma.nkwadoma.domain.model.loan.disbursement.DisbursementRule;
 import africa.nkwadoma.nkwadoma.domain.model.loan.LoanOffer;
 import africa.nkwadoma.nkwadoma.domain.model.loan.Loanee;
@@ -90,4 +91,10 @@ public interface AsynchronousNotificationOutputPort {
 
     @Async
     void notifySuperAdminOfMeedlObligorLoanLimitChange(UserIdentity actor, PlatformRequest platformRequest) throws MeedlException;
+
+    @Async
+    void notifyMeedlAdminOfApplyDisbursementRuleOnStartLoanFailure(String message, Loan savedLoan) throws MeedlException;
+
+    @Async
+    void sendNotificationsOnLoanStart(Loan savedLoan);
 }

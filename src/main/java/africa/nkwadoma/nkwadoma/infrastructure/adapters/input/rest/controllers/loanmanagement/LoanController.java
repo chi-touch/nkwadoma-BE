@@ -8,6 +8,7 @@ import africa.nkwadoma.nkwadoma.domain.enums.loanee.OnboardingMode;
 import africa.nkwadoma.nkwadoma.domain.enums.loanenums.LoanOfferStatus;
 import africa.nkwadoma.nkwadoma.domain.enums.loanenums.LoanType;
 import africa.nkwadoma.nkwadoma.domain.exceptions.MeedlException;
+import africa.nkwadoma.nkwadoma.domain.model.identity.UserIdentity;
 import africa.nkwadoma.nkwadoma.domain.model.loan.*;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.request.loanManagement.*;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.response.appResponse.ApiResponse;
@@ -192,14 +193,19 @@ public class LoanController {
     @PostMapping("start")
     @PreAuthorize("hasRole('MEEDL_SUPER_ADMIN') or hasRole('PORTFOLIO_MANAGER')")
     @Operation(summary = START_LOAN, description = START_LOAN_DESCRIPTION)
-    public ResponseEntity<ApiResponse<?>> startLoan(@RequestParam @NotBlank(message = "Loanee ID is required")
+    public ResponseEntity<ApiResponse<?>> startLoan(@AuthenticationPrincipal Jwt meedlUser,
+                                                    @RequestParam @NotBlank(message = "Loanee ID is required")
                                                     String loaneeId,
                                                     @RequestParam @NotBlank(message = "Loan offer ID is required")
-                                                    String loanOfferId) throws MeedlException {
+                                                    String loanOfferId,
+                                                    @RequestParam(required = false) String disbursementRuleId) throws MeedlException {
         log.info("Start loan called.... loan offer id : {}", loanOfferId);
+        log.info("Actor id {}", meedlUser.getClaimAsString("sub"));
         Loan loan = new Loan();
         loan.setLoaneeId(loaneeId);
+        loan.setActorId(meedlUser.getClaimAsString("sub"));
         loan.setLoanOfferId(loanOfferId);
+        loan.setDisbursementRuleId(disbursementRuleId);
         loan = loanUseCase.startLoan(loan);
         log.info("---> Loan object from controller---.> {}", loan);
         StartLoanResponse startLoanResponse = loanProductMapper.toStartLoanResponse(loan);
