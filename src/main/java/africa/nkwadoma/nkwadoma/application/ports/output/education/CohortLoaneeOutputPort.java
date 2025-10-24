@@ -1,7 +1,6 @@
 package africa.nkwadoma.nkwadoma.application.ports.output.education;
 
 import africa.nkwadoma.nkwadoma.domain.enums.loanee.LoaneeStatus;
-import africa.nkwadoma.nkwadoma.domain.enums.loanee.OnboardingMode;
 import africa.nkwadoma.nkwadoma.domain.exceptions.MeedlException;
 import africa.nkwadoma.nkwadoma.domain.model.education.CohortLoanee;
 import africa.nkwadoma.nkwadoma.domain.model.loan.Loanee;
@@ -17,7 +16,7 @@ public interface CohortLoaneeOutputPort {
 
     CohortLoanee findCohortLoaneeByLoaneeIdAndCohortId(String loaneeId, String cohortId) throws MeedlException;
 
-    CohortLoanee findCohortLoaneeByProgramIdAndLoaneeId(String programId, String loaneeId) throws MeedlException;
+    boolean checkIfLoaneeExistInAnActiveCohortInSameProgram(String programId, String loaneeId) throws MeedlException;
 
     List<CohortLoanee> findSelectedLoaneesInCohort(String id, List<String> loaneeIds) throws MeedlException;
 
@@ -44,4 +43,5 @@ public interface CohortLoaneeOutputPort {
     CohortLoanee findByLoaneeAndCohortId(String loaneeId, String cohortId) throws MeedlException;
 
 
+    List<CohortLoanee> findAllLoaneeInCohortByCohortId(String id) throws MeedlException;
 }
