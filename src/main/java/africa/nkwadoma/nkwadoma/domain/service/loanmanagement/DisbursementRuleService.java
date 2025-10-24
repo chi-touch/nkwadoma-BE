@@ -147,7 +147,8 @@ public class DisbursementRuleService  implements DisbursementRuleUseCase {
     @Override
     public Page<DisbursementRule> viewAllDisbursementRule(DisbursementRule disbursementRule) throws MeedlException {
         MeedlValidator.validateObjectInstance(disbursementRule, DisbursementRuleMessages.EMPTY_DISBURSEMENT_RULE.getMessage());
-
+        MeedlValidator.validatePageNumber(disbursementRule.getPageNumber());
+        MeedlValidator.validatePageSize(disbursementRule.getPageSize());
         log.info("View all disbursement rules at service. With activation status {}", disbursementRule.getActivationStatuses());
         return disbursementRuleOutputPort.findAllDisbursementRule(disbursementRule);
     }
@@ -165,7 +166,8 @@ public class DisbursementRuleService  implements DisbursementRuleUseCase {
     public Page<DisbursementRule> search(DisbursementRule disbursementRule) throws MeedlException {
         MeedlValidator.validateObjectInstance(disbursementRule, DisbursementRuleMessages.EMPTY_DISBURSEMENT_RULE.getMessage());
         MeedlValidator.validateDataElement(disbursementRule.getName(), DisbursementRuleMessages.INVALID_DISBURSEMENT_RULE_NAME.getMessage());
-
+        MeedlValidator.validatePageSize(disbursementRule.getPageSize());
+        MeedlValidator.validatePageNumber(disbursementRule.getPageNumber());
         return disbursementRuleOutputPort.search(disbursementRule);
     }
 

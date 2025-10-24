@@ -54,6 +54,8 @@ public class TestData {
                 .activationStatus(ActivationStatus.APPROVED)
                 .name(TestUtils.generateName(5))
                 .activationStatuses(Set.of(ActivationStatus.APPROVED))
+                .pageNumber(0)
+                .pageSize(10)
                 .build();
     }
     public static UserIdentity createTestUserIdentity(String email){
