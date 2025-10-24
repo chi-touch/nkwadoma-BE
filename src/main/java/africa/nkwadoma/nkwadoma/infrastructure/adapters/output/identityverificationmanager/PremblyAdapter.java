@@ -24,6 +24,7 @@ import org.springframework.web.client.RestTemplate;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 
 @Service
 @Slf4j
@@ -37,6 +38,8 @@ public class PremblyAdapter implements IdentityVerificationOutputPort {
 
     @Value("${PREMBLY_APP_KEY}")
     private String apiKey;
+    @Value("${spring.profiles.active}")
+    private String profile;
 
     private final RestTemplate restTemplate;
 
@@ -53,17 +56,13 @@ public class PremblyAdapter implements IdentityVerificationOutputPort {
             }
 
         } else if (identityVerification.getDecryptedBvn() != null) {
-            return verifyBvnIdentityWithOrWithOutFace(identityVerification);
+            if (identityVerification.getImageUrl() != null) {
+                return verifyBvnLikeness(identityVerification);
+            } else {
+                return verifyBvn(identityVerification);
+            }
         } else {
             throw new MeedlException("Either NIN or BVN must be provided.");
-        }
-    }
-
-    private PremblyResponse verifyBvnIdentityWithOrWithOutFace(IdentityVerification identityVerification) throws MeedlException {
-        if (identityVerification.getImageUrl() != null) {
-            return verifyBvnLikeness(identityVerification);
-        } else {
-            return verifyBvn(identityVerification);
         }
     }
 
@@ -72,8 +71,9 @@ public class PremblyAdapter implements IdentityVerificationOutputPort {
         MeedlValidator.validateObjectInstance(identityVerification, IdentityMessages.IDENTITY_CANNOT_BE_NULL.getMessage());
         identityVerification.validate();
         identityVerification.validateImageUrl();
-        if (isTestIdentityNumber(identityVerification)){
+        if (profiles().contains(profile) && isTestIdentityNumber(identityVerification)){
             log.info("Nin is for testing nin: {}", identityVerification.getDecryptedNin());
+            log.info("The profile is {}", profile);
             return VerificationMockData.createPremblyNinTestResponse();
         }
         log.info("Value is meant for actual call to verification service.");
@@ -139,13 +139,21 @@ public class PremblyAdapter implements IdentityVerificationOutputPort {
         MeedlValidator.validateObjectInstance(identityVerification, IdentityMessages.IDENTITY_CANNOT_BE_NULL.getMessage());
         identityVerification.validate();
         identityVerification.validateImageUrl();
-        if (isTestIdentityNumber(identityVerification)){
+
+        if (profiles().contains(profile) && isTestIdentityNumber(identityVerification)){
             log.info("Bvn is for testing bvn: {}", identityVerification.getDecryptedNin());
+            log.info("The profile is === for nin verification {}", profile);
             return VerificationMockData.createPremblyBvnTestResponse();
         }
         return getBvnDetails(identityVerification);
     }
 
+    private Set<String> profiles(){
+     Set<String> profiles = Set.of("local", "dev", "systest", "uat");
+     log.info("The allowed profiles for mocking identity verification is {}", profiles);
+
+     return profiles;
+    }
 
     public PremblyBvnResponse getBvnDetails(IdentityVerification identityVerification) {
         PremblyBvnResponse premblyBvnResponse = getIdentityDetailsByBvn(identityVerification);
