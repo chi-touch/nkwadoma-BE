@@ -35,7 +35,7 @@ public class CreditRegistryAdapterMockTest {
     private RestTemplate restTemplate;
 
     @InjectMocks
-    private CreditRegistryAdapter creditRegistryAdapter; // The class that contains getCustomerDetails()
+    private CreditRegistryAdapter creditRegistryAdapter;
 
     private final String url = "https://mock-api/creditregistry";
 
@@ -50,14 +50,12 @@ public class CreditRegistryAdapterMockTest {
 
     @Test
     void getCustomerDetailsWithBvn() throws MeedlException {
-        // Arrange
         String bvn = "12345678901";
         String sessionCode = "123456";
 
         CreditRegistryFindDetailResponse expectedResponse = new CreditRegistryFindDetailResponse();
         ResponseEntity<CreditRegistryFindDetailResponse> responseEntity = ResponseEntity.ok(expectedResponse);
 
-        // Mock the exchange call
         when(restTemplate.exchange(
                 anyString(),
                 eq(HttpMethod.POST),
@@ -65,10 +63,8 @@ public class CreditRegistryAdapterMockTest {
                 eq(CreditRegistryFindDetailResponse.class))
         ).thenReturn(responseEntity);
 
-        // Act
         CreditRegistryFindDetailResponse result = creditRegistryAdapter.getCustomerDetails(bvn, sessionCode);
 
-        // Assert
         assertNotNull(result);
         verify(restTemplate).exchange(
                 anyString(),
@@ -79,14 +75,12 @@ public class CreditRegistryAdapterMockTest {
     }
     @Test
     void getSessionCode() {
-        // Arrange
         String expectedSessionCode = "654321";
         CreditRegistryLoginResponse mockResponse = new CreditRegistryLoginResponse();
         mockResponse.setSessionCode(expectedSessionCode);
 
         ResponseEntity<CreditRegistryLoginResponse> responseEntity = ResponseEntity.ok(mockResponse);
 
-        // Mock RestTemplate exchange call
         when(restTemplate.exchange(
                 anyString(),
                 eq(HttpMethod.POST),
@@ -94,14 +88,11 @@ public class CreditRegistryAdapterMockTest {
                 eq(CreditRegistryLoginResponse.class))
         ).thenReturn(responseEntity);
 
-        // Act
         String actualSessionCode = creditRegistryAdapter.getSessionCode();
 
-        // Assert
         assertNotNull(actualSessionCode);
         assertEquals(expectedSessionCode, actualSessionCode);
 
-        // Verify that exchange was called once
         verify(restTemplate).exchange(
                 anyString(),
                 eq(HttpMethod.POST),
@@ -112,7 +103,6 @@ public class CreditRegistryAdapterMockTest {
 
     @Test
     void getSessionCodeFailureCase() {
-        // Arrange
         when(restTemplate.exchange(
                 anyString(),
                 eq(HttpMethod.POST),
@@ -120,11 +110,9 @@ public class CreditRegistryAdapterMockTest {
                 eq(CreditRegistryLoginResponse.class))
         ).thenThrow(new ResourceAccessException("Server not reachable"));
 
-        // Act
         String result = creditRegistryAdapter.getSessionCode();
 
-        // Assert
-        assertNull(result); // or whatever your implementation returns in the catch block
+        assertNull(result);
         verify(restTemplate).exchange(
                 anyString(),
                 eq(HttpMethod.POST),
@@ -134,7 +122,6 @@ public class CreditRegistryAdapterMockTest {
     }
     @Test
     void geCreditScoreWithRegistryId() throws MeedlException {
-        // given
         CreditScoreResponse.SMARTScore smartScore = new CreditScoreResponse.SMARTScore();
         smartScore.setRegistryID("67890");
         smartScore.setGenericScore(400);
@@ -145,7 +132,6 @@ public class CreditRegistryAdapterMockTest {
         ResponseEntity<CreditScoreResponse> mockEntity =
                 new ResponseEntity<>(mockResponse, HttpStatus.OK);
 
-        // Ensure URL and type match exactly what the production code calls
         when(restTemplate.exchange(
                 eq("https://mock-api/creditregistry/GetReport202"),
                 eq(HttpMethod.POST),
@@ -153,10 +139,8 @@ public class CreditRegistryAdapterMockTest {
                 eq(CreditScoreResponse.class))
         ).thenReturn(mockEntity);
 
-        // when
         creditRegistryAdapter.getCreditScoreWithRegistryId(List.of("12345"), "349392");
 
-        // then
         verify(restTemplate, times(1)).exchange(
                 eq("https://mock-api/creditregistry/GetReport202"),
                 eq(HttpMethod.POST),
@@ -166,38 +150,29 @@ public class CreditRegistryAdapterMockTest {
     }
     @Test
     void getCreditScoreWithBvnThatDoesNotExist() throws MeedlException {
-        // given
         String bvn = "12345678901";
         String sessionCode = "SESSION-001";
 
-        // Spy on adapter to mock internal method calls
         CreditRegistryAdapter spyAdapter = Mockito.spy(creditRegistryAdapter);
 
-        // Mock getSessionCode() to return a fake session code
         doReturn(sessionCode).when(spyAdapter).getSessionCode();
 
-        // Mock getCustomerDetails() to return a response with empty search result
         CreditRegistryFindDetailResponse mockResponse = new CreditRegistryFindDetailResponse();
         mockResponse.setSearchResult(Collections.emptyList());
         doReturn(mockResponse).when(spyAdapter).getCustomerDetails(eq(bvn), eq(sessionCode));
 
-        // when
         int score = spyAdapter.getCreditScoreWithBvn(bvn);
 
-        // then
-        assertEquals(0, score);  // Should return 0 since no customer found
+        assertEquals(0, score);
 
-        // verify internal methods were called once
         verify(spyAdapter, times(1)).getSessionCode();
         verify(spyAdapter, times(1)).getCustomerDetails(eq(bvn), eq(sessionCode));
     }
     @Test
     void getCreditScoreWithRegistryIdShouldReturnValidScore() throws MeedlException {
-        // given
         String sessionCode = "903040";
         List<String> registryIds = List.of("REG-001", "REG-002");
 
-        // Mock response body
         CreditScoreResponse.SMARTScore score1 = new CreditScoreResponse.SMARTScore();
         score1.setRegistryID("REG-001");
         score1.setGenericScore(700);
@@ -211,7 +186,6 @@ public class CreditRegistryAdapterMockTest {
 
         ResponseEntity<CreditScoreResponse> mockEntity = new ResponseEntity<>(mockResponse, HttpStatus.OK);
 
-        // Mock RestTemplate.exchange()
         when(restTemplate.exchange(
                 eq("https://mock-api/creditregistry/GetReport202"),
                 eq(HttpMethod.POST),
@@ -219,10 +193,8 @@ public class CreditRegistryAdapterMockTest {
                 eq(CreditScoreResponse.class))
         ).thenReturn(mockEntity);
 
-        // when
         int creditScore = creditRegistryAdapter.getCreditScoreWithRegistryId(registryIds, sessionCode);
 
-        // then
         assertTrue(creditScore >= 0); // Just ensure it returns a valid score
         verify(restTemplate, times(1)).exchange(
                 eq("https://mock-api/creditregistry/GetReport202"),
