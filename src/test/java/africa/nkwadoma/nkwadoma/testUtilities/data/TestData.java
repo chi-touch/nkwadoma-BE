@@ -256,6 +256,7 @@ public class TestData {
         vendor.setVendorName(name);
         vendor.setPageSize(10);
         vendor.setPageNumber(0);
+        vendor.setCostOfService(new BigDecimal(9));
         vendor.setProviderServices(Set.of(TestUtils.generateName(9)));
         vendor.setTermsAndConditions("Test: A new vendor for test with terms and condition imaginary");
         return vendor;
@@ -587,7 +588,7 @@ public class TestData {
                 .totalNumberOfInstitutionalFinancier(2)
                 .totalNumberOfIndividualFinancier(2)
                 .totalNumberOfLoans(33)
-                .obligorLoanLimit(new BigDecimal(30000))
+                .obligorLoanLimit(new BigDecimal("0.1"))
                 .loanReferralPercentage(27.2727)
                 .loanRequestPercentage(18.1818)
                 .loanDisbursalPercentage(15.1515)
