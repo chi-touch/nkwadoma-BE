@@ -184,4 +184,18 @@ public class LoanAdapter implements LoanOutputPort {
         MeedlValidator.validateUUID(id,"Loan offer id cannot be empty");
         return loanRepository.checkIfLoanHasStartedForLoanOffer(id);
     }
+
+    @Override
+    public Page<Loan> viewAllLoanProgress(String id, int pageSize, int pageNumber) throws MeedlException {
+        MeedlValidator.validateUUID(id,LoaneeMessages.INVALID_LOANEE_ID.getMessage());
+        MeedlValidator.validatePageSize(pageSize);
+        MeedlValidator.validatePageNumber(pageNumber);
+
+        Pageable pageRequest = PageRequest.of(pageNumber,pageSize);
+
+        Page<LoanProjection> loanProjection =
+                loanRepository.findAllLoanProgress(id,pageRequest);
+
+        return loanProjection.map(loanMapper::mapProjectionToLoan);
+    }
 }

@@ -12,6 +12,7 @@ import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.persistence.repos
 import lombok.RequiredArgsConstructor;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @RequiredArgsConstructor
@@ -56,6 +57,12 @@ public class LoanBreakdownPersistenceAdapter implements LoanBreakdownOutputPort 
         MeedlValidator.validateUUID(cohortId,"Cohort id cannot be empty");
         LoanBreakdownEntity loanBreakdownEntity = loanBreakdownRepository.findByItemNameIgnoreCaseAndCohortId(itemName,cohortId);
         return loanBreakdownMapper.toLoanBreakDown(loanBreakdownEntity);
+    }
+
+    @Override
+    public List<LoanBreakdown> findAllByCohortIds(List<String> cohortIds) {
+        List<LoanBreakdownEntity> loanBreakdownEntities = loanBreakdownRepository.findAllByCohortIds(cohortIds);
+        return loanBreakdownMapper.toLoanBreakdownList(loanBreakdownEntities);
     }
 
 

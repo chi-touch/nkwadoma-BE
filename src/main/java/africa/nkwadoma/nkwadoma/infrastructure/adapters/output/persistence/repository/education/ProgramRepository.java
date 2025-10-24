@@ -42,7 +42,7 @@ public interface ProgramRepository extends JpaRepository<ProgramEntity, String> 
                    join ProgramEntity p on p.organizationIdentity.id = o.id
                    left join ProgramLoanDetailEntity pd on pd.program.id = p.id
                        
-                   where o.id = :organizationId    order by p.createdAt asc 
+                   where o.id = :organizationId    order by p.createdAt desc 
     """)
     Page<ProgramProjection> findAllByOrganizationIdentityId(@Param("organizationId") String organizationId, Pageable pageable);
 

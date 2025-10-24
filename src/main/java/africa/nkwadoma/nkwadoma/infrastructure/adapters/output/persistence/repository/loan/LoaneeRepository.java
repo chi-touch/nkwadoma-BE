@@ -61,5 +61,4 @@ public interface LoaneeRepository extends JpaRepository<LoaneeEntity,String> {
     boolean checkIfLoaneeCohortExistInOrganization(@Param("loaneeId") String loaneeId,
                                                    @Param("organizationId") String organizationId);
 
-
 }

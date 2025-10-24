@@ -46,16 +46,18 @@ public class AsynchronousMailingAdapter implements AsynchronousMailingOutputPort
 
     @Async
     @Override
-    public void notifyLoanReferralActors(List<LoanReferral> loanReferrals,List<Loanee> loanees, UserIdentity userIdentity){
+    public void notifyLoanReferralActors(List<LoanReferral> loanReferrals, List<Loanee> loanees, UserIdentity userIdentity, OrganizationIdentity organizationIdentity){
         for (int loaneeCount = 0; loaneeCount < loanees.size(); loaneeCount++) {
             try {
+                Loanee loanee = loanees.get(loaneeCount);
+                loanee.setReferredBy(organizationIdentity.getName());
                 boolean previouslyReferred = cohortLoaneeOutputPort.checkIfLoaneeHasBeenPreviouslyReferred(
-                        loanees.get(loaneeCount).getId());
+                        loanee.getId());
                 log.info("previosly referred: {}", previouslyReferred);
                 if (previouslyReferred){
-                    sendNotification(loanReferrals.get(loaneeCount).getId(),userIdentity, loanees.get(loaneeCount));
+                    sendNotification(loanReferrals.get(loaneeCount).getId(),userIdentity, loanee);
                 }else {
-                    refer(loanReferrals.get(loaneeCount).getId(),loanees.get(loaneeCount));
+                    refer(loanReferrals.get(loaneeCount).getId(),loanee);
                 }
             } catch (MeedlException e) {
                 log.warn("Error sending actor email on loan referral {}", e.getMessage());

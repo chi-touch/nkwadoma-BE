@@ -84,9 +84,13 @@ public interface LoaneeLoanDetailRepository extends JpaRepository<LoaneeLoanDeta
         old.amountReceived AS totalAmountReceived,
         old.amountRepaid AS totalAmountRepaid,
         old.outstandingAmount AS totalAmountOutstanding,
-        COUNT(DISTINCT l.id) AS numberOfLoanee
+        COUNT(DISTINCT loan.id) AS numberOfLoanee
     FROM LoaneeLoanDetailEntity lld
     JOIN CohortLoaneeEntity cle ON cle.loaneeLoanDetail.id = lld.id
+    JOIN LoanReferralEntity lre ON lre.cohortLoanee.id = cle.id
+    JOIN LoanRequestEntity lr ON lr.id = lre.id
+    JOIN LoanOfferEntity lo ON lo.id = lr.id
+    JOIN LoanEntity loan ON loan.loanOfferId = lo.id
     JOIN LoaneeEntity l ON l.id = cle.loanee.id
     JOIN UserEntity u ON u.id = l.userIdentity.id
     JOIN CohortEntity  c ON c.id = cle.cohort.id
