@@ -32,4 +32,6 @@ public interface LoanOutputPort {
     Page<Loan> searchLoanByOrganizationNameAndUserId(Loan loan, String id) throws MeedlException;
 
     boolean checkIfLoanHasBeenDisbursedForLoanOffer(String id) throws MeedlException;
+
+    Page<Loan> viewAllLoanProgress(String id, int pageSize, int pageNumber) throws MeedlException;
 }

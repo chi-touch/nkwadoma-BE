@@ -15,7 +15,7 @@ public interface RepaymentHistoryUseCase {
 
     RepaymentHistory getFirstRepaymentYearAndLastRepaymentYear(String actorId,String loaneeId,String loanId) throws MeedlException;
 
-    List<RepaymentHistory> generateRepaymentHistory(BigDecimal amountApproved, String loanProductId, String loanId) throws MeedlException;
+    List<RepaymentHistory> generateRepaymentHistory(BigDecimal amountApproved, String loanProductId, String loanOfferId) throws MeedlException;
 
     RepaymentHistory simulateRepayment(BigDecimal loanAmount, double interestRate, int repaymentPeriod) throws MeedlException;
 

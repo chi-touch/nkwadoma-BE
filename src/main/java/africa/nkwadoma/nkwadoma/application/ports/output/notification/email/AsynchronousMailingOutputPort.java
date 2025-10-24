@@ -17,7 +17,7 @@ import java.util.List;
 
 public interface AsynchronousMailingOutputPort {
     @Async
-    void notifyLoanReferralActors(List<LoanReferral> loanReferrals , List<Loanee> loanees, UserIdentity userIdentity) throws MeedlException;
+    void notifyLoanReferralActors(List<LoanReferral> loanReferrals , List<Loanee> loanees, UserIdentity userIdentity, OrganizationIdentity organizationIdentity) throws MeedlException;
 
     @Async
     void sendFinancierEmail(List<Financier> financiersToMail, InvestmentVehicle investmentVehicle);

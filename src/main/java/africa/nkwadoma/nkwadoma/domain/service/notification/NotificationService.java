@@ -151,6 +151,7 @@ public class NotificationService implements OrganizationEmployeeEmailUseCase, Se
 
     @Override
     public void referLoaneeEmail(String loanReferralId,Loanee loanee) throws MeedlException {
+        log.info("Referred by should be an organization : {}", loanee.getReferredBy());
         Context context = emailOutputPort.getNameAndLinkContextAndIndustryNameAndLoanReferralId(getLink(loanee.getUserIdentity()),
                                                             loanReferralId,
                                                             loanee.getUserIdentity().getFirstName(),
@@ -167,6 +168,7 @@ public class NotificationService implements OrganizationEmployeeEmailUseCase, Se
 
     @Override
     public void inviteLoaneeEmail(String cohortLoaneeId, Loanee loanee) throws MeedlException {
+        log.info("Referred by should be an organization, invite loanee email---> : {}", loanee.getReferredBy());
         Context context = emailOutputPort.getNameAndLinkContextAndIndustryNameAndCohortLoaneeId(getLink(loanee.getUserIdentity()),
                 cohortLoaneeId,
                 loanee.getUserIdentity().getFirstName(),

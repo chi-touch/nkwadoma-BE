@@ -196,6 +196,7 @@ public class LoaneeService implements LoaneeUseCase {
         updateCohortValues(cohort);
         updateMeedlPortfolio(cohortLoanee.getLoanee());
         cohortLoanee.getLoanee().setCohortId(cohort.getId());
+        cohortLoanee.getLoanee().setLoaneeLoanDetail(cohortLoanee.getLoaneeLoanDetail());
         return cohortLoanee.getLoanee();
     }
 
@@ -285,13 +286,10 @@ public class LoaneeService implements LoaneeUseCase {
     }
 
     private void checkIfLoaneeExistInAnActiveCohortInSameProgram(Loanee loanee, Cohort cohort) throws MeedlException {
-        CohortLoanee cohortLoanee =
-                cohortLoaneeOutputPort.findCohortLoaneeByProgramIdAndLoaneeId(cohort.getProgramId(), loanee.getId());
-        if(ObjectUtils.isNotEmpty(cohortLoanee)){
-        if (cohortLoanee.getCohort().getCohortStatus().equals(CohortStatus.CURRENT)
-                && cohortLoanee.getCohort().getActivationStatus().equals(ActivationStatus.ACTIVE)){
+        boolean isActiveInAnotherCohort   =
+                cohortLoaneeOutputPort.checkIfLoaneeExistInAnActiveCohortInSameProgram(cohort.getProgramId(), loanee.getId());
+        if (isActiveInAnotherCohort){
             throw new EducationException(CohortMessages.LOANEE_STILL_IN_AN_ACTIVE_COHORT.getMessage());
-        }
         }
     }
 

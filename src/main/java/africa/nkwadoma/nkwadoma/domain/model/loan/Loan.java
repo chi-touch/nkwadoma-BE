@@ -65,6 +65,7 @@ public class Loan {
     private BigDecimal repaymentRate;
     private BigDecimal debtPercentage;
     private BigDecimal interestIncurred;
+    private LoanType loanType;
 
 
     public void validate() throws MeedlException {
