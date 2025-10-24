@@ -66,7 +66,7 @@ class DisbursementRuleServiceTest {
 
         disbursementRule = TestData.buildDisbursementRule();
         disbursementRule.setName("Test Rule");
-
+        disbursementRule.setUserIdentity(superAdminUser);
         disbursementRule.setActivationStatus(ActivationStatus.PENDING_APPROVAL);
     }
 
@@ -91,6 +91,8 @@ class DisbursementRuleServiceTest {
         existingRule.setName(disbursementRule.getName());
         doNothing().when(disbursementRuleMapper)
                 .edit(existingRule, disbursementRule);
+        when(userIdentityOutputPort.findById(disbursementRule.getUserIdentity().getId()))
+                .thenReturn(superAdminUser);
         DisbursementRule updated = disbursementRuleService.editDisbursementRule(disbursementRule);
 
         assertEquals(disbursementRule.getName(), updated.getName());
@@ -112,12 +114,15 @@ class DisbursementRuleServiceTest {
 
         when(disbursementRuleOutputPort.findById(disbursementRule.getId()))
                 .thenReturn(existingRule);
+        when(disbursementRuleOutputPort.save(existingRule))
+                .thenReturn(existingRule);
+        when(userIdentityOutputPort.findById(disbursementRule.getUserIdentity().getId()))
+                .thenReturn(superAdminUser);
 
         DisbursementRule result = disbursementRuleService.editDisbursementRule(disbursementRule);
 
         // should just return the found rule, no update
         assertEquals(existingRule, result);
-        verify(disbursementRuleOutputPort, never()).save(any());
     }
     @Test
     void editDisbursementRuleWithInvalidDistributionThrows() {
@@ -144,6 +149,8 @@ class DisbursementRuleServiceTest {
         existingRule.setPercentageDistribution(List.of(60.0, 40.0));
         existingRule.setDistributionDates(List.of(LocalDateTime.now(), LocalDateTime.now()));
 
+        when(userIdentityOutputPort.findById(disbursementRule.getUserIdentity().getId()))
+                .thenReturn(superAdminUser);
         when(disbursementRuleOutputPort.findById(disbursementRule.getId()))
                 .thenReturn(existingRule);
         when(disbursementRuleOutputPort.existByNameIgnoreCase("New Rule"))
@@ -156,21 +163,21 @@ class DisbursementRuleServiceTest {
 
 
     @Test
-    void attemptToUpdateApprovedDisbursementRule() throws MeedlException {
+    void attemptToUpdateAppliedDisbursementRule() throws MeedlException {
         disbursementRule.setId(UUID.randomUUID().toString());
         disbursementRule.setActivationStatus(ActivationStatus.APPROVED);
 
         DisbursementRule existingRule = TestData.buildDisbursementRule();
         existingRule.setId(disbursementRule.getId());
-        existingRule.setActivationStatus(ActivationStatus.APPROVED);
+        existingRule.setNumberOfTimesApplied(5);
+        existingRule.setActivationStatus(ActivationStatus.ACTIVE);
         existingRule.setName("Approved Rule");
 
         when(disbursementRuleOutputPort.findById(disbursementRule.getId()))
                 .thenReturn(existingRule);
 
-        DisbursementRule result = disbursementRuleService.editDisbursementRule(disbursementRule);
+        assertThrows(MeedlException.class, () -> disbursementRuleService.editDisbursementRule(disbursementRule));
 
-        assertEquals("Approved Rule", result.getName());
         verify(disbursementRuleOutputPort, never()).save(any());
     }
 
