@@ -386,6 +386,27 @@ public class LoanService implements  ViewLoanReferralsUseCase,
         return loanOutputPort.viewAllLoanProgress(loanee.get().getId(),pageSize,pageNumber);
     }
 
+    @Override
+    public Loan viewLoanProgress(String loanProgressId) throws MeedlException {
+        MeedlValidator.validateUUID(loanProgressId,"Loan offer id cannot be empty or invalid");
+        Loan foundLoan = loanOutputPort.viewLoanProgress(loanProgressId);
+        List<LoaneeLoanBreakdown> loaneeLoanBreakdowns =
+                loaneeLoanBreakDownOutputPort.findAllLoaneeLoanBreakDownByCohortLoaneeId(foundLoan.getCohortLoaneeId());
+        log.info("Loanee loan breakdowns returned: {}", loaneeLoanBreakdowns);
+        foundLoan.setLoaneeLoanBreakdowns(loaneeLoanBreakdowns);
+        BigDecimal amountReceived = foundLoan.getLoanAmountApproved();
+        if (amountReceived !=  null && amountReceived.compareTo(BigDecimal.ZERO) > 0) {
+            foundLoan.setDebtPercentage(foundLoan.getLoanAmountOutstanding()
+                    .divide(foundLoan.getLoanAmountApproved(), RoundingMode.UP).multiply(BigDecimal.valueOf(100)));
+            foundLoan.setRepaymentRate(foundLoan.getLoanAmountRepaid()
+                    .divide(foundLoan.getLoanAmountApproved(), RoundingMode.UP).multiply(BigDecimal.valueOf(100)));
+        }else {
+            foundLoan.setDebtPercentage(BigDecimal.ZERO);
+            foundLoan.setRepaymentRate(BigDecimal.ZERO);
+        }
+        return foundLoan;
+    }
+
     private String getLoanAccountId(Loanee foundLoanee) throws MeedlException {
         LoaneeLoanAccount loaneeLoanAccount = loaneeLoanAccountOutputPort.findByLoaneeId(foundLoanee.getId());
         log.info("Found loanee account: {}", loaneeLoanAccount);
