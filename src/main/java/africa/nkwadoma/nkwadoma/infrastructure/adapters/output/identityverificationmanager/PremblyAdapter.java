@@ -53,13 +53,17 @@ public class PremblyAdapter implements IdentityVerificationOutputPort {
             }
 
         } else if (identityVerification.getDecryptedBvn() != null) {
-            if (identityVerification.getImageUrl() != null) {
-                return verifyBvnLikeness(identityVerification);
-            } else {
-                return verifyBvn(identityVerification);
-            }
+            return verifyBvnIdentityWithOrWithOutFace(identityVerification);
         } else {
             throw new MeedlException("Either NIN or BVN must be provided.");
+        }
+    }
+
+    private PremblyResponse verifyBvnIdentityWithOrWithOutFace(IdentityVerification identityVerification) throws MeedlException {
+        if (identityVerification.getImageUrl() != null) {
+            return verifyBvnLikeness(identityVerification);
+        } else {
+            return verifyBvn(identityVerification);
         }
     }
 
