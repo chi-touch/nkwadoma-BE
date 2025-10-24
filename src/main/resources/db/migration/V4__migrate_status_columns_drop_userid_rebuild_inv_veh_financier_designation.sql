@@ -1,6 +1,6 @@
 -- Disable triggers to prevent interference during schema changes
-ALTER TABLE vehicle_closure_entity DISABLE TRIGGER ALL;
-ALTER TABLE vehicle_operation_entity DISABLE TRIGGER ALL;
+ALTER TABLE vehicle_closure_entity DISABLE TRIGGER USER;
+ALTER TABLE vehicle_operation_entity DISABLE TRIGGER USER;
 
 -- Drop user_id column from next_of_kin_entity if it exists (field was removed from entity)
 ALTER TABLE next_of_kin_entity DROP COLUMN IF EXISTS user_id;
@@ -163,5 +163,5 @@ ALTER TABLE inv_veh_financier_designation
             REFERENCES investment_vehicle_financier_entity (id);
 
 -- Re-enable triggers
-ALTER TABLE vehicle_closure_entity ENABLE TRIGGER ALL;
-ALTER TABLE vehicle_operation_entity ENABLE TRIGGER ALL;
+ALTER TABLE vehicle_closure_entity ENABLE TRIGGER USER;
+ALTER TABLE vehicle_operation_entity ENABLE TRIGGER USER;
