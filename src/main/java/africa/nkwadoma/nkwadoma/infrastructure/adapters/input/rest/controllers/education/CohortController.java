@@ -80,9 +80,11 @@ public class CohortController {
     public ResponseEntity<ApiResponse<?>> editCohort(@AuthenticationPrincipal Jwt meedlUser, @RequestBody @Valid
     EditCohortRequest editCohortRequest) throws MeedlException {
         Cohort cohort = cohortMapper.mapEditCohortRequestToCohort(editCohortRequest);
+        log.info("request that got in === {}",cohort);
         cohort.setUpdatedBy(meedlUser.getClaimAsString("sub"));
         cohort = cohortUseCase.editCohort(cohort);
         CohortResponse cohortResponse =
+
                 cohortMapper.toCohortResponse(cohort);
         ApiResponse<CohortResponse> apiResponse = ApiResponse.<CohortResponse>builder()
                 .data(cohortResponse)

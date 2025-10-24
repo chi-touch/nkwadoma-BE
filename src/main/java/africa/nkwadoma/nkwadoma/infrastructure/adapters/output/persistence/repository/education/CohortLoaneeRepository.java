@@ -69,7 +69,16 @@ public interface CohortLoaneeRepository extends JpaRepository<CohortLoaneeEntity
     """)
     CohortLoaneeProjection findCohortLoaneeEntityByLoanee_IdAndCohort_Id(@Param("loaneeId") String loaneeId,@Param("cohortId") String cohortId);
 
-    CohortLoaneeEntity findCohortLoaneeEntityByCohort_ProgramIdAndLoanee_Id(String cohortProgramId, String loaneeId);
+    @Query("""
+        select count (cohort_loanee) >= 1
+            from CohortLoaneeEntity cohort_loanee
+                 join LoaneeEntity loanee on loanee.id = cohort_loanee.loanee.id
+                 join CohortEntity cohort on cohort.id = cohort_loanee.cohort.id
+                 join ProgramEntity program on program.id = cohort.programId
+                 where program.id = :cohortProgramId and loanee.id = :loaneeId and
+                      cohort.cohortStatus = 'CURRENT' and cohort.activationStatus = 'ACTIVE'
+    """)
+    boolean checkIfLoaneeExistInAnActiveCohortInSameProgram(@Param("cohortProgramId")String cohortProgramId,@Param("loaneeId") String loaneeId);
 
     @Query("""
         SELECT cohort_loanee FROM CohortLoaneeEntity cohort_loanee 
@@ -193,4 +202,11 @@ public interface CohortLoaneeRepository extends JpaRepository<CohortLoaneeEntity
        where co.id = :cohortId and lo.id = :loaneeId            
     """)
     CohortLoaneeEntity findByCohortIdAndLoaneeId(@Param("loaneeId") String loaneeId,@Param("cohortId") String cohortId);
+
+
+    @Query("""
+    select cl from CohortLoaneeEntity cl
+        where cl.cohort.id = :cohortId
+    """)
+    List<CohortLoaneeEntity> findAllCohortLoaneeByCohortId(@Param("cohortId") String cohortId);
 }

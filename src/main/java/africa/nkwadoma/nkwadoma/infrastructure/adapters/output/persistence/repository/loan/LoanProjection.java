@@ -10,7 +10,6 @@ public interface LoanProjection {
     String getLoaneeId();
     String getLoanOfferId();
     String getCohortId();
-    String getLoanOfferId();
     String getFirstName();
     String getEmail();
     String getPhoneNumber();
