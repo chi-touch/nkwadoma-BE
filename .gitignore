@@ -37,3 +37,8 @@ docker-compose-local.yml
 .dockerignore
 .DS_Store
 
+### Infra Variables ###
+.secrets
+.vars
+.env
+*.log
