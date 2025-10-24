@@ -127,12 +127,12 @@ public class RepaymentHistoryController {
             " or hasRole('ORGANIZATION_SUPER_ADMIN') or hasRole('ORGANIZATION_ASSOCIATE') or hasRole('ORGANIZATION_ADMIN') ")
     public ResponseEntity<ApiResponse<?>> generateRepaymentSchedule(@RequestParam(name = "amountApproved",required = false) BigDecimal amountApproved,
                                                                     @RequestParam(name = "loanProductId",required = false) String loanProductId,
-                                                                    @RequestParam(name = "loanId",required = false)String loanId) throws MeedlException {
+                                                                    @RequestParam(name = "loanOfferId",required = false)String loanOfferId) throws MeedlException {
 
-        log.info("request that got in amount approved is == {} , loan product id == {}, loan id is ==  {}",amountApproved,loanProductId,loanId);
+        log.info("request that got in amount approved is == {} , loan product id == {}, loan id is ==  {}",amountApproved,loanProductId,loanOfferId);
 
 
-        List<RepaymentHistory> repaymentHistory = repaymentHistoryUseCase.generateRepaymentHistory(amountApproved,loanProductId,loanId);
+        List<RepaymentHistory> repaymentHistory = repaymentHistoryUseCase.generateRepaymentHistory(amountApproved,loanProductId,loanOfferId);
 
         List<RepaymentScheduleEntry> repaymentScheduleEntries = repaymentHistory.stream()
                 .map(repaymentHistoryRestMapper::toRepaymentScheduleEntry).toList();

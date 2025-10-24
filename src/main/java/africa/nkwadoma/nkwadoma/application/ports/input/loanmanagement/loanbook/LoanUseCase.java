@@ -26,4 +26,6 @@ public interface LoanUseCase {
     Page<LoanReferral> searchLoanReferrals(LoanReferral request) throws MeedlException;
 
     Page<Loan> searchDisbursedByLoaneeName(Loan loan) throws MeedlException;
+
+    Page<Loan> viewAllLoanProgress(String loaneeUserId, int pageSize, int pageNumber) throws MeedlException;
 }
