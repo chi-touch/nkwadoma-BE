@@ -96,12 +96,12 @@ public class RepaymentHistoryService implements RepaymentHistoryUseCase {
     }
 
     @Override
-    public List<RepaymentHistory> generateRepaymentHistory(BigDecimal amountApproved, String loanProductId, String loanId) throws MeedlException {
+    public List<RepaymentHistory> generateRepaymentHistory(BigDecimal amountApproved, String loanProductId, String loanOfferId) throws MeedlException {
         LoanOffer loanOffer = new LoanOffer();
 
         int tenorMonths;
         int moratoriumMonths;
-        LocalDateTime disbursementDate;
+        LocalDateTime dateOffered;
 
         if (amountApproved != null || loanProductId != null) {
             validateRequestForRepaymentSchedulingBeforeCreatingLoanOffer(amountApproved, loanProductId);
@@ -110,19 +110,18 @@ public class RepaymentHistoryService implements RepaymentHistoryUseCase {
             setUpLoanOfferForScheduling(amountApproved, loanOffer, loanProduct);
             tenorMonths = loanProduct.getTenor();
             moratoriumMonths = loanProduct.getMoratorium();
-            disbursementDate = LocalDateTime.now();
+            dateOffered = LocalDateTime.now();
         } else {
             log.info("setting up schedule generation in view loan details");
-            MeedlValidator.validateUUID(loanId,"Loan id cannot be empty or invalid");
-            Loan loan = loanOutputPort.findLoanById(loanId);
-            loanOffer = loanOfferOutputPort.findById(loan.getLoanOfferId());
-            disbursementDate = loan.getStartDate();
+            MeedlValidator.validateUUID(loanOfferId,"LoanOffer id cannot be empty or invalid");
+            loanOffer = loanOfferOutputPort.findById(loanOfferId);
+            dateOffered = loanOffer.getDateTimeOffered();
             tenorMonths = loanOffer.getLoanProduct().getTenor();
             moratoriumMonths = loanOffer.getLoanProduct().getMoratorium();
         }
 
         log.info("scheduling about to start ------");
-        return generateCompleteSchedule(loanOffer, tenorMonths, moratoriumMonths, disbursementDate);
+        return generateCompleteSchedule(loanOffer, tenorMonths, moratoriumMonths, dateOffered);
     }
 
     private List<RepaymentHistory> generateCompleteSchedule(LoanOffer loanOffer, int tenorMonths,
