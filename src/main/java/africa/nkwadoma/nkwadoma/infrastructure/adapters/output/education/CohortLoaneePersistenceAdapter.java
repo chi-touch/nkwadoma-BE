@@ -67,14 +67,14 @@ public class CohortLoaneePersistenceAdapter implements CohortLoaneeOutputPort {
     }
 
     @Override
-    public CohortLoanee findCohortLoaneeByProgramIdAndLoaneeId(String programId, String loaneeId) throws MeedlException {
+    public boolean checkIfLoaneeExistInAnActiveCohortInSameProgram(String programId, String loaneeId) throws MeedlException {
         MeedlValidator.validateUUID(loaneeId, LoaneeMessages.INVALID_LOANEE_ID.getMessage());
         MeedlValidator.validateUUID(programId, ProgramMessages.INVALID_PROGRAM_ID.getMessage());
 
-        CohortLoaneeEntity cohortLoaneeEntity =
-                cohortLoaneeRepository.findCohortLoaneeEntityByCohort_ProgramIdAndLoanee_Id(programId,loaneeId);
-        log.info("After finding cohort loanee by program ID  = : {}", cohortLoaneeEntity);
-        return cohortLoaneeMapper.toCohortLoanee(cohortLoaneeEntity);
+        boolean isActiveInAnotherCohort =
+                cohortLoaneeRepository.checkIfLoaneeExistInAnActiveCohortInSameProgram(programId,loaneeId);
+        log.info("is loanee in an active cohort  = : {}",isActiveInAnotherCohort);
+        return isActiveInAnotherCohort;
     }
 
     @Override
@@ -193,6 +193,15 @@ public class CohortLoaneePersistenceAdapter implements CohortLoaneeOutputPort {
 
         CohortLoaneeEntity cohortLoaneeEntity = cohortLoaneeRepository.findByCohortIdAndLoaneeId(loaneeId,cohortId);
         return cohortLoaneeMapper.toCohortLoanee(cohortLoaneeEntity);
+    }
+
+    @Override
+    public List<CohortLoanee> findAllLoaneeInCohortByCohortId(String cohortId) throws MeedlException {
+        MeedlValidator.validateUUID(cohortId,CohortMessages.INVALID_COHORT_ID.getMessage());
+
+        List<CohortLoaneeEntity> cohortLoaneeEntities = cohortLoaneeRepository.findAllCohortLoaneeByCohortId(cohortId);
+        log.info("number of loanee returned is {}", cohortLoaneeEntities.size());
+        return cohortLoaneeEntities.stream().map(cohortLoaneeMapper::toCohortLoanee).collect(Collectors.toList());
     }
 
 }

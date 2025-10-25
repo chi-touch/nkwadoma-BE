@@ -65,5 +65,19 @@ public class LoanBreakdownPersistenceAdapter implements LoanBreakdownOutputPort 
         return loanBreakdownMapper.toLoanBreakdownList(loanBreakdownEntities);
     }
 
+    @Override
+    public LoanBreakdown findById(String loanBreakdownId) throws MeedlException {
+        MeedlValidator.validateUUID(loanBreakdownId,"Loan breakdown id cannot be empty or invalid");
+        LoanBreakdownEntity loanBreakdownEntity = loanBreakdownRepository.findById(loanBreakdownId).orElse(null);
+        return loanBreakdownMapper.toLoanBreakDown(loanBreakdownEntity);
+    }
+
+    @Override
+    @Transactional
+    public void deleteAllLoaneBreakDownAttachedToCohort(String id) throws MeedlException {
+        MeedlValidator.validateUUID(id,"Cohort id cannot be empty or invalid");
+        loanBreakdownRepository.deleteAllByCohortId(id);
+    }
+
 
 }

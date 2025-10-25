@@ -10,6 +10,7 @@ import africa.nkwadoma.nkwadoma.application.ports.output.notification.meedlNotif
 import africa.nkwadoma.nkwadoma.domain.enums.constants.identity.UserMessages;
 import africa.nkwadoma.nkwadoma.domain.enums.constants.loan.disbursement.DisbursementRuleMessages;
 import africa.nkwadoma.nkwadoma.domain.enums.identity.ActivationStatus;
+import africa.nkwadoma.nkwadoma.domain.enums.identity.IdentityRole;
 import africa.nkwadoma.nkwadoma.domain.exceptions.MeedlException;
 import africa.nkwadoma.nkwadoma.domain.model.identity.UserIdentity;
 import africa.nkwadoma.nkwadoma.domain.model.loan.LoanOffer;
@@ -28,6 +29,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.time.chrono.ChronoLocalDate;
+import java.time.chrono.ChronoLocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -85,18 +87,27 @@ public class DisbursementRuleService  implements DisbursementRuleUseCase {
     public DisbursementRule editDisbursementRule(DisbursementRule disbursementRule) throws MeedlException {
         MeedlValidator.validateObjectInstance(disbursementRule, DisbursementRuleMessages.EMPTY_DISBURSEMENT_RULE.getMessage());
         MeedlValidator.validateUUID(disbursementRule.getId(), DisbursementRuleMessages.INVALID_DISBURSEMENT_RULE_ID.getMessage());
+        MeedlValidator.validateObjectInstance(disbursementRule.getUserIdentity(), UserMessages.USER_IDENTITY_CANNOT_BE_EMPTY.getMessage());
+        MeedlValidator.validateUUID(disbursementRule.getUserIdentity().getId(), UserMessages.INVALID_USER_ID.getMessage());
         disbursementRule.validate();
+        UserIdentity actor = userIdentityOutputPort.findById(disbursementRule.getUserIdentity().getId());
         DisbursementRule foundDIsbursementRule = disbursementRuleOutputPort.findById(disbursementRule.getId());
-        if (!ActivationStatus.APPROVED.equals(foundDIsbursementRule.getActivationStatus())) {
-            log.info("Updating disbursement rule ");
-
-            validateRuleNameToUpdate(disbursementRule, foundDIsbursementRule);
-            ActivationStatus activationStatus = foundDIsbursementRule.getActivationStatus();
-            disbursementRuleMapper.edit(foundDIsbursementRule, disbursementRule);
-            foundDIsbursementRule.setActivationStatus(activationStatus);
-            return disbursementRuleOutputPort.save(foundDIsbursementRule);
+        if (ActivationStatus.ACTIVE.equals(foundDIsbursementRule.getActivationStatus()) ||
+            foundDIsbursementRule.getNumberOfTimesApplied() > 0){
+            log.error("Number of time applied {}, id {}", foundDIsbursementRule.getNumberOfTimesApplied(), foundDIsbursementRule.getId());
+            throw new MeedlException("Disbursement rule in use cannot be edited");
         }
-        return foundDIsbursementRule;
+        validateRuleNameToUpdate(disbursementRule, foundDIsbursementRule);
+        ActivationStatus activationStatus = foundDIsbursementRule.getActivationStatus();
+        disbursementRuleMapper.edit(foundDIsbursementRule, disbursementRule);
+        foundDIsbursementRule.setActivationStatus(activationStatus);
+        if (ActivationStatus.APPROVED.equals(foundDIsbursementRule.getActivationStatus()) &&
+                !IdentityRole.MEEDL_SUPER_ADMIN.equals(actor.getRole())) {
+            log.info("The actor is not super admin there for requirers approval.");
+            foundDIsbursementRule.setActivationStatus(ActivationStatus.PENDING_APPROVAL);
+        }
+            log.info("Updating disbursement rule ");
+            return disbursementRuleOutputPort.save(foundDIsbursementRule);
     }
 
     private void validateRuleNameToUpdate(DisbursementRule disbursementRule, DisbursementRule foundDIsbursementRule) throws MeedlException {
@@ -137,7 +148,8 @@ public class DisbursementRuleService  implements DisbursementRuleUseCase {
     @Override
     public Page<DisbursementRule> viewAllDisbursementRule(DisbursementRule disbursementRule) throws MeedlException {
         MeedlValidator.validateObjectInstance(disbursementRule, DisbursementRuleMessages.EMPTY_DISBURSEMENT_RULE.getMessage());
-
+        MeedlValidator.validatePageNumber(disbursementRule.getPageNumber());
+        MeedlValidator.validatePageSize(disbursementRule.getPageSize());
         log.info("View all disbursement rules at service. With activation status {}", disbursementRule.getActivationStatuses());
         return disbursementRuleOutputPort.findAllDisbursementRule(disbursementRule);
     }
@@ -155,7 +167,8 @@ public class DisbursementRuleService  implements DisbursementRuleUseCase {
     public Page<DisbursementRule> search(DisbursementRule disbursementRule) throws MeedlException {
         MeedlValidator.validateObjectInstance(disbursementRule, DisbursementRuleMessages.EMPTY_DISBURSEMENT_RULE.getMessage());
         MeedlValidator.validateDataElement(disbursementRule.getName(), DisbursementRuleMessages.INVALID_DISBURSEMENT_RULE_NAME.getMessage());
-
+        MeedlValidator.validatePageSize(disbursementRule.getPageSize());
+        MeedlValidator.validatePageNumber(disbursementRule.getPageNumber());
         return disbursementRuleOutputPort.search(disbursementRule);
     }
 
@@ -175,9 +188,58 @@ public class DisbursementRuleService  implements DisbursementRuleUseCase {
         }
 
         List<Loan> loans = getAllLoansToApplyDisbursementTo(disbursementRule);
-        checkIfDisbursementRuleCanBeAppliedToLoan(loans, foundDisbursementRule);
+        checkIfDisbursementRuleCanBeAppliedToLoans(loans, foundDisbursementRule);
         applyDisbursementRuleToLoans(loans, foundDisbursementRule);
         return disbursementRule;
+    }
+
+    @Override
+    public void applyDisbursementRUleOnLoanStart(String disbursementRulId, Loan loan) throws MeedlException {
+        DisbursementRule foundDisbursementRule = disbursementRuleOutputPort.findById(disbursementRulId);
+        checkIfDisbursementRuleCanBeAppliedToLoan(loan, foundDisbursementRule);
+        foundDisbursementRule.setUserIdentity(loan.getUserIdentity());
+        applyDisbursementRuleToLoan(loan, foundDisbursementRule);
+
+    }
+
+    private void checkIfDisbursementRuleCanBeAppliedToLoan(Loan loan, DisbursementRule disbursementRule) throws MeedlException {
+        LocalDateTime latestDateInList = disbursementRule.getDistributionDates().stream()
+                .max(LocalDateTime::compareTo)
+                .orElseThrow(() -> new MeedlException("No valid dates found on disbursement distribution"));
+        if (loan.getStartDate().isAfter(ChronoLocalDateTime.from(latestDateInList))) {
+            throw new MeedlException(String.format(
+                    "The cohort start date %s is beyond the latest allowed date %s.",
+                    loan.getStartDate(), latestDateInList
+            ));
+        }
+
+    }
+
+
+    private void applyDisbursementRuleToLoan(Loan loan, DisbursementRule disbursementRule) throws MeedlException {
+        List<LoanDisbursementRule> loanDisbursementRules =  loanDisbursementRuleOutputPort.findAllByLoanIdAndDisbursementRuleId(loan.getId(), disbursementRule.getId());
+        log.info("Updating number of times disbursement rule hase been applied. Previous count is  {}", disbursementRule.getNumberOfTimesApplied());
+        String message = "";
+        if(ObjectUtils.isEmpty(loanDisbursementRules)) {
+            log.info("Applying disbursement rule on start loan ...");
+            LoanDisbursementRule loanDisbursementRule = createLoanDisbursementRule(loan, disbursementRule);
+            disbursementRule.setNumberOfTimesApplied(disbursementRule.getNumberOfTimesApplied() + 1);
+            disbursementRuleOutputPort.save(disbursementRule);
+            log.info("New number of times disbursement rule hase been applied is on start loan {}", disbursementRule.getNumberOfTimesApplied());
+             message = String.format(
+                    "Disbursement rule with name %s has been applied to loan ",
+                    disbursementRule.getName()
+            );
+             log.info(message);
+//             asynchronousNotificationOutputPort
+        }else {
+            log.warn("Loan previously have disbursement rule applied although this is start loan. Count {} \n They are {}", loanDisbursementRules.size(), loanDisbursementRules);
+            message = String.format(
+                    "Disbursement rule with name %s cannot be applied to loan. Other rules has already been applied. Please reapply.",
+                    disbursementRule.getName()
+            );
+            asynchronousNotificationOutputPort.notifyMeedlAdminOfApplyDisbursementRuleOnStartLoanFailure(message, loan);
+        }
     }
 
     private void applyDisbursementRuleToLoans(List<Loan> loans, DisbursementRule foundDisbursementRule) throws MeedlException {
@@ -190,10 +252,18 @@ public class DisbursementRuleService  implements DisbursementRuleUseCase {
                 totalNumberApplied++;
             }
         }
-        log.info("updating number of times disbursement rule hase been applied. Previous count is  {}", foundDisbursementRule.getNumberOfTimesApplied());
-        foundDisbursementRule.setNumberOfTimesApplied(foundDisbursementRule.getNumberOfTimesApplied() + totalNumberApplied);
-        disbursementRuleOutputPort.save(foundDisbursementRule);
-        log.info("new number of times disbursement rule hase been applied is {}", foundDisbursementRule.getNumberOfTimesApplied());
+        if (totalNumberApplied > 0){
+            if (!ActivationStatus.ACTIVE.equals( foundDisbursementRule.getActivationStatus())) {
+                foundDisbursementRule.setActivationStatus(ActivationStatus.ACTIVE);
+            }
+            log.info("updating number of times disbursement rule hase been applied. Previous count is  {}", foundDisbursementRule.getNumberOfTimesApplied());
+            foundDisbursementRule.setNumberOfTimesApplied(foundDisbursementRule.getNumberOfTimesApplied() + totalNumberApplied);
+            disbursementRuleOutputPort.save(foundDisbursementRule);
+            log.info("new number of times disbursement rule hase been applied is {}", foundDisbursementRule.getNumberOfTimesApplied());
+        }else {
+            log.info("Disbursement rule was not applied");
+        }
+
     }
 
     private List<Loan> getAllLoansToApplyDisbursementTo(DisbursementRule disbursementRule) {
@@ -209,7 +279,7 @@ public class DisbursementRuleService  implements DisbursementRuleUseCase {
                 .toList();
     }
 
-    private void checkIfDisbursementRuleCanBeAppliedToLoan(List<Loan> loans, DisbursementRule foundDisbursementRule) throws MeedlException {
+    private void checkIfDisbursementRuleCanBeAppliedToLoans(List<Loan> loans, DisbursementRule foundDisbursementRule) throws MeedlException {
         LocalDateTime latestDateInList = foundDisbursementRule.getDistributionDates().stream()
                 .max(LocalDateTime::compareTo)
                 .orElseThrow(() -> new MeedlException("No valid dates found on disbursement distribution"));

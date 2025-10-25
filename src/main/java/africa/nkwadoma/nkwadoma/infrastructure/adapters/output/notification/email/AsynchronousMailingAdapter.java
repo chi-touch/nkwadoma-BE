@@ -15,6 +15,7 @@ import africa.nkwadoma.nkwadoma.domain.model.identity.OrganizationIdentity;
 import africa.nkwadoma.nkwadoma.domain.model.identity.UserIdentity;
 import africa.nkwadoma.nkwadoma.domain.model.financier.Financier;
 import africa.nkwadoma.nkwadoma.domain.model.investmentvehicle.InvestmentVehicle;
+import africa.nkwadoma.nkwadoma.domain.model.loan.Loan;
 import africa.nkwadoma.nkwadoma.domain.model.loan.LoanRequest;
 import africa.nkwadoma.nkwadoma.domain.model.loan.LoanReferral;
 import africa.nkwadoma.nkwadoma.domain.model.loan.Loanee;
@@ -34,7 +35,6 @@ import java.util.stream.Collectors;
 @Service
 @AllArgsConstructor
 public class AsynchronousMailingAdapter implements AsynchronousMailingOutputPort {
-    private final UserIdentityOutputPort userIdentityOutputPort;
     private final LoaneeEmailUsecase loaneeEmailUsecase;
     private final UserEmailUseCase userEmailUseCase;
     private final FinancierEmailUseCase financierEmailUseCase;
@@ -235,6 +235,11 @@ public class AsynchronousMailingAdapter implements AsynchronousMailingOutputPort
                         .sendReactivatedUserEmailNotification(employee.getMeedlUser()));
         asynchronousNotificationOutputPort
                 .notifyAllBackOfficeAdminForReactivatedAccount(organization);
+    }
+
+    @Override
+    public void sendLoaneeLoanStartEmail(Loan savedLoan) throws MeedlException {
+        loaneeEmailUsecase.sendLoaneeLoanStartEmail(savedLoan);
     }
 
     private void emailInviteNonExistingFinancierToVehicle(Financier financier, InvestmentVehicle investmentVehicle) throws MeedlException {

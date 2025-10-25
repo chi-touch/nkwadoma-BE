@@ -90,15 +90,15 @@ public class MeedlNotificationServiceTest {
 
     @Test
     void cannotSendNotificationToUnExistingUser() throws MeedlException {
-       when(userIdentityOutputPort.findById(userIdentity.getId()))
-               .thenReturn(null);
+       when(userIdentityOutputPort.existById(userIdentity.getId()))
+               .thenReturn(false);
        assertThrows(MeedlException.class, ()-> notificationService.sendNotification(meedlNotification));
     }
 
     @Test
     void sendNotification() throws MeedlException {
-        when(userIdentityOutputPort.findById(userIdentity.getId()))
-                .thenReturn(userIdentity);
+        when(userIdentityOutputPort.existById(userIdentity.getId()))
+                .thenReturn(true);
         when(meedlNotificationOutputPort.save(meedlNotification))
                 .thenReturn(meedlNotification);
         meedlNotification = notificationService.sendNotification(meedlNotification);

@@ -7,6 +7,8 @@ import africa.nkwadoma.nkwadoma.application.ports.output.investmentvehicle.Inves
 import africa.nkwadoma.nkwadoma.application.ports.output.loanmanagement.*;
 import africa.nkwadoma.nkwadoma.application.ports.output.loanmanagement.loanProduct.LoanProductOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.meedlportfolio.PortfolioOutputPort;
+import africa.nkwadoma.nkwadoma.application.ports.output.notification.email.AsynchronousMailingOutputPort;
+import africa.nkwadoma.nkwadoma.application.ports.output.notification.meedlNotification.AsynchronousNotificationOutputPort;
 import africa.nkwadoma.nkwadoma.domain.enums.*;
 import africa.nkwadoma.nkwadoma.domain.enums.constants.MeedlConstants;
 import africa.nkwadoma.nkwadoma.domain.enums.identity.IdentityRole;
@@ -58,7 +60,9 @@ class LoanServiceTest {
     @Mock
     private LoanRequestOutputPort loanRequestOutputPort;
     @Mock
-    private IdentityVerificationUseCase verificationUseCase;
+    private AsynchronousNotificationOutputPort asynchronousNotificationOutputPort;
+    @Mock
+    private AsynchronousMailingOutputPort asynchronousMailingOutputPort;
     @Mock
     private OrganizationIdentityOutputPort organizationIdentityOutputPort;
     @Mock
@@ -401,6 +405,7 @@ class LoanServiceTest {
         try {
             loanOffer.setLoaneeId(loanee.getId());
             when(loaneeOutputPort.findLoaneeById(anyString())).thenReturn(loanee);
+            when(userIdentityOutputPort.findById(anyString())).thenReturn(userIdentity);
             when(loanOfferOutputPort.findLoanOfferById(loan.getLoanOfferId())).
                     thenReturn(loanOffer);
             when(loaneeLoanAccountOutputPort.findByLoaneeId(anyString())).thenReturn(loaneeLoanAccount);
@@ -434,6 +439,8 @@ class LoanServiceTest {
             when(cohortLoaneeOutputPort.findCohortLoaneeByLoanId(any())).thenReturn(cohortLoanee);
             when(portfolioOutputPort.findPortfolio(any(Portfolio.class))).thenReturn(portfolio);
             when(portfolioOutputPort.save(any(Portfolio.class))).thenReturn(portfolio);
+            doNothing().when(asynchronousNotificationOutputPort).sendNotificationsOnLoanStart(any(Loan.class));
+            doNothing().when(asynchronousMailingOutputPort).sendLoaneeLoanStartEmail(any(Loan.class));
             when(loanProductOutputPort.findLoanProductByLoanOfferId(anyString())).thenReturn(loanProduct);
             when(investmentVehicleOutputPort.findInvestmentVehicleByLoanOfferId(startedLoan.getLoanOfferId()))
                     .thenReturn(investmentVehicle);
