@@ -421,7 +421,11 @@ public interface LoanRepository extends JpaRepository<LoanEntity, String> {
                  l.userIdentity.stateOfOrigin as stateOfOrigin, l.userIdentity.stateOfResidence as stateOfResidence,
                  cle.id as cohortLoaneeId,loe.amountApproved as loanAmountApproved,lld.amountOutstanding as amountOutstanding,
                  lld.amountRepaid as amountRepaid ,lp.interestRate as interestRate, lld.interestIncurred as interestIncurred , lp.termsAndCondition as loanTermsAndCondition,
-                 lo.id as loanOfferId
+                 lo.id as loanOfferId,
+                     case
+                        when loan is null then "LOAN_OFFER"
+                        when loan is not null then "LOAN_DISBURSAL"
+                    end as loanType
 
           from LoaneeEntity l
           join CohortLoaneeEntity cle on cle.loanee.id = l.id

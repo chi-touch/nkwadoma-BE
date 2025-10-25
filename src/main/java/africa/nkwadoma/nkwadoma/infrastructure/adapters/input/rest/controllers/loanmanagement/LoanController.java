@@ -567,9 +567,9 @@ public class LoanController {
     public ResponseEntity<ApiResponse<?>> viewLoanProgress(@RequestParam(name = "loanProgressId")String loanProgressId) throws MeedlException {
 
         Loan loan = loanUseCase.viewLoanProgress(loanProgressId);
-        log.info("Loan details: {}", loan);
+        log.info("Loan progress details: {}", loan);
         LoanQueryResponse loanResponse = loanRestMapper.toLoanQueryResponse(loan);
-        log.info("Loan details response: {}", loanResponse);
+        log.info("Loan progress details response: {}", loanResponse);
         ApiResponse<LoanQueryResponse> apiResponse = ApiResponse.<LoanQueryResponse>builder()
                 .data(loanResponse)
                 .message(LOAN_DISBURSALS_RETURNED_SUCCESSFULLY)
