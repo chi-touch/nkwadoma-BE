@@ -198,4 +198,18 @@ public class LoanAdapter implements LoanOutputPort {
 
         return loanProjection.map(loanMapper::mapProjectionToLoan);
     }
+
+    @Override
+    public Page<Loan> searchAllLoanProgress(Loan loan) throws MeedlException {
+        MeedlValidator.validateUUID(loan.getLoaneeId(),LoaneeMessages.INVALID_LOANEE_ID.getMessage());
+        MeedlValidator.validatePageSize(loan.getPageSize());
+        MeedlValidator.validatePageNumber(loan.getPageNumber());
+
+        Pageable pageRequest = PageRequest.of(loan.getPageNumber(),loan.getPageSize());
+
+        Page<LoanProjection> loanProjection =
+                loanRepository.searchLoanProgressByOrganizationName(loan.getLoaneeId(),loan.getOrganizationName(),pageRequest);
+
+        return loanProjection.map(loanMapper::mapProjectionToLoan);
+    }
 }

@@ -405,4 +405,34 @@ public interface LoanRepository extends JpaRepository<LoanEntity, String> {
                
            where loanee.id = :id   
     """)
-    Page<LoanProjection> findAllLoanProgress(@Param("id") String id, Pageable pageRequest);}
+    Page<LoanProjection> findAllLoanProgress(@Param("id") String id, Pageable pageRequest);
+
+    @Query("""
+         select
+          loanRequest.loanAmountApproved as loanAmountApproved,
+          organization.name as referredBy,
+          loaneeLoanDetail.amountOutstanding as amountOutstanding,
+          loaneeLoanDetail.amountRepaid as amountRepaid,
+          loanOffer.id as loanOfferId,
+              case
+                 when loan is null then "LOAN_OFFER"
+                 when loan is not null then "LOAN_DISBURSAL"
+              end as loanType
+                  
+           from LoaneeEntity loanee
+           join CohortLoaneeEntity cohortLoanee ON cohortLoanee.loanee.id = loanee.id
+           join LoaneeLoanDetailEntity loaneeLoanDetail ON loaneeLoanDetail.id = cohortLoanee.loaneeLoanDetail.id  
+           join CohortEntity cohort ON cohort.id = cohortLoanee.cohort.id
+           join ProgramEntity program ON program.id = cohort.programId
+           join OrganizationEntity organization ON organization.id = program.organizationIdentity.id
+           join LoanReferralEntity loanReferral ON loanReferral.cohortLoanee.id = cohortLoanee.id
+           join LoanRequestEntity loanRequest ON loanRequest.id = loanReferral.id
+           join LoanOfferEntity loanOffer on loanOffer.id = loanRequest.id
+           join LoanProductEntity loanProductEntity ON loanProductEntity.id = loanOffer.loanProduct.id  
+           left join LoanEntity loan on loan.loanOfferId = loanOffer.id  
+               
+           where loanee.id = :id and lower(o.name) like lower(concat('%', :organizationName, '%'))
+    """)
+    Page<LoanProjection> searchLoanProgressByOrganizationName(@Param("loaneeId")String loaneeId,@Param("organizationName")
+    String organizationName, Pageable pageRequest);
+}
