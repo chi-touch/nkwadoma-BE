@@ -39,8 +39,6 @@ public class PremblyAdapter implements IdentityVerificationOutputPort {
 
     @Value("${PREMBLY_APP_KEY}")
     private String apiKey;
-    @Value("${spring.profiles.active}")
-    private String profile;
 
     private final RestTemplate restTemplate;
 
