@@ -264,7 +264,7 @@ class LoanProductServiceTest {
     }
 
     @Test
-    void viewAllPrograms() {
+    void viewAllPrograms() throws MeedlException {
         Page<LoanProduct> expectedPage = new PageImpl<>(Collections.singletonList(loanProduct), PageRequest.of(loanProduct.getPageNumber(), loanProduct.getPageSize()), 1);
             when(loanProductService.viewAllLoanProduct( loanProduct)).
                     thenReturn(new PageImpl<>(List.of(loanProduct)));

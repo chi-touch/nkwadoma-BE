@@ -153,7 +153,9 @@ public class LoanProductService implements CreateLoanProductUseCase, ViewLoanPro
     }
 
     @Override
-    public Page<LoanProduct> viewAllLoanProduct(LoanProduct loanProduct) {
+    public Page<LoanProduct> viewAllLoanProduct(LoanProduct loanProduct) throws MeedlException {
+        MeedlValidator.validatePageSize(loanProduct.getPageSize());
+        MeedlValidator.validatePageNumber(loanProduct.getPageNumber());
         return loanProductOutputPort.findAllLoanProduct(loanProduct);
     }
     @Override

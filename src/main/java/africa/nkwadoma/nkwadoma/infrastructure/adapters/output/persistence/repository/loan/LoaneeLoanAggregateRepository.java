@@ -72,7 +72,7 @@ public interface LoaneeLoanAggregateRepository extends JpaRepository<LoaneeLoanA
                              THEN loaneeLoanDetail.amountReceived ELSE 0 END), 0) AS historicalDebt,
            COALESCE(SUM(CASE WHEN loaneeLoanDetail.amountReceived IS NOT NULL AND loaneeLoanDetail.amountReceived > 0 
                              THEN loaneeLoanDetail.amountOutstanding ELSE 0 END), 0) AS totalAmountOutstanding,
-           COUNT(loan.id) AS numberOfLoans,
+           COUNT(loan) AS numberOfLoans,
            loanee.userIdentity.firstName AS firstName,
            loanee.userIdentity.lastName AS lastName,
            loanee.userIdentity.email AS email,
@@ -101,7 +101,7 @@ public interface LoaneeLoanAggregateRepository extends JpaRepository<LoaneeLoanA
         COALESCE(SUM(CASE WHEN loaneeLoanDetail.amountReceived IS NOT NULL AND loaneeLoanDetail.amountReceived > 0 
                              THEN loaneeLoanDetail.amountOutstanding ELSE 0 END), 0) AS totalAmountOutstanding,
         COUNT(CASE WHEN loaneeLoanDetail.amountReceived IS NOT NULL AND loaneeLoanDetail.amountReceived > 0 
-                      THEN loaneeLoanDetail.id END) AS numberOfLoans,
+                      THEN loaneeLoanDetail END) AS numberOfLoans,
         loanee.userIdentity.firstName as firstName,
         loanee.userIdentity.lastName as lastName,
         loanee.userIdentity.email as email,

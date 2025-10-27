@@ -35,5 +35,7 @@ public interface LoanOutputPort {
 
     Page<Loan> viewAllLoanProgress(String id, int pageSize, int pageNumber) throws MeedlException;
 
+    Page<Loan> searchAllLoanProgress(Loan loan) throws MeedlException;
+
     Loan viewLoanProgress(String loanProgressId) throws MeedlException;
 }

@@ -99,7 +99,7 @@ public class LoanController {
     @Operation(summary = LOAN_PRODUCT_VIEW_ALL, description = LOAN_PRODUCT_VIEW_ALL_DESCRIPTION )
     public ResponseEntity<ApiResponse<?>> viewAllLoanProduct(@AuthenticationPrincipal Jwt meedl,
                                                              @RequestParam(name = "pageSize", defaultValue = "10") int pageSize,
-                                                             @RequestParam(name = "pageNumber", defaultValue = "0") int pageNumber) {
+                                                             @RequestParam(name = "pageNumber", defaultValue = "0") int pageNumber) throws MeedlException {
         LoanProduct loanProduct = new LoanProduct();
         loanProduct.setPageSize(pageSize);
         loanProduct.setPageNumber(pageNumber);
@@ -544,6 +544,38 @@ public class LoanController {
     ) throws MeedlException {
 
         Page<Loan> loanProgress = loanUseCase.viewAllLoanProgress(meedlUser.getClaimAsString("sub"),pageSize,pageNumber);
+        Page<AllLoanProgressResponse> allLoanProgressResponses = loanProgress.map(loanRestMapper::toAllLoanProgressResponse);
+
+        PaginatedResponse<AllLoanProgressResponse> paginatedResponse =
+                PaginatedResponse.<AllLoanProgressResponse>builder()
+                        .body(allLoanProgressResponses.getContent())
+                        .pageSize(pageSize)
+                        .pageNumber(pageNumber)
+                        .totalElement(allLoanProgressResponses.getTotalElements())
+                        .hasNextPage(allLoanProgressResponses.hasNext())
+                        .build();
+        ApiResponse<PaginatedResponse<AllLoanProgressResponse>> apiResponse = ApiResponse.<PaginatedResponse<AllLoanProgressResponse>>builder()
+                .data(paginatedResponse)
+                .message(ALL_LOAN)
+                .statusCode(HttpStatus.OK.toString())
+                .build();
+        return new ResponseEntity<>(apiResponse,HttpStatus.OK);
+    }
+
+
+    @GetMapping("search/all/progress")
+    @PreAuthorize("hasRole('LOANEE')")
+    public ResponseEntity<ApiResponse<?>> searchAllLoanProgress(@AuthenticationPrincipal Jwt meedlUser,
+                                                               @RequestParam(name = "organizationName") String organizationName,
+                                                               @RequestParam(name = "pageSize", defaultValue = "10" )int pageSize,
+                                                               @RequestParam(name = "pageNumber", defaultValue = "0" )int pageNumber
+    ) throws MeedlException {
+
+        Loan loan = Loan.builder().loaneeId(meedlUser.getClaimAsString("sub")).pageNumber(pageNumber).organizationName(organizationName)
+                .pageSize(pageSize).build();
+
+        log.info("request that got in organization name ----=====---- {}",loan.getOrganizationName());
+        Page<Loan> loanProgress = loanUseCase.searchLoanProgress(loan);
         Page<AllLoanProgressResponse> allLoanProgressResponses = loanProgress.map(loanRestMapper::toAllLoanProgressResponse);
 
         PaginatedResponse<AllLoanProgressResponse> paginatedResponse =

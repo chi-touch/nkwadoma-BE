@@ -426,6 +426,20 @@ public class LoanService implements  ViewLoanReferralsUseCase,
     }
 
     @Override
+    public Page<Loan> searchLoanProgress(Loan loan) throws MeedlException {
+        MeedlValidator.validatePageNumber(loan.getPageNumber());
+        MeedlValidator.validatePageSize(loan.getPageSize());
+
+        Optional<Loanee> loanee = loaneeOutputPort.findByUserId(loan.getLoaneeId());
+        if (loanee.isEmpty()){
+            throw new ResourceNotFoundException("Loanee does not exist");
+        }
+        loan.setLoaneeId(loanee.get().getId());
+
+        return loanOutputPort.searchAllLoanProgress(loan);
+    }
+
+    @Override
     public Loan viewLoanProgress(String loanProgressId) throws MeedlException {
         MeedlValidator.validateUUID(loanProgressId,"Loan offer id cannot be empty or invalid");
         Loan foundLoan = loanOutputPort.viewLoanProgress(loanProgressId);
