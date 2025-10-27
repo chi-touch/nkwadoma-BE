@@ -8,7 +8,7 @@ import org.springframework.data.domain.Page;
 public interface ViewLoanProductUseCase {
     LoanProduct viewLoanProductDetailsById(String loanProductId) throws MeedlException;
 
-    Page<LoanProduct> viewAllLoanProduct(LoanProduct loanProduct);
+    Page<LoanProduct> viewAllLoanProduct(LoanProduct loanProduct) throws MeedlException;
 
     Page<LoanProduct> search(String loanProductName, int pageSize, int pageNumber) throws MeedlException;
 }
