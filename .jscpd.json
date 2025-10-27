@@ -1,0 +1,14 @@
+{
+  "threshold": 0,
+  "reporters": ["html", "markdown"],
+  "ignore": [
+    "**/src/test/**",
+    "**/.git/**",
+    "**/*.md"
+  ],
+  // "files": "**/*.{js,jsx,ts,tsx}",
+  "minLines": 5,
+  "minTokens": 70,
+  "output": "./reports/code-duplicity",
+  "blame": true
+}
