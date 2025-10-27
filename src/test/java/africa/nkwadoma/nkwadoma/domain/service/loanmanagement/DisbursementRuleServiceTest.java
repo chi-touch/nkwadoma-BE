@@ -67,19 +67,19 @@ class DisbursementRuleServiceTest {
         disbursementRule = TestData.buildDisbursementRule();
         disbursementRule.setName("Test Rule");
         disbursementRule.setUserIdentity(superAdminUser);
-        disbursementRule.setActivationStatus(ActivationStatus.PENDING_APPROVAL);
+        disbursementRule.setDisbursementRuleStatus(ActivationStatus.PENDING_APPROVAL);
     }
 
     @Test
     void editDisbursementRuleWhenNotApproved() throws MeedlException {
         disbursementRule.setId(UUID.randomUUID().toString());
-        disbursementRule.setActivationStatus(ActivationStatus.PENDING_APPROVAL);
+        disbursementRule.setDisbursementRuleStatus(ActivationStatus.PENDING_APPROVAL);
         disbursementRule.setPercentageDistribution(List.of(50.0, 50.0)); // must sum to 100
         disbursementRule.setDistributionDates(List.of(LocalDateTime.now(), LocalDateTime.now()));
 
         DisbursementRule existingRule = TestData.buildDisbursementRule();
         existingRule.setId(disbursementRule.getId());
-        existingRule.setActivationStatus(ActivationStatus.PENDING_APPROVAL);
+        existingRule.setDisbursementRuleStatus(ActivationStatus.PENDING_APPROVAL);
         existingRule.setName("Old Name");
         existingRule.setPercentageDistribution(List.of(60.0, 40.0)); // valid too
         existingRule.setDistributionDates(List.of(LocalDateTime.now(), LocalDateTime.now()));
@@ -101,13 +101,13 @@ class DisbursementRuleServiceTest {
     @Test
     void editDisbursementRuleWhenApproved() throws MeedlException {
         disbursementRule.setId(UUID.randomUUID().toString());
-        disbursementRule.setActivationStatus(ActivationStatus.APPROVED);
+        disbursementRule.setDisbursementRuleStatus(ActivationStatus.APPROVED);
         disbursementRule.setPercentageDistribution(List.of(50.0, 50.0));
         disbursementRule.setDistributionDates(List.of(LocalDateTime.now(), LocalDateTime.now()));
 
         DisbursementRule existingRule = TestData.buildDisbursementRule();
         existingRule.setId(disbursementRule.getId());
-        existingRule.setActivationStatus(ActivationStatus.APPROVED);
+        existingRule.setDisbursementRuleStatus(ActivationStatus.APPROVED);
         existingRule.setName("Old Name");
         existingRule.setPercentageDistribution(List.of(60.0, 40.0));
         existingRule.setDistributionDates(List.of(LocalDateTime.now(), LocalDateTime.now()));
@@ -127,7 +127,7 @@ class DisbursementRuleServiceTest {
     @Test
     void editDisbursementRuleWithInvalidDistributionThrows() {
         disbursementRule.setId(UUID.randomUUID().toString());
-        disbursementRule.setActivationStatus(ActivationStatus.PENDING_APPROVAL);
+        disbursementRule.setDisbursementRuleStatus(ActivationStatus.PENDING_APPROVAL);
         disbursementRule.setPercentageDistribution(List.of(40.0, 40.0)); // sum != 100
 
         assertThrows(MeedlException.class, () ->
@@ -137,14 +137,14 @@ class DisbursementRuleServiceTest {
     @Test
     void editDisbursementRuleWhenNameAlreadyExistsThrows() throws MeedlException {
         disbursementRule.setId(UUID.randomUUID().toString());
-        disbursementRule.setActivationStatus(ActivationStatus.PENDING_APPROVAL);
+        disbursementRule.setDisbursementRuleStatus(ActivationStatus.PENDING_APPROVAL);
         disbursementRule.setName("New Rule");
         disbursementRule.setPercentageDistribution(List.of(70.0, 30.0));
         disbursementRule.setDistributionDates(List.of(LocalDateTime.now(), LocalDateTime.now()));
 
         DisbursementRule existingRule = TestData.buildDisbursementRule();
         existingRule.setId(disbursementRule.getId());
-        existingRule.setActivationStatus(ActivationStatus.PENDING_APPROVAL);
+        existingRule.setDisbursementRuleStatus(ActivationStatus.PENDING_APPROVAL);
         existingRule.setName("Old Rule");
         existingRule.setPercentageDistribution(List.of(60.0, 40.0));
         existingRule.setDistributionDates(List.of(LocalDateTime.now(), LocalDateTime.now()));
@@ -165,12 +165,12 @@ class DisbursementRuleServiceTest {
     @Test
     void attemptToUpdateAppliedDisbursementRule() throws MeedlException {
         disbursementRule.setId(UUID.randomUUID().toString());
-        disbursementRule.setActivationStatus(ActivationStatus.APPROVED);
+        disbursementRule.setDisbursementRuleStatus(ActivationStatus.APPROVED);
 
         DisbursementRule existingRule = TestData.buildDisbursementRule();
         existingRule.setId(disbursementRule.getId());
         existingRule.setNumberOfTimesApplied(5);
-        existingRule.setActivationStatus(ActivationStatus.ACTIVE);
+        existingRule.setDisbursementRuleStatus(ActivationStatus.ACTIVE);
         existingRule.setName("Approved Rule");
 
         when(disbursementRuleOutputPort.findById(disbursementRule.getId()))
@@ -203,7 +203,7 @@ class DisbursementRuleServiceTest {
 
         DisbursementRule result = disbursementRuleService.setUpDisbursementRule(disbursementRule);
 
-        assertThat(result.getActivationStatus()).isEqualTo(ActivationStatus.APPROVED);
+        assertThat(result.getDisbursementRuleStatus()).isEqualTo(ActivationStatus.APPROVED);
         verify(asynchronousNotificationOutputPort, never()).notifyAdminOfDisbursementRuleApproval(any());
     }
 
@@ -216,14 +216,14 @@ class DisbursementRuleServiceTest {
 
         DisbursementRule result = disbursementRuleService.setUpDisbursementRule(disbursementRule);
 
-        assertThat(result.getActivationStatus()).isEqualTo(ActivationStatus.PENDING_APPROVAL);
+        assertThat(result.getDisbursementRuleStatus()).isEqualTo(ActivationStatus.PENDING_APPROVAL);
         verify(asynchronousNotificationOutputPort).notifyAdminOfDisbursementRuleApproval(any());
     }
 
     @Test
     void createInactiveDisbursementRule() throws MeedlException {
         disbursementRule.setUserIdentity(superAdminUser);
-        disbursementRule.setActivationStatus(ActivationStatus.INVITED);
+        disbursementRule.setDisbursementRuleStatus(ActivationStatus.INVITED);
 
         when(disbursementRuleOutputPort.existByNameIgnoreCase(anyString())).thenReturn(false);
         when(userIdentityOutputPort.findById(anyString())).thenReturn(normalUser);
@@ -231,7 +231,7 @@ class DisbursementRuleServiceTest {
 
         DisbursementRule result = disbursementRuleService.setUpDisbursementRule(disbursementRule);
 
-        assertThat(result.getActivationStatus()).isEqualTo(ActivationStatus.INACTIVE);
+        assertThat(result.getDisbursementRuleStatus()).isEqualTo(ActivationStatus.INACTIVE);
     }
 
     @Test
@@ -263,7 +263,7 @@ class DisbursementRuleServiceTest {
     void respondToDisbursementRuleWithInvalidActivationStatus() throws MeedlException {
         disbursementRule.setUserIdentity(normalUser);
         disbursementRule.setId(UUID.randomUUID().toString());
-        disbursementRule.setActivationStatus(ActivationStatus.PENDING_APPROVAL);
+        disbursementRule.setDisbursementRuleStatus(ActivationStatus.PENDING_APPROVAL);
 
         assertThrows(MeedlException.class,
                 () -> disbursementRuleService.respondToDisbursementRule(disbursementRule));
@@ -275,7 +275,7 @@ class DisbursementRuleServiceTest {
     void respondToDisbursementRuleApprove() throws MeedlException {
         disbursementRule.setUserIdentity(normalUser);
         disbursementRule.setId(UUID.randomUUID().toString());
-        disbursementRule.setActivationStatus(ActivationStatus.APPROVED);
+        disbursementRule.setDisbursementRuleStatus(ActivationStatus.APPROVED);
 
         when(disbursementRuleOutputPort.findById(disbursementRule.getId())).thenReturn(disbursementRule);
         when(disbursementRuleOutputPort.save(any())).thenAnswer(inv -> inv.getArgument(0));
@@ -283,7 +283,7 @@ class DisbursementRuleServiceTest {
         DisbursementRule result = disbursementRuleService.respondToDisbursementRule(disbursementRule);
 
         assertNotNull(result);
-        assertEquals(ActivationStatus.APPROVED, result.getActivationStatus());
+        assertEquals(ActivationStatus.APPROVED, result.getDisbursementRuleStatus());
         verify(disbursementRuleOutputPort).save(disbursementRule);
     }
 
@@ -291,7 +291,7 @@ class DisbursementRuleServiceTest {
     void respondToDisbursementRuleDecline() throws MeedlException {
         disbursementRule.setUserIdentity(normalUser);
         disbursementRule.setId(UUID.randomUUID().toString());
-        disbursementRule.setActivationStatus(ActivationStatus.DECLINED);
+        disbursementRule.setDisbursementRuleStatus(ActivationStatus.DECLINED);
 
         when(disbursementRuleOutputPort.findById(disbursementRule.getId())).thenReturn(disbursementRule);
         when(disbursementRuleOutputPort.save(any())).thenAnswer(inv -> inv.getArgument(0));
@@ -299,7 +299,7 @@ class DisbursementRuleServiceTest {
         DisbursementRule result = disbursementRuleService.respondToDisbursementRule(disbursementRule);
 
         assertNotNull(result);
-        assertEquals(ActivationStatus.DECLINED, result.getActivationStatus());
+        assertEquals(ActivationStatus.DECLINED, result.getDisbursementRuleStatus());
         verify(disbursementRuleOutputPort).save(disbursementRule);
     }
 
@@ -358,7 +358,7 @@ class DisbursementRuleServiceTest {
     @Test
     void searchWithEmptyStatuses() throws MeedlException {
         // given
-        disbursementRule.setActivationStatuses(Set.of()); // no statuses
+        disbursementRule.setDisbursementRuleStatuses(Set.of()); // no statuses
         Page<DisbursementRule> expectedPage = new PageImpl<>(List.of(disbursementRule));
 
         when(disbursementRuleOutputPort.search(any(DisbursementRule.class)))

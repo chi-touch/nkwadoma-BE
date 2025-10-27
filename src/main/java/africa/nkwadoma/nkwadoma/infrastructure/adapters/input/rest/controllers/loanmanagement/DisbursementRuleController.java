@@ -1,6 +1,7 @@
 package africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.controllers.loanmanagement;
 
 import africa.nkwadoma.nkwadoma.application.ports.input.loanmanagement.DisbursementRuleUseCase;
+import africa.nkwadoma.nkwadoma.domain.enums.constants.loan.disbursement.DisbursementRuleStatus;
 import africa.nkwadoma.nkwadoma.domain.enums.identity.ActivationStatus;
 import africa.nkwadoma.nkwadoma.domain.exceptions.MeedlException;
 import africa.nkwadoma.nkwadoma.domain.model.loan.disbursement.DisbursementRule;
@@ -98,13 +99,13 @@ public class DisbursementRuleController {
     public ResponseEntity<ApiResponse<?>> searchDisbursementRule (
             @AuthenticationPrincipal Jwt meedlUser,
             @RequestParam(name = "name") String name,
-            @RequestParam(required = false, name = "activationStatuses") Set<ActivationStatus> activationStatuses,
+            @RequestParam(required = false, name = "disbursementRuleStatus") Set<DisbursementRuleStatus> disbursementRuleStatuses,
             @RequestParam(name = "pageSize", defaultValue = "10") int pageSize,
             @RequestParam(name = "pageNumber", defaultValue = "0") int pageNumber
     ) throws MeedlException {
         DisbursementRule disbursementRule = DisbursementRule.builder()
                 .name(name)
-                .activationStatuses(activationStatuses)
+                .disbursementRuleStatuses(disbursementRuleStatuses)
                 .pageNumber(pageNumber)
                 .pageSize(pageSize)
                 .build();

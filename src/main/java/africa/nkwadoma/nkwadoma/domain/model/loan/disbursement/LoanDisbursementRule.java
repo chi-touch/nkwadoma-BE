@@ -4,6 +4,7 @@ package africa.nkwadoma.nkwadoma.domain.model.loan.disbursement;
 import africa.nkwadoma.nkwadoma.domain.enums.DisbursementInterval;
 import africa.nkwadoma.nkwadoma.domain.enums.constants.loan.LoanMessages;
 import africa.nkwadoma.nkwadoma.domain.enums.constants.loan.disbursement.DisbursementRuleMessages;
+import africa.nkwadoma.nkwadoma.domain.enums.constants.loan.disbursement.DisbursementRuleStatus;
 import africa.nkwadoma.nkwadoma.domain.enums.identity.ActivationStatus;
 import africa.nkwadoma.nkwadoma.domain.exceptions.MeedlException;
 import africa.nkwadoma.nkwadoma.domain.model.loan.Loan;
@@ -29,7 +30,7 @@ public class LoanDisbursementRule {
     private String name;
     private String appliedBy;
     private DisbursementInterval interval;
-    private ActivationStatus activationStatus;
+    private DisbursementRuleStatus disbursementRuleStatus;
     private List<Double> percentageDistribution;
     private List<LocalDateTime> distributionDates;
     private int numberOfTimesAdjusted;
