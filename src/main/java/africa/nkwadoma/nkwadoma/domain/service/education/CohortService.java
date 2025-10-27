@@ -94,10 +94,14 @@ public class CohortService implements CohortUseCase {
         cohort.setExpectedEndDate(cohort.getStartDate().plusMonths(program.getDuration()));
         activateStatus(cohort);
         Cohort savedCohort = cohortOutputPort.save(cohort);
-        List<LoanBreakdown> savedLoanBreakdowns = saveLoanBreakdown(cohort.getLoanBreakdowns(), savedCohort);
-        programCohortOutputPort.linkCohortToProgram(program, savedCohort);
-        BigDecimal totalFee = calculateTotalLoanBreakdownAmount(savedLoanBreakdowns, cohort.getTuitionAmount());
-        savedCohort.setTotalCohortFee(totalFee);
+        List<LoanBreakdown> savedLoanBreakdowns = new ArrayList<>();
+        if (!cohort.getLoanBreakdowns().isEmpty()) {
+            savedLoanBreakdowns = saveLoanBreakdown(cohort.getLoanBreakdowns(), savedCohort);
+            BigDecimal totalFee = calculateTotalLoanBreakdownAmount(savedLoanBreakdowns, cohort.getTuitionAmount());
+            savedCohort.setTotalCohortFee(totalFee);
+        }else {
+            savedCohort.setTotalCohortFee(savedCohort.getTuitionAmount());
+        }
         savedCohort.setOrganizationId(program.getOrganizationId());
         savedCohort = cohortOutputPort.save(savedCohort);
         savedCohort.setLoanBreakdowns(savedLoanBreakdowns);

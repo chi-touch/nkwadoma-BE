@@ -28,4 +28,6 @@ public interface LoanUseCase {
     Page<Loan> searchDisbursedByLoaneeName(Loan loan) throws MeedlException;
 
     Page<Loan> viewAllLoanProgress(String loaneeUserId, int pageSize, int pageNumber) throws MeedlException;
+
+    Loan viewLoanProgress(String loanProgressId) throws MeedlException;
 }

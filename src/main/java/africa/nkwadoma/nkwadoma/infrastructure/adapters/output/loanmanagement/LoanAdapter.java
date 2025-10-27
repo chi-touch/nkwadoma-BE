@@ -198,4 +198,12 @@ public class LoanAdapter implements LoanOutputPort {
 
         return loanProjection.map(loanMapper::mapProjectionToLoan);
     }
+
+    @Override
+    public Loan viewLoanProgress(String loanProgressId) throws MeedlException {
+        MeedlValidator.validateUUID(loanProgressId,"Loan offer id cannot be empty or invalid");
+
+        LoanProjection loanProjection = loanRepository.findLoanProgress(loanProgressId);
+        return loanMapper.mapProjectionToLoan(loanProjection);
+    }
 }
