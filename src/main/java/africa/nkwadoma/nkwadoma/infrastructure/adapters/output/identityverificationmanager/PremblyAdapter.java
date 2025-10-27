@@ -9,11 +9,11 @@ import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.data.response.pre
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.data.response.premblyresponses.PremblyLivelinessResponse;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.data.response.premblyresponses.PremblyNinResponse;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.data.response.premblyresponses.PremblyResponse;
-import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.identityverificationmanager.mockVerification.VerificationMockData;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.identityverificationmanager.prembly.PremblyParameter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Profile;
 import org.springframework.http.*;
 import org.springframework.stereotype.Service;
 import org.springframework.util.LinkedMultiValueMap;
@@ -27,6 +27,7 @@ import java.util.Map;
 import java.util.Set;
 
 @Service
+@Profile({"prod", "prod-support"})
 @Slf4j
 @RequiredArgsConstructor
 public class PremblyAdapter implements IdentityVerificationOutputPort {
@@ -71,18 +72,9 @@ public class PremblyAdapter implements IdentityVerificationOutputPort {
         MeedlValidator.validateObjectInstance(identityVerification, IdentityMessages.IDENTITY_CANNOT_BE_NULL.getMessage());
         identityVerification.validate();
         identityVerification.validateImageUrl();
-        if (profiles().contains(profile) && isTestIdentityNumber(identityVerification)){
-            log.info("Nin is for testing nin: {}", identityVerification.getDecryptedNin());
-            log.info("The profile is {}", profile);
-            return VerificationMockData.createPremblyNinTestResponse();
-        }
         log.info("Value is meant for actual call to verification service.");
         return getNinDetails(identityVerification);
     }
-    private boolean isTestIdentityNumber(IdentityVerification identityVerification) {
-    log.info("Checking if identity number is for test : {}", identityVerification.getDecryptedNin().equals("01") && identityVerification.getDecryptedBvn().equals("01"));
-    return identityVerification.getDecryptedNin().startsWith("01") && identityVerification.getDecryptedBvn().startsWith("01");
-}
 
     public PremblyNinResponse getNinDetails(IdentityVerification identityVerification) {
         PremblyNinResponse premblyNinResponse = getIdentityDetailsByNin(identityVerification);
@@ -139,20 +131,7 @@ public class PremblyAdapter implements IdentityVerificationOutputPort {
         MeedlValidator.validateObjectInstance(identityVerification, IdentityMessages.IDENTITY_CANNOT_BE_NULL.getMessage());
         identityVerification.validate();
         identityVerification.validateImageUrl();
-
-        if (profiles().contains(profile) && isTestIdentityNumber(identityVerification)){
-            log.info("Bvn is for testing bvn: {}", identityVerification.getDecryptedNin());
-            log.info("The profile is === for nin verification {}", profile);
-            return VerificationMockData.createPremblyBvnTestResponse();
-        }
         return getBvnDetails(identityVerification);
-    }
-
-    private Set<String> profiles(){
-     Set<String> profiles = Set.of("local", "dev", "systest", "uat");
-     log.info("The allowed profiles for mocking identity verification is {}", profiles);
-
-     return profiles;
     }
 
     public PremblyBvnResponse getBvnDetails(IdentityVerification identityVerification) {

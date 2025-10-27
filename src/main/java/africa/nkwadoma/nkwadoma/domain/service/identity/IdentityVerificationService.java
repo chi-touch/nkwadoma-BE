@@ -31,13 +31,10 @@ import africa.nkwadoma.nkwadoma.domain.model.meedlPortfolio.Demography;
 import africa.nkwadoma.nkwadoma.domain.validation.MeedlValidator;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.data.response.premblyresponses.*;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.mapper.identity.IdentityVerificationMapper;
-import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.mapper.loan.LoanMetricsMapper;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.commons.IdentityVerificationMessage;
-//import africa.nkwadoma.nkwadoma.infrastructure.exceptions.IdentityVerificationException;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -52,40 +49,23 @@ import static africa.nkwadoma.nkwadoma.domain.enums.constants.identity.IdentityM
 
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class IdentityVerificationService implements IdentityVerificationUseCase {
-    @Autowired
-    private UserIdentityOutputPort userIdentityOutputPort;
-    @Autowired
-    private LoanReferralOutputPort loanReferralOutputPort;
-    @Autowired
-    private IdentityVerificationMapper identityVerificationMapper;
-    @Autowired
-    private IdentityVerificationFailureRecordOutputPort identityVerificationFailureRecordOutputPort;
-    @Autowired
-    @Qualifier("premblyAdapter")
-    private IdentityVerificationOutputPort identityVerificationOutputPort;
-    @Autowired
-    private AesOutputPort tokenUtils;
-    @Autowired
-    private IdentityManagerOutputPort identityManagerOutputPort;
-    @Autowired
-    private LoanMetricsMapper loanMetricsMapper;
-    @Autowired
-    private LoanMetricsOutputPort loanMetricsOutputPort;
-    @Autowired
-    private OrganizationIdentityOutputPort organizationIdentityOutputPort;
-    @Autowired
-    private LoanRequestOutputPort loanRequestOutputPort;
-    @Autowired
-    private ProgramLoanDetailOutputPort programLoanDetailOutputPort;
-    @Autowired
-    private OrganizationLoanDetailOutputPort organizationLoanDetailOutputPort;
-    @Autowired
-    private CohortLoanDetailOutputPort cohortLoanDetailOutputPort;
-    @Autowired
-    private CohortOutputPort cohortOutputPort;
-    @Autowired
-    private DemographyOutputPort demographyOutputPort;
+    private final IdentityVerificationOutputPort identityVerificationOutputPort;
+    private final UserIdentityOutputPort userIdentityOutputPort;
+    private final LoanReferralOutputPort loanReferralOutputPort;
+    private final IdentityVerificationMapper identityVerificationMapper;
+    private final IdentityVerificationFailureRecordOutputPort identityVerificationFailureRecordOutputPort;
+    private final AesOutputPort tokenUtils;
+    private final IdentityManagerOutputPort identityManagerOutputPort;
+    private final LoanMetricsOutputPort loanMetricsOutputPort;
+    private final OrganizationIdentityOutputPort organizationIdentityOutputPort;
+    private final LoanRequestOutputPort loanRequestOutputPort;
+    private final ProgramLoanDetailOutputPort programLoanDetailOutputPort;
+    private final OrganizationLoanDetailOutputPort organizationLoanDetailOutputPort;
+    private final CohortLoanDetailOutputPort cohortLoanDetailOutputPort;
+    private final CohortOutputPort cohortOutputPort;
+    private final DemographyOutputPort demographyOutputPort;
 
     @Override
     public String verifyIdentity(String loanReferralId) throws IdentityException, MeedlException {

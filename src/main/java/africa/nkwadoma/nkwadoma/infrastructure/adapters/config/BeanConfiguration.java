@@ -19,17 +19,13 @@ import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.mapper.String
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.education.*;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.notification.email.EmailAdapter;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.identitymanager.KeycloakAdapter;
-import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.identityverificationmanager.PremblyAdapter;
-import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.identityverificationmanager.QoreIdAdapter;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.mapper.identity.KeyCloakMapper;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.identitymanager.BlackListedTokenAdapter;
-import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.identityverificationmanager.SmileIdAdapter;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.investmentvehicle.InvestmentVehicleAdapter;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.identitymanager.UserIdentityAdapter;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.loanmanagement.LoanBreakdownPersistenceAdapter;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.loanmanagement.LoaneeLoanDetailPersistenceAdapter;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.loanmanagement.LoaneePersistenceAdapter;
-import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.mapper.investmentvehicle.VehicleOperationMapper;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.persistence.mapper.*;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.mapper.investmentvehicle.InvestmentVehicleMapper;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.persistence.mapper.UserIdentityMapper;
@@ -41,7 +37,6 @@ import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.persistence.repos
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.persistence.repository.loan.LoaneeRepository;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.persistence.repository.education.CohortRepository;
 import org.keycloak.admin.client.Keycloak;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -88,21 +83,6 @@ public class BeanConfiguration {
             restTemplate = new RestTemplate();
         }
         return restTemplate;
-    }
-    @Bean
-    @Qualifier("premblyAdapter")
-    public PremblyAdapter premblyAdapter(){
-        return new PremblyAdapter(restTemplate());
-    }
-    @Bean
-    @Qualifier("smileIdAdapter")
-    public SmileIdAdapter smileIdAdapter(){
-        return new SmileIdAdapter();
-    }
-    @Bean
-    @Qualifier("qoreIdAdapter")
-    public QoreIdAdapter qoreIdAdapter(){
-        return new QoreIdAdapter();
     }
 
     @Bean
