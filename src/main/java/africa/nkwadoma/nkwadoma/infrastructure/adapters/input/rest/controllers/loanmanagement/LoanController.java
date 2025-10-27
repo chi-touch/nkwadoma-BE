@@ -593,4 +593,20 @@ public class LoanController {
                 .build();
         return new ResponseEntity<>(apiResponse,HttpStatus.OK);
     }
+
+    @GetMapping("view/progress")
+    @PreAuthorize("hasRole('LOANEE')")
+    public ResponseEntity<ApiResponse<?>> viewLoanProgress(@RequestParam(name = "loanProgressId")String loanProgressId) throws MeedlException {
+
+        Loan loan = loanUseCase.viewLoanProgress(loanProgressId);
+        log.info("Loan progress details: {}", loan);
+        LoanQueryResponse loanResponse = loanRestMapper.toLoanQueryResponse(loan);
+        log.info("Loan progress details response: {}", loanResponse);
+        ApiResponse<LoanQueryResponse> apiResponse = ApiResponse.<LoanQueryResponse>builder()
+                .data(loanResponse)
+                .message(LOAN_DISBURSALS_RETURNED_SUCCESSFULLY)
+                .statusCode(HttpStatus.OK.name())
+                .build();
+        return new ResponseEntity<>(apiResponse, HttpStatus.OK);
+    }
 }
