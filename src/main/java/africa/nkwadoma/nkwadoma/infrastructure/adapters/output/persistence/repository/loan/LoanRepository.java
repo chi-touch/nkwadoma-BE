@@ -405,4 +405,43 @@ public interface LoanRepository extends JpaRepository<LoanEntity, String> {
                
            where loanee.id = :id   
     """)
-    Page<LoanProjection> findAllLoanProgress(@Param("id") String id, Pageable pageRequest);}
+    Page<LoanProjection> findAllLoanProgress(@Param("id") String id, Pageable pageRequest);
+
+    @Query("""
+      select
+                 loan.id as id, l.id as loaneeId, l.userIdentity.firstName as firstName, l.userIdentity.lastName as lastName, l.userIdentity.email as email,
+                 l.userIdentity.phoneNumber as phoneNumber, l.userIdentity.alternateContactAddress as alternateContactAddress,
+                 l.userIdentity.alternateEmail as alternateEmail, l.userIdentity.alternatePhoneNumber as alternatePhoneNumber, o.name as referredBy,
+                 cle.loaneeLoanDetail.initialDeposit as initialDeposit, c.startDate as cohortStartDate, c.tuitionAmount as tuitionAmount, c.name as cohortName, l.userIdentity.image as loaneeImage,
+                 p.name as programName, n.id as nextOfKinId, n.firstName as nextOfKinFirstName, n.lastName as nextOfKinLastName, n.contactAddress as nextOfKinContactAddress,
+                 n.email as nextOfKinEmail, n.phoneNumber as nextOfKinPhoneNumber, n.nextOfKinRelationship as nextOfKinRelationship,
+                 cle.loaneeLoanDetail.amountRequested as loanAmountRequested, lr.createdDate as createdDate, lr.status as status,
+                 l.userIdentity.gender as gender, l.userIdentity.maritalStatus as maritalStatus,
+                 l.userIdentity.dateOfBirth as dateOfBirth, l.userIdentity.residentialAddress as residentialAddress, l.userIdentity.nationality as nationality,
+                 l.userIdentity.stateOfOrigin as stateOfOrigin, l.userIdentity.stateOfResidence as stateOfResidence,
+                 cle.id as cohortLoaneeId,loe.amountApproved as loanAmountApproved,lld.amountOutstanding as amountOutstanding,
+                 lld.amountRepaid as amountRepaid ,lp.interestRate as interestRate, lld.interestIncurred as interestIncurred , lp.termsAndCondition as loanTermsAndCondition,
+                 lo.id as loanOfferId,
+                     case
+                        when loan is null then "LOAN_OFFER"
+                        when loan is not null then "LOAN_DISBURSAL"
+                    end as loanType
+
+          from LoaneeEntity l
+          join CohortLoaneeEntity cle on cle.loanee.id = l.id
+          join LoanReferralEntity lfe on lfe.cohortLoanee.id = cle.id
+          join LoaneeLoanDetailEntity lld on lld.id = cle.loaneeLoanDetail.id
+          join UserEntity  u on u.id = l.userIdentity.id
+          join LoanRequestEntity lr on lr.id = lfe.id
+          join LoanOfferEntity loe on loe.id = lr.id
+          join LoanProductEntity lp on lp.id = loe.loanProduct.id
+          join CohortEntity c on c.id = cle.cohort.id
+          join ProgramEntity p on p.id = c.programId
+          left join NextOfKinEntity n on n.id = u.nextOfKinEntity.id
+          join OrganizationEntity o on o.id = p.organizationIdentity.id
+          join LoanOfferEntity lo on lo.id = lr.id
+          left join LoanEntity loan on loan.loanOfferId = lo.id     
+          where loe.id = :loanProgressId
+    """)
+    LoanProjection findLoanProgress(@Param("loanProgressId") String loanProgressId);
+}

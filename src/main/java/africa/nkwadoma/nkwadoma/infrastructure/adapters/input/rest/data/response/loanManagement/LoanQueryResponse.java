@@ -43,6 +43,7 @@ public class LoanQueryResponse {
     private int creditScore;
     private BigDecimal loanAmountRequested;
     private BigDecimal loanAmountApproved;
+    private LoanType loanType;
     private LocalDateTime createdDate;
     private LocalDateTime dateTimeOffered;
     private UserIdentityResponse userIdentity;
