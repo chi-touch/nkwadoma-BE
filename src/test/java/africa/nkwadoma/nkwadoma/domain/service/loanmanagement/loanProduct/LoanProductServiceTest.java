@@ -244,8 +244,8 @@ class LoanProductServiceTest {
         loanProduct.setId(testId);
         try {
             when(loanProductOutputPort.findById(loanProduct.getId())).thenReturn(loanProduct);
-            when(loanProductMapper.updateLoanProduct(loanProduct, loanProduct)).thenReturn(loanProduct);
-//            when(investmentVehicleOutputPort.findById(anyString())).thenReturn(investmentVehicle);
+//            when(loanProductMapper.updateLoanProduct(loanProduct, loanProduct)).thenReturn(loanProduct);
+            when(investmentVehicleOutputPort.findById(anyString())).thenReturn(investmentVehicle);
             loanProduct = loanProductService.updateLoanProduct(loanProduct);
             LoanProduct updatedLoanProduct = loanProductOutputPort.findById(testId);
             assertNotNull(updatedLoanProduct);

@@ -137,6 +137,7 @@ public class LoanProductService implements CreateLoanProductUseCase, ViewLoanPro
             sponsorsIds.add(financier.getId());
         }
         loanProduct.setSponsorIds(sponsorsIds);
+        log.info("Sponsors id after validation {}", loanProduct.getSponsorIds());
         log.info("Done verifying if financiers are part of the select vehicle {}", investmentVehicle.getId());
     }
 
@@ -228,9 +229,11 @@ public class LoanProductService implements CreateLoanProductUseCase, ViewLoanPro
 
     private LoanProduct updateLoanProduct(LoanProduct loanProduct, LoanProduct foundLoanProduct) throws MeedlException {
         updateLoanProductInvestmentVehicleDetails(loanProduct, foundLoanProduct);
+        log.info("Loan product sponsors id to be updated before -----> {}", loanProduct.getSponsorIds());
         foundLoanProduct = loanProductMapper.updateLoanProduct(foundLoanProduct, loanProduct);
         foundLoanProduct.setUpdatedAt(LocalDateTime.now());
         log.info("Loan product sponsors id to be updated -----> {}", loanProduct.getSponsorIds());
+        log.info("Loan product found sponsors id to be updated -----> {}", foundLoanProduct.getSponsorIds());
 
         foundLoanProduct.setSponsors(loanProduct.getSponsors());
 
@@ -251,16 +254,17 @@ public class LoanProductService implements CreateLoanProductUseCase, ViewLoanPro
                     .compareTo(loanProduct.getLoanProductSize()) != 0;
             log.info("is new loan product size greater than the previous ? {} , previous {} , new {}",
                     isNotEqual, foundLoanProduct.getLoanProductSize(), loanProduct.getLoanProductSize());
+            InvestmentVehicle investmentVehicle = investmentVehicleOutputPort.findById(foundLoanProduct.getInvestmentVehicleId());
             if (isNotEqual) {
                 log.info("The vehicle is the same but the amount selected is different");
-                InvestmentVehicle investmentVehicle = investmentVehicleOutputPort.findById(foundLoanProduct.getInvestmentVehicleId());
-                verifyFinanciersExistInVehicle(loanProduct, investmentVehicle);
                 validateAndUpdateInvestmentVehicleAmountForLoanProduct(foundLoanProduct, loanProduct, investmentVehicle);
                 log.info("setting other loan product values that depends on the size...");
                 initializeAvailableAmounts(loanProduct);
                 investmentVehicleOutputPort.save(investmentVehicle);
 
             }
+            verifyFinanciersExistInVehicle(loanProduct, investmentVehicle);
+
         }
     }
 
