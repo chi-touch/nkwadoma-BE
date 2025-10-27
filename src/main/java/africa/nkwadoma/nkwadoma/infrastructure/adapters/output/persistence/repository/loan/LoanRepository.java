@@ -429,10 +429,10 @@ public interface LoanRepository extends JpaRepository<LoanEntity, String> {
            join LoanRequestEntity loanRequest ON loanRequest.id = loanReferral.id
            join LoanOfferEntity loanOffer on loanOffer.id = loanRequest.id
            join LoanProductEntity loanProductEntity ON loanProductEntity.id = loanOffer.loanProduct.id  
-           left join LoanEntity loan on loan.loanOfferId = loanOffer.id  
-               
-           where loanee.id = :id and lower(o.name) like lower(concat('%', :organizationName, '%'))
-    """)
+           left join LoanEntity loan on loan.loanOfferId = loanOffer.id
+            WHERE loanee.id = :loaneeId
+                   AND (:organizationName IS NOT NULL AND :organizationName != ''
+                   AND lower(organization.name) LIKE lower(concat('%', :organizationName, '%')))    """)
     Page<LoanProjection> searchLoanProgressByOrganizationName(@Param("loaneeId")String loaneeId,@Param("organizationName")
     String organizationName, Pageable pageRequest);
 }

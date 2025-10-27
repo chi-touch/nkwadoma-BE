@@ -574,6 +574,7 @@ public class LoanController {
         Loan loan = Loan.builder().loaneeId(meedlUser.getClaimAsString("sub")).pageNumber(pageNumber).organizationName(organizationName)
                 .pageSize(pageSize).build();
 
+        log.info("request that got in organization name ----=====---- {}",loan.getOrganizationName());
         Page<Loan> loanProgress = loanUseCase.searchLoanProgress(loan);
         Page<AllLoanProgressResponse> allLoanProgressResponses = loanProgress.map(loanRestMapper::toAllLoanProgressResponse);
 
