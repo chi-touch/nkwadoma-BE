@@ -84,7 +84,7 @@ public interface LoaneeLoanAggregateRepository extends JpaRepository<LoaneeLoanA
     JOIN ProgramEntity program ON program.id = cohort.programId
     JOIN OrganizationEntity organization ON organization.id = program.organizationIdentity.id
     JOIN LoanReferralEntity loanReferral ON loanReferral.cohortLoanee.id = cohortLoanee.id
-    JOIN LoanRequestEntity loanRequest ON loanReferral.id = loanReferral.id
+    JOIN LoanRequestEntity loanRequest ON loanRequest.id = loanReferral.id
     JOIN LoanOfferEntity loanOffer ON loanOffer.id = loanRequest.id
     JOIN LoanEntity loan ON loan.loanOfferId = loanOffer.id
     WHERE organization.id = :organizationId
@@ -114,7 +114,7 @@ public interface LoaneeLoanAggregateRepository extends JpaRepository<LoaneeLoanA
     join ProgramEntity program on program.id = cohort.programId
     join OrganizationEntity organization on organization.id = program.organizationIdentity.id
     JOIN LoanReferralEntity loanReferral ON loanReferral.cohortLoanee.id = cohortLoanee.id
-    JOIN LoanRequestEntity loanRequest ON loanReferral.id = loanReferral.id
+    JOIN LoanRequestEntity loanRequest ON loanRequest.id = loanReferral.id
     JOIN LoanOfferEntity loanOffer ON loanOffer.id = loanRequest.id
     JOIN LoanEntity loan ON loan.loanOfferId = loanOffer.id    
     where (
