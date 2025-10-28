@@ -19,6 +19,6 @@ WORKDIR /home/appuser
 
 COPY --chown=${USER_UID}:${USER_GID} pom.xml .
 COPY --chown=${USER_UID}:${USER_GID} src ./src
-USER appuser
+USER ${USER_UID}:${USER_GID}
 
 ENV MAVEN_CONFIG=/home/appuser/.m2
