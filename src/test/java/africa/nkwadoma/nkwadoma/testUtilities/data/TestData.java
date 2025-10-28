@@ -22,6 +22,7 @@ import africa.nkwadoma.nkwadoma.domain.model.meedlPortfolio.Demography;
 import africa.nkwadoma.nkwadoma.domain.model.meedlPortfolio.PlatformRequest;
 import africa.nkwadoma.nkwadoma.domain.model.meedlPortfolio.Portfolio;
 import africa.nkwadoma.nkwadoma.domain.model.notification.MeedlNotification;
+import africa.nkwadoma.nkwadoma.domain.model.wallet.Wallet;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.data.response.premblyresponses.*;
 import africa.nkwadoma.nkwadoma.testUtilities.TestUtils;
 import lombok.extern.slf4j.Slf4j;
@@ -850,6 +851,18 @@ public class TestData {
                 .oLevelCount(3)
                 .tertiaryCount(2)
                 .name("Demo")
+                .build();
+    }
+
+    public static Wallet buildWallet(String identity, WalletCreatedFor walletCreatedFor) {
+        return Wallet.builder()
+                .identity(identity)
+                .walletId(testId)
+                .accountId(testId)
+                .accountNumber("9079367823")
+                .bankName("Test bank")
+                .createdFor(walletCreatedFor)
+                .customerId(testId)
                 .build();
     }
 

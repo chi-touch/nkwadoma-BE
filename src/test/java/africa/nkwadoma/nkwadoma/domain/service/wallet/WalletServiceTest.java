@@ -30,7 +30,7 @@ import static org.mockito.Mockito.*;
 class WalletServiceTest {
 
     @InjectMocks
-    private WalletService bankDetailService;
+    private BankDetailService bankDetailService;
 
     @Mock
     private BankDetailOutputPort bankDetailOutputPort;

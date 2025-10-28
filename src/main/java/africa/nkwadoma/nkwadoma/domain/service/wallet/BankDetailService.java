@@ -1,7 +1,6 @@
 package africa.nkwadoma.nkwadoma.domain.service.wallet;
 
-import africa.nkwadoma.nkwadoma.application.ports.input.walletManagement.WalletOutputPort;
-import africa.nkwadoma.nkwadoma.application.ports.output.bankdetail.BankDetailOutputPort;
+import africa.nkwadoma.nkwadoma.application.ports.input.walletManagement.BankDetailOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.bankdetail.FinancierBankDetailOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.bankdetail.LoaneeBankDetailOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.bankdetail.OrganizationBankDetailOutputPort;
@@ -15,7 +14,6 @@ import africa.nkwadoma.nkwadoma.domain.enums.constants.investmentVehicle.Financi
 import africa.nkwadoma.nkwadoma.domain.enums.identity.ActivationStatus;
 import africa.nkwadoma.nkwadoma.domain.enums.identity.IdentityRole;
 import africa.nkwadoma.nkwadoma.domain.enums.constants.BankDetailMessages;
-import africa.nkwadoma.nkwadoma.domain.enums.identity.OrganizationType;
 import africa.nkwadoma.nkwadoma.domain.exceptions.MeedlException;
 import africa.nkwadoma.nkwadoma.domain.model.bankdetail.BankDetail;
 import africa.nkwadoma.nkwadoma.domain.model.bankdetail.FinancierBankDetail;
@@ -38,8 +36,8 @@ import java.util.Optional;
 @Service
 @Slf4j
 @RequiredArgsConstructor
-public class WalletService implements WalletOutputPort {
-    private final BankDetailOutputPort bankDetailOutputPort;
+public class BankDetailService implements BankDetailOutputPort {
+    private final africa.nkwadoma.nkwadoma.application.ports.output.bankdetail.BankDetailOutputPort bankDetailOutputPort;
     private final UserIdentityOutputPort userIdentityOutputPort;
     private final FinancierOutputPort financierOutputPort;
     private final OrganizationIdentityOutputPort organizationIdentityOutputPort;
