@@ -1,14 +1,14 @@
 FROM maven:3.8.7
     # Example in Dockerfile
-ARG USER_UID=1000 # Replace with actual UID from GitHub Actions runner
-ARG USER_GID=1000 # Replace with actual GID from GitHub Actions runner
+ARG USER_UID=${UID:-1001} # Replace with actual UID from GitHub Actions runner
+ARG USER_GID=${GID:-1001} # Replace with actual GID from GitHub Actions runner
 
 RUN groupadd -g $USER_GID appuser && useradd -u $USER_UID -g $USER_GID -ms /bin/bash appuser
 USER appuser
 
 # RUN addgroup --system appgroup && adduser --system --ingroup appgroup appuser
 WORKDIR /home/appuser
-# RUN chown -R appuser:appgroup /app
+RUN chown -R appuser:appgroup /home/appuser
 
 COPY --chown=appuser:appgroup pom.xml .
 COPY --chown=appuser:appgroup src ./src
