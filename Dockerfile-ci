@@ -7,8 +7,9 @@ RUN groupadd -g $USER_GID appgroup && useradd -u $USER_UID -g $USER_GID -ms /bin
 USER appuser
 
 # RUN addgroup --system appgroup && adduser --system --ingroup appgroup appuser
-WORKDIR /home/appuser
+RUN mkdir -p /home/appuser/.m2/repository
 RUN chown -R appuser:appgroup /home/appuser
+WORKDIR /home/appuser
 
 COPY --chown=appuser:appgroup pom.xml .
 COPY --chown=appuser:appgroup src ./src
