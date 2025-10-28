@@ -1,4 +1,8 @@
 FROM maven:3.8.7
+RUN addgroup --system appgroup && adduser --system --ingroup appgroup appuser
+RUN chown -R appuser:appgroup /app
+
 WORKDIR /app
-COPY pom.xml .
-COPY src ./src
+COPY --chown=appuser:appgroup pom.xml .
+COPY --chown=appuser:appgroup src ./src
+USER appuser
