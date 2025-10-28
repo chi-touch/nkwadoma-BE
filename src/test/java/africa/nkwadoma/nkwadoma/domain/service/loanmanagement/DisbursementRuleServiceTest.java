@@ -224,7 +224,7 @@ class DisbursementRuleServiceTest {
     @Test
     void createInactiveDisbursementRule() throws MeedlException {
         disbursementRule.setUserIdentity(superAdminUser);
-        disbursementRule.setDisbursementRuleStatus(DisbursementRuleStatus.INVITED);
+        disbursementRule.setDisbursementRuleStatus(DisbursementRuleStatus.INACTIVE);
 
         when(disbursementRuleOutputPort.existByNameIgnoreCase(anyString())).thenReturn(false);
         when(userIdentityOutputPort.findById(anyString())).thenReturn(normalUser);
