@@ -1,6 +1,7 @@
 package africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.request.loanManagement.disbursement;
 
 import africa.nkwadoma.nkwadoma.domain.enums.DisbursementInterval;
+import africa.nkwadoma.nkwadoma.domain.enums.constants.loan.disbursement.DisbursementRuleStatus;
 import africa.nkwadoma.nkwadoma.domain.enums.identity.ActivationStatus;
 import lombok.Getter;
 import lombok.Setter;
@@ -18,5 +19,5 @@ public class SetUpDisbursementRuleRequest {
     private List<LocalDateTime> distributionDates;
     private LocalDateTime startDate;
     private LocalDateTime endDate;
-    private ActivationStatus activationStatus;
+    private DisbursementRuleStatus disbursementRuleStatus;
 }

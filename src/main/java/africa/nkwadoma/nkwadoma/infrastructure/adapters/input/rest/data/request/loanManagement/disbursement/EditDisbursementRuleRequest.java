@@ -14,6 +14,6 @@ public class EditDisbursementRuleRequest {
     private String name;
     private DisbursementInterval interval;
     private List<Double> percentageDistribution;
-    private LocalDateTime startDate;
-    private LocalDateTime endDate;
+    private List<LocalDateTime> distributionDates;
+
 }

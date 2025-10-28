@@ -1,14 +1,12 @@
 package africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.response.loanManagement;
 
 import africa.nkwadoma.nkwadoma.domain.enums.DisbursementInterval;
-import africa.nkwadoma.nkwadoma.domain.enums.identity.ActivationStatus;
-import africa.nkwadoma.nkwadoma.domain.model.identity.UserIdentity;
+import africa.nkwadoma.nkwadoma.domain.enums.constants.loan.disbursement.DisbursementRuleStatus;
 import lombok.Getter;
 import lombok.Setter;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Set;
 
 @Getter
 @Setter
@@ -22,5 +20,5 @@ public class DisbursementRuleResponse {
     private LocalDateTime endDate;
 //    private LocalDateTime dateCreated;
 //    private String createdBy;
-    private ActivationStatus activationStatus;
+    private DisbursementRuleStatus disbursementRuleStatus;
 }
