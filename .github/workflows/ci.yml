@@ -2,9 +2,9 @@ name: CI Build and Test
 
 on: [push]
 
-permissions:
-  contents: read
-  pull-requests: write
+# permissions:
+#   contents: read
+#   pull-requests: write
 
 env:
   ### VARS 
