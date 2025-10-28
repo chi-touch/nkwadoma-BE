@@ -30,7 +30,7 @@ public class WalletAdapterTest {
 
     @Test
     void saveNullWallet() {
-        assertThrows(MeedlException.class, () -> walletOutputPort.save(wallet));
+        assertThrows(MeedlException.class, () -> walletOutputPort.save(null));
     }
 
     @Test
