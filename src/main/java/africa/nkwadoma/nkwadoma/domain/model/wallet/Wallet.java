@@ -21,9 +21,10 @@ public class Wallet {
     private String customerId;
     private String bankName;
     private WalletCreatedFor createdFor;
-    private String providerId;
+    private String alias;
+    private String providerID;
     private List<String> operations;
     private List<String> currencies;
-    private String connectId;
+    private String connectID;
 
 }
