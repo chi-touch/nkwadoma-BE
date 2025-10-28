@@ -4,16 +4,17 @@ ARG USER_UID=${UID:-1001} # Replace with actual UID from GitHub Actions runner
 ARG USER_GID=${GID:-1001} # Replace with actual GID from GitHub Actions runner
 
 RUN if ! getent group ${USER_GID} > /dev/null 2>&1; then \
-      addgroup -g ${USER_GID} appgroup; \
+      addgroup --gid ${USER_GID} appgroup; \
     fi
 
 RUN if ! id -u ${USER_UID} > /dev/null 2>&1; then \
-      useradd -u ${USER_UID} -g ${USER_GID} -ms /bin/bash appuser; \
+      adduser --uid ${USER_UID} --gid ${USER_GID} appuser; \
     fi
 
 # RUN addgroup --system appgroup && adduser --system --ingroup appgroup appuser
-RUN mkdir -p /home/appuser/.m2/repository
+RUN mkdir -p /home/appuser/.m2
 RUN chown -R ${USER_UID}:${USER_GID} /home/appuser
+
 WORKDIR /home/appuser
 
 COPY --chown=${USER_UID}:${USER_GID} pom.xml .
