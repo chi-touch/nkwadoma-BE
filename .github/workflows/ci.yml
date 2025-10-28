@@ -1,7 +1,10 @@
 name: CI Build and Test
 
-on:
-  push:
+on: [push]
+
+permissions:
+  contents: read
+  pull-requests: write
 
 env:
   ### VARS 
@@ -122,9 +125,11 @@ env:
 
 
 jobs:
-  build:
-    name: CI Build
+  test:
+    name: CI Test
     runs-on: ubuntu-22.04
+    permissions:
+      contents: write
     steps:
       - name: Checkout code
         uses: actions/checkout@v5
@@ -134,7 +139,8 @@ jobs:
 
       - name: Set client secret in realm export
         run: |
-          sed -i "s/\[\[CLIENT_SECRET\]\]/${KEYCLOAK_CLIENT_SECRET}/g" infra/keycloak/conf/meedl-realm-export.json
+          grep '"secret"' ./infra/keycloak/conf/meedl-realm-export.json
+          sed -i "s/\[\[CLIENT_SECRET\]\]/${KEYCLOAK_CLIENT_SECRET}/g" ./infra/keycloak/conf/meedl-realm-export.json
           grep '"secret"' ./infra/keycloak/conf/meedl-realm-export.json
 
       - name: Set APP_DB_URL
@@ -145,6 +151,11 @@ jobs:
           else
             echo "Nothing to set in APP_DB_URL..."
           fi
+
+      - name: Get UID and GID
+        run: |
+          echo "uid: $(id -u)"
+          echo "gid: $(id -g)"
 
       - name: Set up Docker Compose
         uses: docker/setup-compose-action@v1.2.0
@@ -161,11 +172,21 @@ jobs:
 
       - name: Build and start services
         run: |
-          docker compose -f docker-compose-ci.yml up --build --abort-on-container-exit -V
+          docker compose -f docker-compose-ci.yml up --build --force-recreate --renew-anon-volumes --abort-on-container-exit -V
 
       - name: Stop and remove services (cleanup)
         if: always() # Ensures cleanup even if tests fail
         run: docker compose -f docker-compose-ci.yml down -v 
+
+  lint:
+    name: Code Quality Check
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
 
       - name: Super-linter
         uses: super-linter/super-linter@v8.2.1 # x-release-please-version
@@ -177,6 +198,7 @@ jobs:
           IGNORE_GITIGNORED_FILES: true
           CREATE_LOG_FILE: true
           DISABLE_ERRORS: false
+          VALIDATE_GIT_COMMITLINT: false
           # To report GitHub Actions status checks
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
