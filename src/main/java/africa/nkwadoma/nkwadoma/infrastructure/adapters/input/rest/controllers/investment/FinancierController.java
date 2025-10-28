@@ -5,6 +5,7 @@ import africa.nkwadoma.nkwadoma.domain.enums.identity.ActivationStatus;
 import africa.nkwadoma.nkwadoma.domain.enums.investmentvehicle.FinancierType;
 import africa.nkwadoma.nkwadoma.domain.exceptions.MeedlException;
 import africa.nkwadoma.nkwadoma.domain.model.financier.Financier;
+import africa.nkwadoma.nkwadoma.domain.model.financier.FinancierInviteResponse;
 import africa.nkwadoma.nkwadoma.domain.model.financier.FinancierVehicleDetail;
 import africa.nkwadoma.nkwadoma.domain.model.investmentvehicle.InvestmentSummary;
 import africa.nkwadoma.nkwadoma.domain.validation.MeedlValidator;
@@ -53,13 +54,25 @@ public class FinancierController {
         log.info("Inviting a financier with request {}", inviteFinancierRequest);
         List<Financier> financiers = mapValues(meedlUser.getClaimAsString("sub"), inviteFinancierRequest.getFinancierRequests());
         log.info("Mapped financier at controller {}", financiers);
-        String message = financierUseCase.inviteFinancier(financiers, inviteFinancierRequest.getInvestmentVehicleId());
+        FinancierInviteResponse financierInviteResponse = financierUseCase.inviteFinancier(financiers, inviteFinancierRequest.getInvestmentVehicleId());
+        List<QAResponse> qaResponse = getQaResponseFinancierInvite(financierInviteResponse);
 
-        ApiResponse<String> apiResponse = ApiResponse.<String>builder()
-                .message(message)
+        ApiResponse<List<QAResponse>> apiResponse = ApiResponse.<List<QAResponse>>builder()
+                .message(financierInviteResponse.getInviteMessage())
+                .data(qaResponse)
                 .statusCode(HttpStatus.OK.toString())
                 .build();
         return new ResponseEntity<>(apiResponse, HttpStatus.CREATED);
+    }
+
+    private static List<QAResponse> getQaResponseFinancierInvite(FinancierInviteResponse financierInviteResponse) {
+        return financierInviteResponse.getFinanciers()
+                .stream()
+                .map(financier -> QAResponse.builder()
+                        .id(financier.getId())
+                        .email(financier.getUserIdentity().getEmail())
+                        .build())
+                .toList();
     }
 
     private List<Financier> mapValues(String meedlUserId, List<FinancierRequest> financierRequests) throws MeedlException {

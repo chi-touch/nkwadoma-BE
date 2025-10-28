@@ -24,7 +24,6 @@ import africa.nkwadoma.nkwadoma.domain.enums.constants.InvestmentVehicleMessages
 import africa.nkwadoma.nkwadoma.domain.enums.constants.MeedlMessages;
 import africa.nkwadoma.nkwadoma.domain.enums.constants.identity.UserMessages;
 import africa.nkwadoma.nkwadoma.domain.enums.constants.investmentVehicle.FinancierMessages;
-import africa.nkwadoma.nkwadoma.domain.enums.investmentvehicle.FinancierType;
 import africa.nkwadoma.nkwadoma.domain.enums.investmentvehicle.InvestmentVehicleVisibility;
 import africa.nkwadoma.nkwadoma.domain.exceptions.InvestmentException;
 import africa.nkwadoma.nkwadoma.domain.exceptions.MeedlException;
@@ -85,7 +84,7 @@ public class FinancierService implements FinancierUseCase {
     private final OrganizationEmployeeIdentityOutputPort organizationEmployeeIdentityOutputPort;
 
     @Override
-    public String inviteFinancier(List<Financier> financiers, String investmentVehicleId) throws MeedlException {
+    public FinancierInviteResponse inviteFinancier(List<Financier> financiers, String investmentVehicleId) throws MeedlException {
         financiersToMail = new ArrayList<>();
         MeedlValidator.validateCollection(financiers, FinancierMessages.EMPTY_FINANCIER_PROVIDED.getMessage());
         InvestmentVehicle investmentVehicle = fetchInvestmentVehicleIfProvided(investmentVehicleId);
@@ -107,8 +106,16 @@ public class FinancierService implements FinancierUseCase {
             log.info("Meedl super admin in db {}", meedlSuperAdmin);
             asynchronousNotificationOutputPort.sendFinancierInvitationApprovalNotificationToSuperAdmin(financiersToMail,actor,meedlSuperAdmin);
         }
-        return response;
+        return getInviteFinancierResponse(response, financiersToMail);
     }
+
+    private FinancierInviteResponse getInviteFinancierResponse(String response, List<Financier> financiersToMail) {
+        return FinancierInviteResponse.builder()
+                .inviteMessage(response)
+                .financiers(financiersToMail)
+                .build();
+    }
+
     @Override
     public String makePrivacyPolicyDecision(Financier financier) throws MeedlException {
         MeedlValidator.validateObjectInstance(financier, FinancierMessages.EMPTY_FINANCIER_PROVIDED.getMessage());

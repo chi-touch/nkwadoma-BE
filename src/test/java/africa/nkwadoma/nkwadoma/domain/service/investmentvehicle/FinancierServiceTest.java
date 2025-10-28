@@ -171,11 +171,11 @@ public class FinancierServiceTest {
     @Test
     @Order(1)
     public void inviteIndividualFinancierThatDoesNotExistOnThePlatformToInvestmentVehicle() {
-        String response;
+        FinancierInviteResponse financierInviteResponse;
         Financier foundFinancier;
         try {
             assertThrows(MeedlException.class, ()-> userIdentityOutputPort.findByEmail(individualUserIdentity.getEmail()));
-            response = financierUseCase.inviteFinancier(individualFinancierList, privateInvestmentVehicleId);
+            financierInviteResponse = financierUseCase.inviteFinancier(individualFinancierList, privateInvestmentVehicleId);
             log.info("the email in invite to platform test {}", individualUserIdentity.getEmail());
             individualUserIdentity = userIdentityOutputPort.findByEmail(individualUserIdentity.getEmail());
             individualUserIdentityId = individualUserIdentity.getId();
@@ -187,8 +187,9 @@ public class FinancierServiceTest {
             log.info("Error occurred in financier service test --invite use case ", e);
             throw new RuntimeException(e);
         }
-        assertNotNull(response);
-        assertEquals("Financier has been added to an investment vehicle", response);
+        assertNotNull(financierInviteResponse);
+        assertNotNull(financierInviteResponse.getInviteMessage());
+        assertEquals("Financier has been added to an investment vehicle", financierInviteResponse.getInviteMessage());
         assertEquals(ActivationStatus.PENDING_APPROVAL, foundFinancier.getActivationStatus());
         foundFinancier.setActivationStatus(ActivationStatus.ACTIVE);
         Page<Financier> financiers;
@@ -1062,11 +1063,11 @@ public class FinancierServiceTest {
     @Order(25)
     public void inviteCooperateFinancierToPlatform() {
         Financier foundFinancier;
-        String inviteResponse;
+        FinancierInviteResponse financierInviteResponse;
         try {
             cooperateFinancier.setInvestmentVehicleId(null);
-            inviteResponse = financierUseCase.inviteFinancier(cooperateFinancierList, null);
-            log.info("Saved cooperate financier: {}", inviteResponse);
+            financierInviteResponse = financierUseCase.inviteFinancier(cooperateFinancierList, null);
+            log.info("Saved cooperate financier: {}", financierInviteResponse);
             cooperateUserIdentity = userIdentityOutputPort.findByEmail(cooperateFinancierEmail);
             cooperateUserIdentityId = cooperateUserIdentity.getId();
             foundFinancier = financierOutputPort.findFinancierByCooperateStaffUserId(cooperateUserIdentityId);
