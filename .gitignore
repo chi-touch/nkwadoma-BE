@@ -43,3 +43,4 @@ docker-compose-local.yml
 .env
 *.log
 !.jscpd.json
+.m2

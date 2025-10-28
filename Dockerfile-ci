@@ -3,15 +3,21 @@ FROM maven:3.8.7
 ARG USER_UID=${UID:-1001} # Replace with actual UID from GitHub Actions runner
 ARG USER_GID=${GID:-1001} # Replace with actual GID from GitHub Actions runner
 
-RUN groupadd -g $USER_GID appgroup && useradd -u $USER_UID -g $USER_GID -ms /bin/bash appuser
+RUN if ! getent group ${USER_GID} > /dev/null 2>&1; then \
+      addgroup -g ${USER_GID} appgroup; \
+    fi
+
+RUN if ! id -u ${USER_UID} > /dev/null 2>&1; then \
+      useradd -u ${USER_UID} -g ${USER_GID} -ms /bin/bash appuser; \
+    fi
 
 # RUN addgroup --system appgroup && adduser --system --ingroup appgroup appuser
 RUN mkdir -p /home/appuser/.m2/repository
-RUN chown -R appuser:appgroup /home/appuser
+RUN chown -R ${USER_UID}:${USER_GID} /home/appuser
 WORKDIR /home/appuser
 
-COPY --chown=appuser:appgroup pom.xml .
-COPY --chown=appuser:appgroup src ./src
+COPY --chown=${USER_UID}:${USER_GID} pom.xml .
+COPY --chown=${USER_UID}:${USER_GID} src ./src
 USER appuser
 
 ENV MAVEN_CONFIG=/home/appuser/.m2
