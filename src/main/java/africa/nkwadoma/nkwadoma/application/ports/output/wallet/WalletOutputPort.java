@@ -12,4 +12,6 @@ public interface WalletOutputPort {
     Wallet createWallet(Wallet wallet) throws MeedlException;
 
     ProviderResponse getProviders();
+
+    Wallet findByIdentity(String userId) throws MeedlException;
 }
