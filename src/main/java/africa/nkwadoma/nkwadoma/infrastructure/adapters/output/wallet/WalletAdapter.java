@@ -2,23 +2,43 @@ package africa.nkwadoma.nkwadoma.infrastructure.adapters.output.wallet;
 
 import africa.nkwadoma.nkwadoma.application.ports.output.wallet.WalletOutputPort;
 import africa.nkwadoma.nkwadoma.domain.exceptions.MeedlException;
+import africa.nkwadoma.nkwadoma.domain.model.wallet.ProviderResponse;
 import africa.nkwadoma.nkwadoma.domain.model.wallet.Wallet;
 import africa.nkwadoma.nkwadoma.domain.validation.MeedlValidator;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.mapper.wallet.WalletMapper;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.persistence.entity.wallet.WalletEntity;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.persistence.repository.wallet.WalletRepository;
-import lombok.AllArgsConstructor;
+import org.apache.commons.lang3.ObjectUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Component;
-
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.*;
+import org.springframework.web.client.RestTemplate;
 
 @Slf4j
-@Component
-@AllArgsConstructor
+@Configuration
 public class WalletAdapter implements WalletOutputPort {
 
-    private final WalletMapper walletMapper;
-    private final WalletRepository walletRepository;
+    @Value("${recital.base.url}")
+    private String recitalBaseUrl;
+    @Value(("${recital.api.key}"))
+    private String recitalApiKey;
+
+    @Autowired
+    private  WalletMapper walletMapper;
+    @Autowired
+    private  WalletRepository walletRepository;
+
+
+
+    private final RestTemplate restTemplate = new RestTemplate();
+    private final HttpHeaders headers =  new HttpHeaders();
+
+
+
+
+
 
     @Override
     public Wallet save(Wallet wallet) throws MeedlException {
@@ -33,5 +53,54 @@ public class WalletAdapter implements WalletOutputPort {
         MeedlValidator.validateUUID(walletId,"Wallet id cannot be empty or invalid");
         walletRepository.deleteById(walletId);
     }
+
+    @Override
+    public Wallet createWallet(Wallet wallet) throws MeedlException {
+
+        HttpEntity<Wallet> entity = new HttpEntity<>(wallet, headers);
+        setHeaders();
+
+        ResponseEntity<Wallet> response = restTemplate.exchange(
+                recitalBaseUrl +"/wallets",
+                HttpMethod.POST,
+                entity,
+                Wallet.class
+        );
+       if (response.getStatusCode().is2xxSuccessful()) {
+           if (ObjectUtils.isEmpty(response.getBody())){
+               log.info("Empty response gotten with creating wallet");
+               throw new MeedlException("Empty response from wallet creation API");
+           }
+           log.info("Creating wallet successful {}",response.getBody());
+           return response.getBody();
+       }else {
+           return null;
+       }
+    }
+
+    private void setHeaders() {
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        headers.set("Authorization", recitalApiKey);
+    }
+
+    @Override
+    public ProviderResponse getProviders() {
+        setHeaders();
+
+        HttpEntity<Void> entity = new HttpEntity<>(headers);
+        ResponseEntity<ProviderResponse> response = restTemplate.exchange(
+                recitalBaseUrl +"/providers",
+                HttpMethod.GET,
+                entity,
+                ProviderResponse.class
+        );
+
+        if (response.getStatusCode().is2xxSuccessful()) {
+            return response.getBody();
+        }else {
+            return null;
+        }
+    }
+
 
 }
