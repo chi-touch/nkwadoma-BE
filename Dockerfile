@@ -5,6 +5,9 @@ WORKDIR /app
 RUN chown -R appuser:appgroup /app
 COPY --chown=appuser:appgroup pom.xml .
 USER appuser
+
+ENV MAVEN_CONFIG=/home/appuser/.m2
+
 # Download dependencies first, useful for caching
 RUN mvn dependency:go-offline -B
 

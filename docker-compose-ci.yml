@@ -10,7 +10,7 @@ services:
       - test
       - '-Dspring.profiles.active=dev'
     volumes:
-      - '~/.m2:/root/.m2'
+      - '~/.m2:/home/appuser/.m2'
     depends_on:
       - keycloak
       - db
