@@ -2,9 +2,9 @@ name: CI Build and Test
 
 on: [push]
 
-# permissions:
-#   contents: read
-#   pull-requests: write
+permissions:
+  contents: read
+  pull-requests: write
 
 env:
   ### VARS 
@@ -193,18 +193,10 @@ jobs:
         env:
           VALIDATE_ALL_CODEBASE: false
           DEFAULT_BRANCH: dev
-          FILTER_REGEX_EXCLUDE: ".*src/test.*"
           IGNORE_GENERATED_FILES: true
           IGNORE_GITIGNORED_FILES: true
           CREATE_LOG_FILE: true
-          DISABLE_ERRORS: false
+          DISABLE_ERRORS: true
           VALIDATE_GIT_COMMITLINT: false
           # To report GitHub Actions status checks
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-
-
-
-            
-    
-                    

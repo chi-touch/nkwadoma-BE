@@ -3,9 +3,9 @@ services:
     build:
       context: .
       dockerfile: Dockerfile-ci
-      args:
-        USER_UID: ${UID:?ERROR UID NOT SET}
-        USER_GID: ${GID:?ERROR GID NOT SET}
+      # args:
+      #   USER_UID: ${UID:?ERROR UID NOT SET}
+      #   USER_GID: ${GID:?ERROR GID NOT SET}
     command:
       - mvn
       - '-B'
@@ -18,7 +18,7 @@ services:
     depends_on:
       - keycloak
       - db
-    user: "${UID}:${GID}"
+    # user: "${UID}:${GID}"
     environment:
       - TZ=Africa/Lagos
       - 'DATABASE_URL=${APP_DB_URL:?ERROR APP_DB_URL NOT SET}'
