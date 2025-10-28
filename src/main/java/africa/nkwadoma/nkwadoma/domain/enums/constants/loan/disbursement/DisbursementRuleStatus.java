@@ -6,11 +6,10 @@ import lombok.Getter;
 public enum DisbursementRuleStatus {
     ACTIVE("Active"),
     INACTIVE("Inactive"),
-    INVITED("Invited"),
     DEACTIVATED("Deactivate"),
     PENDING_APPROVAL("Pending approval"),
-    PENDING_INVITE("Pending invite"),
     APPROVED("Approved"),
+    EXECUTED("Executed"),
     DECLINED("Declined");
 
     private final String statusName;
