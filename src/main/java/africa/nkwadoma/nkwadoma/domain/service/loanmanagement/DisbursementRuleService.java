@@ -157,8 +157,14 @@ public class DisbursementRuleService  implements DisbursementRuleUseCase {
         MeedlValidator.validateObjectInstance(disbursementRule, DisbursementRuleMessages.EMPTY_DISBURSEMENT_RULE.getMessage());
         MeedlValidator.validateUUID(disbursementRule.getId(), DisbursementRuleMessages.INVALID_DISBURSEMENT_RULE_ID.getMessage());
         log.info("Delete disbursement rule by id ");
-
-        disbursementRuleOutputPort.deleteById(disbursementRule.getId());
+        boolean isDeletable = disbursementRuleOutputPort.isDeletableDisbursementRule(disbursementRule.getId());
+        if (isDeletable) {
+            log.info("Deleting disbursement rule with id {}", disbursementRule.getId());
+            disbursementRuleOutputPort.deleteById(disbursementRule.getId());
+        }else {
+            log.error("Disbursement rule cannot be deleted. Already executed: Id {}",disbursementRule.getId());
+            throw new MeedlException("Disbursement rule cannot be deleted. Already executed");
+        }
     }
 
     @Override

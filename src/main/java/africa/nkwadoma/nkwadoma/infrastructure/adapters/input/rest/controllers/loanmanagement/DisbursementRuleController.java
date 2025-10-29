@@ -4,6 +4,7 @@ import africa.nkwadoma.nkwadoma.application.ports.input.loanmanagement.Disbursem
 import africa.nkwadoma.nkwadoma.domain.enums.constants.loan.disbursement.DisbursementRuleStatus;
 import africa.nkwadoma.nkwadoma.domain.enums.identity.ActivationStatus;
 import africa.nkwadoma.nkwadoma.domain.exceptions.MeedlException;
+import africa.nkwadoma.nkwadoma.domain.model.identity.UserIdentity;
 import africa.nkwadoma.nkwadoma.domain.model.loan.disbursement.DisbursementRule;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.request.loanManagement.disbursement.ApplyDisbursementRuleRequest;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.request.loanManagement.disbursement.SetUpDisbursementRuleRequest;
@@ -167,17 +168,33 @@ public class DisbursementRuleController {
     }
     @PostMapping("/loan/apply")
     @PreAuthorize("hasRole('MEEDL_SUPER_ADMIN')")
-    @Operation(summary = RESPOND_TO_DISBURSEMENT_RULE,description = RESPOND_TO_DISBURSEMENT_RULE_DESCRIPTION)
+    @Operation(summary = APPLY_DISBURSEMENT_RULE_LOAN,description = APPLY_DISBURSEMENT_RULE_DESCRIPTION)
     public ResponseEntity<ApiResponse<?>> applyDisbursementRuleToLoan (
             @AuthenticationPrincipal Jwt meedlUser,
             @RequestBody ApplyDisbursementRuleRequest applyDisbursementRuleRequest) throws MeedlException {
-        log.info("Respond to disbursement rule called with id .... {}", applyDisbursementRuleRequest.getId());
+        log.info("Apply disbursement rule called with id .... {}", applyDisbursementRuleRequest.getId());
         DisbursementRule disbursementRule = disbursementRuleUseMapper.map(meedlUser.getClaim("sub"), applyDisbursementRuleRequest);
         DisbursementRule savedDisbursementRule = disbursementRuleUseCase.applyDisbursementRuleToLoans(disbursementRule);
         DisbursementRuleResponse disbursementRuleResponse = disbursementRuleUseMapper.map(savedDisbursementRule);
         ApiResponse<DisbursementRuleResponse> apiResponse = ApiResponse.<DisbursementRuleResponse>builder()
                 .data(disbursementRuleResponse)
-                .message(DISBURSEMENT_RULE_VIEW_DETAIL_SUCCESS)
+                .message(APPLY_DISBURSEMENT_RULE_SUCCESS)
+                .statusCode(HttpStatus.CREATED.toString())
+                .build();
+        return new ResponseEntity<>(apiResponse,HttpStatus.OK);
+    }
+
+    @DeleteMapping("/delete")
+    @PreAuthorize("hasRole('MEEDL_SUPER_ADMIN')")
+    @Operation(summary = DELETE_DISBURSEMENT_RULE,description = DELETE_DISBURSEMENT_RULE_DESCRIPTION)
+    public ResponseEntity<ApiResponse<?>> deleteDisbursementRule (
+            @AuthenticationPrincipal Jwt meedlUser,
+            @RequestParam String id) throws MeedlException {
+        log.info("Delete disbursement rule called with id .... {}", id);
+        DisbursementRule disbursementRule = DisbursementRule.builder().id(id).userIdentity(UserIdentity.builder().id(meedlUser.getClaim("sub")).build()).build();
+        disbursementRuleUseCase.deleteDisbursementRuleById(disbursementRule);
+        ApiResponse<DisbursementRuleResponse> apiResponse = ApiResponse.<DisbursementRuleResponse>builder()
+                .message(DELETE_DISBURSEMENT_RULE_SUCCESS)
                 .statusCode(HttpStatus.CREATED.toString())
                 .build();
         return new ResponseEntity<>(apiResponse,HttpStatus.OK);
