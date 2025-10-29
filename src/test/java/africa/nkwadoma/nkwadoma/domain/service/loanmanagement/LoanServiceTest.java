@@ -25,6 +25,7 @@ import africa.nkwadoma.nkwadoma.domain.model.wallet.*;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.loanmanagement.*;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.mapper.loanManagement.*;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.mapper.loanee.LoaneeLoanAggregateMapper;
+import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.mapper.wallet.WalletMapper;
 import africa.nkwadoma.nkwadoma.testUtilities.data.TestData;
 import lombok.extern.slf4j.*;
 import org.apache.commons.lang3.*;
@@ -133,6 +134,8 @@ class LoanServiceTest {
     private WalletSubAccount walletSubAccount;
     private RecitalCustomer recitalCustomer;
     private SubAccountResponse subAccountResponse;
+    @Mock
+    private WalletMapper walletMapper;
 
     @BeforeEach
     void setUp() {
@@ -205,9 +208,12 @@ class LoanServiceTest {
         wallet = TestData.buildWallet(testId,WalletCreatedFor.LOANEE);
 
         Provider provider = Provider.builder().providerId("003").build();
-        providerResponse.setData(List.of(provider));
+        providerResponse = ProviderResponse.builder()
+                .data(List.of(provider))
+                .build();
         recitalCustomer = RecitalCustomer.builder().build();
         walletSubAccount = WalletSubAccount.builder().customer(recitalCustomer).build();
+        subAccountResponse = SubAccountResponse.builder().build();
     }
 
     @Test
@@ -467,9 +473,10 @@ class LoanServiceTest {
             when(investmentVehicleOutputPort.save(investmentVehicle)).thenReturn(investmentVehicle);
             when(loanOutputPort.checkIfThisIsLoaneeFirstLoan(loanee.getId())).thenReturn(true);
             when(walletOutputPort.getProviders()).thenReturn(providerResponse);
-            when(walletOutputPort.createWallet(wallet)).thenReturn(wallet);
+            when(walletOutputPort.createWallet(any(Wallet.class))).thenReturn(wallet);
             when(walletOutputPort.save(wallet)).thenReturn(wallet);
-            when(aesOutputPort.decryptAES(loanee.getUserIdentity().getBvn(),"")).thenReturn("");
+            loanee.getUserIdentity().setBvn("d0gqD8rbY+PdwOeYibhl3w==");
+            when(aesOutputPort.decryptAES(loanee.getUserIdentity().getBvn()," ")).thenReturn(any());
             when(walletOutputPort.createSubWallet(walletSubAccount)).thenReturn(subAccountResponse);
             when(walletOutputPort.save(wallet)).thenReturn(wallet);
             startedLoan = loanService.startLoan(loan);

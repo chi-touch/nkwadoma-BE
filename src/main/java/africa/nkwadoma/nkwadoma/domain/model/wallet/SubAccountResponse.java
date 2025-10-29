@@ -1,5 +1,6 @@
 package africa.nkwadoma.nkwadoma.domain.model.wallet;
 
+import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.ToString;
@@ -7,6 +8,7 @@ import lombok.ToString;
 @Setter
 @Getter
 @ToString
+@Builder
 public class SubAccountResponse {
 
     private String walletId;
