@@ -244,7 +244,7 @@ public class MeedlValidator {
         if (itemAmount.compareTo(BigDecimal.ZERO) < 0) {
             log.info("{} --- {}",LoaneeLoanBreakdownMessages.AMOUNT_CANNOT_BE_LESS_THAN_ZERO.getMessage(),itemAmount);
             throw new MeedlException(message
-//                    +" "+LoaneeLoanBreakdownMessages.AMOUNT_CANNOT_BE_LESS_THAN_ZERO.getMessage()
+                    +" "+LoaneeLoanBreakdownMessages.AMOUNT_CANNOT_BE_LESS_THAN_ZERO.getMessage()
             );
         }
     }

@@ -11,6 +11,8 @@ public class SuccessMessages {
     public static final String UPDATED_LOAN_PRODUCT_SUCCESS = "Loan product updated successfully";
     public static final String DISBURSEMENT_RULE_CREATED_SUCCESS = "Disbursement rule created successfully";
     public static final String DISBURSEMENT_RULE_VIEW_DETAIL_SUCCESS = "Disbursement rule details viewed successfully";
+    public static final String DELETE_DISBURSEMENT_RULE_SUCCESS = "Deleted disbursement rule successfully";
+    public static final String APPLY_DISBURSEMENT_RULE_SUCCESS = "Disbursement rule applied successfully";
     public static final String DISBURSEMENT_RULE_UPDATE_SUCCESS = "Disbursement rule update successfully";
     public static final String LOAN_PRODUCT_FOUND_SUCCESSFULLY = "Loan product found successfully";
     public static final String LOAN_PRODUCT_DELETED_SUCCESSFULLY = "Loan product deleted successfully";

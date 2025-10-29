@@ -21,6 +21,7 @@ public class Wallet {
     private String identity;
     private String accountId;
     private String accountNumber;
+    private String accountWalletId;
     private LocalDateTime createdAt;
     private String customerId;
     private String bankName;

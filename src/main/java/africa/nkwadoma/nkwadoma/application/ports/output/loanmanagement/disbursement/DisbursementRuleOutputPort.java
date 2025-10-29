@@ -16,4 +16,6 @@ public interface DisbursementRuleOutputPort {
     Boolean existByNameIgnoreCase(String name) throws MeedlException;
 
     Page<DisbursementRule> search(DisbursementRule disbursementRule) throws MeedlException;
+
+    boolean isDeletableDisbursementRule(String disbursementRuleId) throws MeedlException;
 }

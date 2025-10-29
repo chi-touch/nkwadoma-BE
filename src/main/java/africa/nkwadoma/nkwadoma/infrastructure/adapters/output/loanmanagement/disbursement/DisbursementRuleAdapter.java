@@ -2,6 +2,7 @@ package africa.nkwadoma.nkwadoma.infrastructure.adapters.output.loanmanagement.d
 
 import africa.nkwadoma.nkwadoma.application.ports.output.loanmanagement.disbursement.DisbursementRuleOutputPort;
 import africa.nkwadoma.nkwadoma.domain.enums.constants.loan.disbursement.DisbursementRuleMessages;
+import africa.nkwadoma.nkwadoma.domain.enums.constants.loan.disbursement.DisbursementRuleStatus;
 import africa.nkwadoma.nkwadoma.domain.exceptions.MeedlException;
 import africa.nkwadoma.nkwadoma.domain.model.loan.disbursement.DisbursementRule;
 import africa.nkwadoma.nkwadoma.domain.validation.MeedlValidator;
@@ -81,5 +82,16 @@ public class DisbursementRuleAdapter implements DisbursementRuleOutputPort {
                 disbursementRuleRepository.searchByNameAndDisbursementRuleStatuses(disbursementRule.getName(), disbursementRule.getDisbursementRuleStatuses(), pageRequest);
         log.info("Found disbursement rules in search {}", disbursementRuleEntities);
         return disbursementRuleEntities.map(disbursementRuleMapper::map);
+    }
+
+    @Override
+    public boolean isDeletableDisbursementRule(String disbursementRuleId) throws MeedlException {
+        MeedlValidator.validateUUID(disbursementRuleId, DisbursementRuleMessages.INVALID_DISBURSEMENT_RULE_ID.getMessage());
+        DisbursementRuleEntity disbursementRuleEntity = disbursementRuleRepository.findById(disbursementRuleId)
+                .orElseThrow(() -> new MeedlException(
+                        DisbursementRuleMessages.DISBURSEMENT_RULE_NOT_FOUND.getMessage()));
+
+        return disbursementRuleEntity.getNumberOfTimesApplied() == 0
+                && disbursementRuleEntity.getDisbursementRuleStatus() != DisbursementRuleStatus.EXECUTED;
     }
 }

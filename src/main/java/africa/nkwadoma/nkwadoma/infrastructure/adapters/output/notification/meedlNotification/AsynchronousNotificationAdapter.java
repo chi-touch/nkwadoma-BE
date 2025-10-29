@@ -508,8 +508,11 @@ public class AsynchronousNotificationAdapter implements AsynchronousNotification
                 .title("Approve bank detail")
                 .contentDetail("""
                 A request to approve bank details. with details:
+                
                 Bank name :
+                
                 account number :
+                
                 admin requesting approval :
                 """)
                 .build();
@@ -543,6 +546,7 @@ public class AsynchronousNotificationAdapter implements AsynchronousNotification
                 .findAllByRoles(Set.of(IdentityRole.MEEDL_SUPER_ADMIN));
         for (UserIdentity userIdentity : meedlSuperAdmin){
             MeedlNotification meedlNotification = MeedlNotification.builder()
+                    .title("Meedl obligor loan limit change")
                     .contentId(platformRequest.getId())
                     .senderMail(actor.getEmail())
                     .user(userIdentity)
@@ -621,20 +625,22 @@ public class AsynchronousNotificationAdapter implements AsynchronousNotification
     private static String getContentDetailForPmOnStartLoan(Loan savedLoan, UserIdentity userIdentity) {
         String contentDetail = String.format(
                 """
-                Dear %s,
+               This is to inform you that a new loan has officially started for a loanee under the organization %s.
             
-                This is to inform you that a new loan has officially **started** for a loanee under the organization **%s**.
             
                 Loan Details:
+                
                 - Loanee Name: %s %s
-                - Loanee Email: %s  
+                
+                - Loanee Email: %s 
+                 
                 - Organization: %s  
+                
                 - Loan Start Date: %s  
+                
             
                 Kindly take note of this update and monitor the loan’s progress through the portfolio dashboard as part of your oversight responsibilities.
-            
-                Kind regards,  
-                **Meedl Loan Management System**
+
                 """,
                 userIdentity.getFullName(),
                 savedLoan.getReferredBy(), // Organization name
@@ -673,22 +679,22 @@ public class AsynchronousNotificationAdapter implements AsynchronousNotification
     private static String getContentDetailForOrganizationLoanStart(Loan savedLoan, OrganizationEmployeeIdentity organizationEmployeeIdentity) {
         return String.format(
                 """
-                Dear %s ,
-            
-                We are pleased to inform you that the loan for your loanee **%s %s** (%s) has officially **started on %s** through the **Meedl Loan Management System**.
+                We are pleased to inform you that the loan for your loanee %s %s (%s) has officially started on %s through the Meedl Loan Management System.
+                
             
                 Loan Details:
+                
                 - Loanee Name: %s %s
+                
                 - Loanee Email: %s
+                
                 - Organization: %s
+                
                 - Loan Start Date: %s
+                
             
-                You can track this loan and monitor its progress via your Meedl organization dashboard under **Loans → Active Loans**.
-            
-                Kind regards,
-                **Meedl Loan Management System**
+                You can track this loan and monitor its progress via your Meedl organization dashboard underLoans .
                 """,
-                organizationEmployeeIdentity.getMeedlUser().getFullName(), // Organization name (e.g., "Bright Future Cooperative")
                 savedLoan.getLoanee().getUserIdentity().getFirstName(),
                 savedLoan.getLoanee().getUserIdentity().getLastName(),
                 savedLoan.getLoanee().getUserIdentity().getEmail(),
@@ -704,29 +710,37 @@ public class AsynchronousNotificationAdapter implements AsynchronousNotification
     private static String getContentDetailForLoaneeStartLoanNotification(Loan savedLoan) {
         String contentDetail = String.format(
                 """
-                Dear %s %s,
+               We are pleased to inform you that your loan with **%s** has officially started on %s through the Meedl Loan Management System.
             
-                We are pleased to inform you that your loan with **%s** has officially **started on %s** through the **Meedl Loan Management System**.
             
                 Loan Details:
+                
                 - Amount approved: %s
+                
                 - Organization: %s
+                
                 - Start Date: %s
             
-                You can now view and manage your loan directly from your Meedl dashboard.  
+                You can now view and manage your loan directly from your Meedl dashboard. 
+                 
                 To monitor your loan:
+                
                 ➤ Log in to your Meedl account.  
-                ➤ Navigate to **Loans → My Loans**.  
+                
+                ➤ Navigate to Loans → My Loans. 
+                 
                 ➤ There, you can track:
+                
                    - Amount Repaid  
+                   
                    - Outstanding Balance  
+                   
                    - Repayment Schedule  
-                   - Loan Status and History  
+                   
+                   - Loan Status and History 
+                    
             
                 Please ensure timely repayments according to your loan terms to maintain eligibility for future financing.
-            
-                Kind regards,  
-                **Meedl Loan Management System**
                 """,
                 savedLoan.getLoanAmountApproved(),
                 savedLoan.getLoanee().getUserIdentity().getFirstName(),
@@ -760,23 +774,27 @@ public class AsynchronousNotificationAdapter implements AsynchronousNotification
         return String.format(
                 """
                 Dear Meedl Admin,
+                
             
-                The system encountered an issue while attempting to apply a disbursement rule for a loan in the organization **%s**.
+                The system encountered an issue while attempting to apply a disbursement rule for a loan in the organization %s.
             
                 The disbursement rule was selected successfully but could not be applied due to the following reason:
                 ➤ %s
             
                 Loan Details:
+                
                 - Loanee Name: %s %s
+                
                 - Loanee Email: %s
+                
                 - Organization: %s
+                
                 - Loan ID: %s
+                
                 - Disbursement rule Id: %s
+                
             
                 Please review this incident and take the necessary technical or administrative action to resolve the issue.
-            
-                Kind regards,
-                Meedl Loan Processing System
                 """,
                 savedLoan.getReferredBy(),                            // Organization name
                 message,                             // Reason for failure

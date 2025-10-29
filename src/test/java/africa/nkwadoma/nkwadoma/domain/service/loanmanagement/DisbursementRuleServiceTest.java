@@ -315,6 +315,7 @@ class DisbursementRuleServiceTest {
     void deleteDisbursementRuleById() throws MeedlException {
         disbursementRule.setId(UUID.randomUUID().toString());
 
+        when(disbursementRuleOutputPort.isDeletableDisbursementRule(anyString())).thenReturn(Boolean.TRUE);
         disbursementRuleService.deleteDisbursementRuleById(disbursementRule);
 
         verify(disbursementRuleOutputPort).deleteById(disbursementRule.getId());

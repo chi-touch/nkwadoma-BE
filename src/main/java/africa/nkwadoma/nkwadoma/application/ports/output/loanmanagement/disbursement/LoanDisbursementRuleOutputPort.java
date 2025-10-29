@@ -13,4 +13,5 @@ public interface LoanDisbursementRuleOutputPort {
     List<LoanDisbursementRule> findAllByLoanIdAndDisbursementRuleId(String loanId, String disbursementRuleId) throws MeedlException;
 
     void deleteById(String loanDisbursementRuleId) throws MeedlException;
+
 }
