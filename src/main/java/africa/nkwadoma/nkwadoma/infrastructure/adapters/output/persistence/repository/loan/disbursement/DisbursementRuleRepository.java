@@ -32,4 +32,5 @@ public interface DisbursementRuleRepository extends JpaRepository<DisbursementRu
             @Param("disbursementRuleStatuses") Set<DisbursementRuleStatus> disbursementRuleStatuses,
             Pageable pageable
     );
+
 }

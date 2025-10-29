@@ -16,9 +16,9 @@ public class DisbursementRuleResponse {
     private DisbursementInterval interval;
     private int numberOfUsage;
     private List<Double> percentageDistribution;
-    private LocalDateTime startDate;
-    private LocalDateTime endDate;
-//    private LocalDateTime dateCreated;
+    private List<LocalDateTime> distributionDates;
+
+    private LocalDateTime dateCreated;
 //    private String createdBy;
     private DisbursementRuleStatus disbursementRuleStatus;
 }
