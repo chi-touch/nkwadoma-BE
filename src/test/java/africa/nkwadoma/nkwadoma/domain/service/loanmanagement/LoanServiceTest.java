@@ -1,6 +1,7 @@
 package africa.nkwadoma.nkwadoma.domain.service.loanmanagement;
 
 import africa.nkwadoma.nkwadoma.application.ports.input.identity.*;
+import africa.nkwadoma.nkwadoma.application.ports.output.aes.AesOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.education.*;
 import africa.nkwadoma.nkwadoma.application.ports.output.identity.*;
 import africa.nkwadoma.nkwadoma.application.ports.output.investmentvehicle.InvestmentVehicleOutputPort;
@@ -9,6 +10,7 @@ import africa.nkwadoma.nkwadoma.application.ports.output.loanmanagement.loanProd
 import africa.nkwadoma.nkwadoma.application.ports.output.meedlportfolio.PortfolioOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.notification.email.AsynchronousMailingOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.notification.meedlNotification.AsynchronousNotificationOutputPort;
+import africa.nkwadoma.nkwadoma.application.ports.output.wallet.WalletOutputPort;
 import africa.nkwadoma.nkwadoma.domain.enums.*;
 import africa.nkwadoma.nkwadoma.domain.enums.constants.MeedlConstants;
 import africa.nkwadoma.nkwadoma.domain.enums.identity.IdentityRole;
@@ -19,6 +21,7 @@ import africa.nkwadoma.nkwadoma.domain.model.identity.*;
 import africa.nkwadoma.nkwadoma.domain.model.investmentvehicle.InvestmentVehicle;
 import africa.nkwadoma.nkwadoma.domain.model.loan.*;
 import africa.nkwadoma.nkwadoma.domain.model.meedlPortfolio.Portfolio;
+import africa.nkwadoma.nkwadoma.domain.model.wallet.*;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.loanmanagement.*;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.mapper.loanManagement.*;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.mapper.loanee.LoaneeLoanAggregateMapper;
@@ -121,6 +124,15 @@ class LoanServiceTest {
     private Portfolio portfolio;
     @Mock
     private CohortLoaneeOutputPort cohortLoaneeOutputPort;
+    @Mock
+    private WalletOutputPort walletOutputPort;
+    @Mock
+    private AesOutputPort aesOutputPort;
+    private ProviderResponse providerResponse;
+    private Wallet wallet;
+    private WalletSubAccount walletSubAccount;
+    private RecitalCustomer recitalCustomer;
+    private SubAccountResponse subAccountResponse;
 
     @BeforeEach
     void setUp() {
@@ -189,6 +201,13 @@ class LoanServiceTest {
         portfolio = Portfolio.builder().portfolioName(MeedlConstants.MEEDL).build();
         portfolio.setDisbursedLoanAmount(BigDecimal.ZERO);
         portfolio.setHistoricalDebt(BigDecimal.ZERO);
+
+        wallet = TestData.buildWallet(testId,WalletCreatedFor.LOANEE);
+
+        Provider provider = Provider.builder().providerId("003").build();
+        providerResponse.setData(List.of(provider));
+        recitalCustomer = RecitalCustomer.builder().build();
+        walletSubAccount = WalletSubAccount.builder().customer(recitalCustomer).build();
     }
 
     @Test
@@ -402,6 +421,7 @@ class LoanServiceTest {
         loanOffer.setOrganizationId(testId);
         loanOffer.setCohortId(testId);
         loanOffer.setLoanOfferStatus(LoanOfferStatus.OFFERED);
+        loanee.getUserIdentity().setBvn("jdjhuiuhj3uijhnc");
         try {
             loanOffer.setLoaneeId(loanee.getId());
             when(loaneeOutputPort.findLoaneeById(anyString())).thenReturn(loanee);
@@ -445,6 +465,13 @@ class LoanServiceTest {
             when(investmentVehicleOutputPort.findInvestmentVehicleByLoanOfferId(startedLoan.getLoanOfferId()))
                     .thenReturn(investmentVehicle);
             when(investmentVehicleOutputPort.save(investmentVehicle)).thenReturn(investmentVehicle);
+            when(loanOutputPort.checkIfThisIsLoaneeFirstLoan(loanee.getId())).thenReturn(true);
+            when(walletOutputPort.getProviders()).thenReturn(providerResponse);
+            when(walletOutputPort.createWallet(wallet)).thenReturn(wallet);
+            when(walletOutputPort.save(wallet)).thenReturn(wallet);
+            when(aesOutputPort.decryptAES(loanee.getUserIdentity().getBvn(),"")).thenReturn("");
+            when(walletOutputPort.createSubWallet(walletSubAccount)).thenReturn(subAccountResponse);
+            when(walletOutputPort.save(wallet)).thenReturn(wallet);
             startedLoan = loanService.startLoan(loan);
         } catch (MeedlException e) {
             log.error("Failed to start loan", e);

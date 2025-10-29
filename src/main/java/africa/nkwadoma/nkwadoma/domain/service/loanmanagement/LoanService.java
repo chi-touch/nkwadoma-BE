@@ -2,6 +2,7 @@ package africa.nkwadoma.nkwadoma.domain.service.loanmanagement;
 
 import africa.nkwadoma.nkwadoma.application.ports.input.loanmanagement.*;
 import africa.nkwadoma.nkwadoma.application.ports.input.loanmanagement.loanbook.LoanUseCase;
+import africa.nkwadoma.nkwadoma.application.ports.output.aes.AesOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.education.*;
 import africa.nkwadoma.nkwadoma.application.ports.output.identity.*;
 import africa.nkwadoma.nkwadoma.application.ports.output.investmentvehicle.InvestmentVehicleOutputPort;
@@ -10,6 +11,8 @@ import africa.nkwadoma.nkwadoma.application.ports.output.loanmanagement.loanProd
 import africa.nkwadoma.nkwadoma.application.ports.output.meedlportfolio.PortfolioOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.notification.email.AsynchronousMailingOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.notification.meedlNotification.AsynchronousNotificationOutputPort;
+import africa.nkwadoma.nkwadoma.application.ports.output.wallet.WalletOutputPort;
+import africa.nkwadoma.nkwadoma.domain.enums.WalletCreatedFor;
 import africa.nkwadoma.nkwadoma.domain.enums.identity.IdentityRole;
 import africa.nkwadoma.nkwadoma.domain.enums.constants.*;
 import africa.nkwadoma.nkwadoma.domain.enums.constants.identity.UserMessages;
@@ -25,15 +28,19 @@ import africa.nkwadoma.nkwadoma.domain.model.investmentvehicle.InvestmentVehicle
 import africa.nkwadoma.nkwadoma.domain.model.loan.*;
 import africa.nkwadoma.nkwadoma.domain.model.loan.LoanDetail;
 import africa.nkwadoma.nkwadoma.domain.model.meedlPortfolio.Portfolio;
+import africa.nkwadoma.nkwadoma.domain.model.wallet.*;
 import africa.nkwadoma.nkwadoma.domain.validation.*;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.mapper.loanManagement.*;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.mapper.loanManagement.LoanOfferMapper;
 import africa.nkwadoma.nkwadoma.domain.exceptions.loan.LoanException;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.mapper.loanee.LoaneeLoanAggregateMapper;
+import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.mapper.wallet.WalletMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.mapstruct.Mapping;
+import org.mapstruct.MappingTarget;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.scheduling.annotation.EnableAsync;
@@ -82,6 +89,9 @@ public class LoanService implements  ViewLoanReferralsUseCase,
     private final CohortLoaneeOutputPort cohortLoaneeOutputPort;
     private final DisbursementRuleUseCase disbursementRuleUseCase;
     private final AsynchronousMailingOutputPort asynchronousMailingOutputPort;
+    private final WalletOutputPort walletOutputPort;
+    private final AesOutputPort aesOutputPort;
+    private final WalletMapper walletMapper;
 
     @Override
     public Loan startLoan(Loan loan) throws MeedlException {
@@ -134,6 +144,63 @@ public class LoanService implements  ViewLoanReferralsUseCase,
         log.info("Sending start loan notifications...");
         asynchronousNotificationOutputPort.sendNotificationsOnLoanStart(savedLoan);
         asynchronousMailingOutputPort.sendLoaneeLoanStartEmail(savedLoan);
+
+        boolean isThisLoaneeFirstLoan = loanOutputPort.checkIfThisIsLoaneeFirstLoan(foundLoanee.getId());
+        if (isThisLoaneeFirstLoan) {
+
+            ProviderResponse providerResponse = walletOutputPort.getProviders();
+
+            Wallet wallet = Wallet.builder()
+                    .alias(foundLoanee.getUserIdentity().getFirstName()+" wallet")
+                    .providerId(providerResponse.getData().get(0).getProviderId())
+                    .operations(List.of("COLLECTION"))
+                    .currencies(List.of("NGN"))
+                    .connectId(providerResponse.getData().get(0).getConnectID())
+                    .createdAt(LocalDateTime.now())
+                    .build();
+            log.info("wallet set up {}", wallet);
+            wallet = walletOutputPort.createWallet(wallet);
+
+            wallet.setIdentity(foundLoanee.getUserIdentity().getId());
+            wallet.setCreatedFor(WalletCreatedFor.LOANEE);
+            wallet = walletOutputPort.save(wallet);
+
+            String psuid;
+            String psuidType;
+            if (ObjectUtils.isNotEmpty(foundLoanee.getUserIdentity().getBvn())){
+                psuid = aesOutputPort.decryptAES(foundLoanee.getUserIdentity().getBvn()," ");
+                psuidType = "BVN";
+            }else {
+                psuid = aesOutputPort.decryptAES(foundLoanee.getUserIdentity().getNin()," ");
+                psuidType = "NIN";
+            }
+
+            WalletSubAccount walletSubAccount = WalletSubAccount.builder()
+                    .walletID(wallet.getWalletId())
+                    .createVirtualAccount(true)
+                    .customer(RecitalCustomer.builder()
+                            .name(foundLoanee.getUserIdentity().getFirstName()+" "+foundLoanee.getUserIdentity().getLastName())
+                            .email(foundLoanee.getUserIdentity().getEmail())
+                            .phone(foundLoanee.getUserIdentity().getPhoneNumber())
+                            .state(foundLoanee.getUserIdentity().getState())
+                            .country("NIGERIA")
+                            .address(foundLoanee.getUserIdentity().getAddress())
+                            .psuId(psuid)
+                            .psuIdType(psuidType)
+                            .build())
+                    .build();
+
+            SubAccountResponse subAccountResponse = walletOutputPort.createSubWallet(walletSubAccount);
+            log.info("sub account response ==== -- ==={}",subAccountResponse.toString());
+            walletMapper.updateWalletWithSubAccountResponse(wallet,subAccountResponse);
+            wallet.setProviderId(providerResponse.getData().get(0).getProviderId());
+            wallet.setOperations(List.of("COLLECTION"));
+            wallet.setCurrencies(List.of("NGN"));
+            wallet.setConnectId(providerResponse.getData().get(0).getConnectID());
+            wallet.setBalance(BigDecimal.ZERO);
+            walletOutputPort.save(wallet);
+
+        }
 
         return savedLoan;
     }
