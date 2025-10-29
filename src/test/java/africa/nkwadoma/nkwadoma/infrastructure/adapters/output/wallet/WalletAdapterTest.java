@@ -5,6 +5,7 @@ import africa.nkwadoma.nkwadoma.domain.enums.WalletCreatedFor;
 import africa.nkwadoma.nkwadoma.domain.exceptions.MeedlException;
 import africa.nkwadoma.nkwadoma.domain.model.wallet.ProviderResponse;
 import africa.nkwadoma.nkwadoma.domain.model.wallet.Wallet;
+import africa.nkwadoma.nkwadoma.domain.model.wallet.WalletSubAccount;
 import africa.nkwadoma.nkwadoma.testUtilities.data.TestData;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.*;
@@ -22,7 +23,10 @@ import static org.junit.jupiter.api.Assertions.*;
 public class WalletAdapterTest {
 
     private Wallet wallet;
-    private String identity =  "83f744df-78a2-4db6-bb04-b81545e78e49";;
+    private String identity =  "83f744df-78a2-4db6-bb04-b81545e78e49";
+    private Wallet createdWallet;
+    private WalletSubAccount walletSubAccount;
+
     @Autowired
     private WalletOutputPort walletOutputPort;
 
@@ -57,7 +61,7 @@ public class WalletAdapterTest {
         log.info(providerResponse.toString());
         assertNotNull(providerResponse);
 
-       Wallet request = Wallet.builder()
+            createdWallet = Wallet.builder()
                .alias("Test Wallet")
                .providerID(providerResponse.getData().get(0).getProviderId())
                .connectID(providerResponse.getData().get(0).getConnectID())
@@ -65,13 +69,23 @@ public class WalletAdapterTest {
                .operations(List.of("COLLECTION"))
                .build();
        try {
-           request = walletOutputPort.createWallet(request);
-           log.info(request.toString());
+           createdWallet = walletOutputPort.createWallet(createdWallet);
+           log.info(createdWallet.toString());
        }catch (MeedlException e) {
            log.info(e.getMessage());
        }
-       assertNotNull(request);
+       assertNotNull(createdWallet);
+    }
 
+//    @Test
+//    @Order(3)
+    void linkWalletToSubAccount() {
+        walletSubAccount = TestData.buildWalletSubAccount(createdWallet.getWalletId(),true);
+
+        Wallet response = walletOutputPort.createSubWallet(walletSubAccount);
+        assertNotNull(response);
+        assertEquals(response.getBankName(), createdWallet.getBankName());
+        assertNotNull(response.getCustomerId());
     }
 
     @Test

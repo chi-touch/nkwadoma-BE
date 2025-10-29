@@ -4,6 +4,7 @@ import africa.nkwadoma.nkwadoma.application.ports.output.wallet.WalletOutputPort
 import africa.nkwadoma.nkwadoma.domain.exceptions.MeedlException;
 import africa.nkwadoma.nkwadoma.domain.model.wallet.ProviderResponse;
 import africa.nkwadoma.nkwadoma.domain.model.wallet.Wallet;
+import africa.nkwadoma.nkwadoma.domain.model.wallet.WalletSubAccount;
 import africa.nkwadoma.nkwadoma.domain.validation.MeedlValidator;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.mapper.wallet.WalletMapper;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.persistence.entity.wallet.WalletEntity;
@@ -24,21 +25,12 @@ public class WalletAdapter implements WalletOutputPort {
     private String recitalBaseUrl;
     @Value(("${recital.api.key}"))
     private String recitalApiKey;
-
     @Autowired
     private  WalletMapper walletMapper;
     @Autowired
     private  WalletRepository walletRepository;
-
-
-
     private final RestTemplate restTemplate = new RestTemplate();
     private final HttpHeaders headers =  new HttpHeaders();
-
-
-
-
-
 
     @Override
     public Wallet save(Wallet wallet) throws MeedlException {
@@ -95,6 +87,24 @@ public class WalletAdapter implements WalletOutputPort {
                 ProviderResponse.class
         );
 
+        if (response.getStatusCode().is2xxSuccessful()) {
+            return response.getBody();
+        }else {
+            return null;
+        }
+    }
+
+    @Override
+    public Wallet createSubWallet(WalletSubAccount walletSubAccount) {
+        setHeaders();
+
+        HttpEntity<WalletSubAccount> entity = new HttpEntity<>(walletSubAccount, headers);
+        ResponseEntity<Wallet> response = restTemplate.exchange(
+                recitalBaseUrl+"/wallets/account",
+                HttpMethod.POST,
+                entity,
+                Wallet.class
+        );
         if (response.getStatusCode().is2xxSuccessful()) {
             return response.getBody();
         }else {
