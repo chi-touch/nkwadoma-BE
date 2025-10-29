@@ -112,5 +112,12 @@ public class WalletAdapter implements WalletOutputPort {
         }
     }
 
+    @Override
+    public Wallet findByIdentity(String userId) throws MeedlException {
+        MeedlValidator.validateUUID(userId,"User id cannot be invalid or empty");
+        WalletEntity walletEntity = walletRepository.findByIdentity(userId);
+        return walletMapper.mapToWallet(walletEntity);
+    }
+
 
 }

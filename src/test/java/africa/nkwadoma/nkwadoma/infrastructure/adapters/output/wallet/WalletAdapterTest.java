@@ -88,6 +88,24 @@ public class WalletAdapterTest {
         assertNotNull(response.getCustomerId());
     }
 
+    @Test
+    void findWalletByNullIdentity() {
+        assertThrows(MeedlException.class, () -> walletOutputPort.findByIdentity(null));
+    }
+
+    @Test
+    @Order(4)
+    void findWalletByIdentity() {
+        Wallet foundWallet = null;
+        try{
+            foundWallet = walletOutputPort.findByIdentity(wallet.getIdentity());
+        }catch (MeedlException e) {
+            log.info(e.getMessage());
+        }
+        assertNotNull(foundWallet);
+        assertEquals(identity, foundWallet.getIdentity());
+    }
+
     @AfterAll
     void tearDown() throws MeedlException {
         walletOutputPort.deleteByWalletId(wallet.getWalletId());
