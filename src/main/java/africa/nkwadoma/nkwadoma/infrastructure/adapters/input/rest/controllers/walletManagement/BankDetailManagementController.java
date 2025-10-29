@@ -27,8 +27,8 @@ import static africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.messag
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("wallet")
-@Tag(name = "Wallet management  Controller", description = "Manage wallet of different entities")
-public class WalletManagementController {
+@Tag(name = "Bank detail management  Controller", description = "Manage bank detail of different entities")
+public class BankDetailManagementController {
     @Autowired
     private BankDetailOutputPort bankDetailUseCase;
     @Autowired
