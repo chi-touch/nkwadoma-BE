@@ -7,4 +7,6 @@ import java.util.List;
 
 public interface LoanDisbursementRuleRepository extends JpaRepository<LoanDisbursementRuleEntity,String> {
     List<LoanDisbursementRuleEntity> findAllByLoanEntity_IdAndDisbursementRuleEntity_Id(String loanEntityId, String disbursementRuleEntityId);
+
+    boolean isDisbursementRuleRemovable(String loanId);
 }

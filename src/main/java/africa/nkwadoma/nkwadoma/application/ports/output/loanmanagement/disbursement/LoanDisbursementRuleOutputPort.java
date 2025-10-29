@@ -14,4 +14,5 @@ public interface LoanDisbursementRuleOutputPort {
 
     void deleteById(String loanDisbursementRuleId) throws MeedlException;
 
+    boolean isDisbursementRuleRemovable(String loanId) throws MeedlException;
 }

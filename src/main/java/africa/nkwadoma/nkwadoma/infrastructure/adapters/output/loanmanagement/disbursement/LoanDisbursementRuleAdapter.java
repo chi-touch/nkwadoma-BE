@@ -61,5 +61,12 @@ public class LoanDisbursementRuleAdapter implements LoanDisbursementRuleOutputPo
         loanDisbursementRuleRepository.deleteById(loanDisbursementRuleId);
     }
 
+    @Override
+    public boolean isDisbursementRuleRemovable(String loanId) throws MeedlException {
+        MeedlValidator.validateUUID(loanId, LoanMessages.LOAN_ID_REQUIRED.getMessage());
+
+        return loanDisbursementRuleRepository.isDisbursementRuleRemovable(loanId);
+    }
+
 
 }

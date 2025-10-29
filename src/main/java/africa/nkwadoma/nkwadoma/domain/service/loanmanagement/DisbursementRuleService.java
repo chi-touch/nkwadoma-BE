@@ -8,6 +8,7 @@ import africa.nkwadoma.nkwadoma.application.ports.output.loanmanagement.disburse
 import africa.nkwadoma.nkwadoma.application.ports.output.loanmanagement.disbursement.LoanDisbursementRuleOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.notification.meedlNotification.AsynchronousNotificationOutputPort;
 import africa.nkwadoma.nkwadoma.domain.enums.constants.identity.UserMessages;
+import africa.nkwadoma.nkwadoma.domain.enums.constants.loan.LoanMessages;
 import africa.nkwadoma.nkwadoma.domain.enums.constants.loan.disbursement.DisbursementRuleMessages;
 import africa.nkwadoma.nkwadoma.domain.enums.constants.loan.disbursement.DisbursementRuleStatus;
 import africa.nkwadoma.nkwadoma.domain.enums.identity.ActivationStatus;
@@ -165,6 +166,20 @@ public class DisbursementRuleService  implements DisbursementRuleUseCase {
             log.error("Disbursement rule cannot be deleted. Already executed: Id {}",disbursementRule.getId());
             throw new MeedlException("Disbursement rule cannot be deleted. Already executed");
         }
+    }
+    @Override
+    public void removeDisbursementRuleFromLoan(DisbursementRule disbursementRule) throws MeedlException {
+        MeedlValidator.validateObjectInstance(disbursementRule, DisbursementRuleMessages.EMPTY_DISBURSEMENT_RULE.getMessage());
+        MeedlValidator.validateUUID(disbursementRule.getLoanId(), LoanMessages.INVALID_LOAN_ID.getMessage());
+
+        boolean isRemovable = loanDisbursementRuleOutputPort.isDisbursementRuleRemovable(disbursementRule.getLoanId());
+        if (isRemovable){
+            loanDisbursementRuleOutputPort.removeDisbursementRuleFromLoan(disbursementRule.getLoanId());
+        }else {
+            log.error("");
+            throw new MeedlException("Disbursement rule cannot be removed from loan. Already executed.");
+        }
+
     }
 
     @Override
