@@ -543,6 +543,7 @@ public class AsynchronousNotificationAdapter implements AsynchronousNotification
                 .findAllByRoles(Set.of(IdentityRole.MEEDL_SUPER_ADMIN));
         for (UserIdentity userIdentity : meedlSuperAdmin){
             MeedlNotification meedlNotification = MeedlNotification.builder()
+                    .title("Meedl obligor loan limit change")
                     .contentId(platformRequest.getId())
                     .senderMail(actor.getEmail())
                     .user(userIdentity)
