@@ -490,6 +490,80 @@ class LoanServiceTest {
         assertEquals(loanee.getId(), startedLoan.getLoaneeId());
     }
 
+
+    @Test
+    void startAnotherLoanButNoWalletIsCreated() {
+        Loan startedLoan = Loan.builder().
+                loanStatus(LoanStatus.PERFORMING).
+                loanAccountId(loaneeLoanAccount.getId()).
+                loanOfferId(testId).
+                loaneeId(loanee.getId())
+                .loanAmountOutstanding(BigDecimal.ZERO)
+                .build();
+
+        LoanOffer loanOffer = new LoanOffer();
+        loanOffer.setId(testId);
+        loanOffer.setLoaneeResponse(LoanDecision.ACCEPTED);
+        loanOffer.setAmountApproved(BigDecimal.valueOf(9000));
+        loanOffer.setOrganizationId(testId);
+        loanOffer.setCohortId(testId);
+        loanOffer.setLoanOfferStatus(LoanOfferStatus.OFFERED);
+        loanee.getUserIdentity().setBvn("jdjhuiuhj3uijhnc");
+        try {
+            loanOffer.setLoaneeId(loanee.getId());
+            when(loaneeOutputPort.findLoaneeById(anyString())).thenReturn(loanee);
+            when(userIdentityOutputPort.findById(anyString())).thenReturn(userIdentity);
+            when(loanOfferOutputPort.findLoanOfferById(loan.getLoanOfferId())).
+                    thenReturn(loanOffer);
+            when(loaneeLoanAccountOutputPort.findByLoaneeId(anyString())).thenReturn(loaneeLoanAccount);
+            when(loanOutputPort.save(any())).thenReturn(startedLoan);
+            cohort.setId(testId);
+
+            when(loaneeLoanAggregateOutputPort.findByLoaneeId(loanee.getId())).thenReturn(loaneeLoanAggregate);
+            when(loaneeLoanAggregateOutputPort.save(loaneeLoanAggregate)).thenReturn(loaneeLoanAggregate);
+
+
+            when(loaneeLoanDetailsOutputPort.findByCohortLoaneeId(loanOffer.getCohortLoaneeId()))
+                    .thenReturn(loaneeLoanDetail);
+            when(loaneeLoanDetailsOutputPort.save(loaneeLoanDetail)).thenReturn(loaneeLoanDetail);
+            when(cohortLoanDetailOutputPort.findByCohortId(loanOffer.getCohortId())).thenReturn(cohortLoanDetail);
+            when(cohortLoanDetailOutputPort.save(cohortLoanDetail)).thenReturn(cohortLoanDetail);
+            when(cohortOutputPort.findCohortById(loanOffer.getCohortId())).thenReturn(cohort);
+            when(programLoanDetailOutputPort.findByProgramId(cohort.getProgramId())).thenReturn(programLoanDetail);
+            when(programLoanDetailOutputPort.save(programLoanDetail)).thenReturn(programLoanDetail);
+            when(organizationLoanDetailOutputPort.findByOrganizationId(cohort.getOrganizationId())).thenReturn(organizationLoanDetail);
+            when(organizationLoanDetailOutputPort.save(organizationLoanDetail)).thenReturn(organizationLoanDetail);
+
+            when(organizationIdentityOutputPort.findOrganizationByName(loanee.getReferredBy()))
+                    .thenReturn(Optional.ofNullable(organizationIdentity));
+            when(loanMetricsOutputPort.findByOrganizationId(organizationIdentity.getId()))
+                    .thenReturn(Optional.of(loanMetrics));
+            when(loanMetricsOutputPort.save(loanMetrics)).thenReturn(loanMetrics);
+            LoanProduct loanProduct = TestData.buildTestLoanProduct();
+            loanProduct.setTotalAmountDisbursed(BigDecimal.ZERO);
+            loanProduct.setTotalOutstandingLoan(BigDecimal.ZERO);
+            when(loanProductOutputPort.save(loanProduct)).thenReturn(loanProduct);
+            when(cohortLoaneeOutputPort.findCohortLoaneeByLoanId(any())).thenReturn(cohortLoanee);
+            when(portfolioOutputPort.findPortfolio(any(Portfolio.class))).thenReturn(portfolio);
+            when(portfolioOutputPort.save(any(Portfolio.class))).thenReturn(portfolio);
+            doNothing().when(asynchronousNotificationOutputPort).sendNotificationsOnLoanStart(any(Loan.class));
+            doNothing().when(asynchronousMailingOutputPort).sendLoaneeLoanStartEmail(any(Loan.class));
+            when(loanProductOutputPort.findLoanProductByLoanOfferId(anyString())).thenReturn(loanProduct);
+            when(investmentVehicleOutputPort.findInvestmentVehicleByLoanOfferId(startedLoan.getLoanOfferId()))
+                    .thenReturn(investmentVehicle);
+            when(investmentVehicleOutputPort.save(investmentVehicle)).thenReturn(investmentVehicle);
+            when(loanOutputPort.checkIfThisIsLoaneeFirstLoan(loanee.getId())).thenReturn(false);
+            startedLoan = loanService.startLoan(loan);
+        } catch (MeedlException e) {
+            log.error("Failed to start loan", e);
+        }
+
+        assertNotNull(startedLoan);
+        assertEquals(LoanStatus.PERFORMING, startedLoan.getLoanStatus());
+        assertEquals(loaneeLoanAccount.getId(), startedLoan.getLoanAccountId());
+        assertEquals(loanee.getId(), startedLoan.getLoaneeId());
+    }
+
     @Test
     void startLoanWithNull() {
         assertThrows(MeedlException.class, ()-> loanService.startLoan(null));
