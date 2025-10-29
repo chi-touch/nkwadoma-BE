@@ -23,7 +23,9 @@ import africa.nkwadoma.nkwadoma.domain.model.meedlPortfolio.Demography;
 import africa.nkwadoma.nkwadoma.domain.model.meedlPortfolio.PlatformRequest;
 import africa.nkwadoma.nkwadoma.domain.model.meedlPortfolio.Portfolio;
 import africa.nkwadoma.nkwadoma.domain.model.notification.MeedlNotification;
+import africa.nkwadoma.nkwadoma.domain.model.wallet.RecitalCustomer;
 import africa.nkwadoma.nkwadoma.domain.model.wallet.Wallet;
+import africa.nkwadoma.nkwadoma.domain.model.wallet.WalletSubAccount;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.data.response.premblyresponses.*;
 import africa.nkwadoma.nkwadoma.testUtilities.TestUtils;
 import lombok.extern.slf4j.Slf4j;
@@ -864,6 +866,23 @@ public class TestData {
                 .bankName("Test bank")
                 .createdFor(walletCreatedFor)
                 .customerId(testId)
+                .build();
+    }
+
+    public static WalletSubAccount buildWalletSubAccount(String walletId, boolean createVirtualAccount) {
+        return WalletSubAccount.builder()
+                .walletID(walletId)
+                .createVirtualAccount(createVirtualAccount)
+                .customer(RecitalCustomer.builder()
+                        .phone("09087977648")
+                        .city("gbagada")
+                        .psuId("8799763873")
+                        .psuIdType("BVN")
+                        .address("41 ladilak ")
+                        .state("Lagos State")
+                        .postcode("898378")
+                        .name("Alao Sherifu")
+                        .build())
                 .build();
     }
 
