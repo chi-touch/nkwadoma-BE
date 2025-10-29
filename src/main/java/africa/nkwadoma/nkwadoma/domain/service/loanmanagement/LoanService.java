@@ -147,62 +147,77 @@ public class LoanService implements  ViewLoanReferralsUseCase,
 
         boolean isThisLoaneeFirstLoan = loanOutputPort.checkIfThisIsLoaneeFirstLoan(foundLoanee.getId());
         if (isThisLoaneeFirstLoan) {
-
-            ProviderResponse providerResponse = walletOutputPort.getProviders();
-
-            Wallet wallet = Wallet.builder()
-                    .alias(foundLoanee.getUserIdentity().getFirstName()+" wallet")
-                    .providerId(providerResponse.getData().get(0).getProviderId())
-                    .operations(List.of("COLLECTION"))
-                    .currencies(List.of("NGN"))
-                    .connectId(providerResponse.getData().get(0).getConnectID())
-                    .createdAt(LocalDateTime.now())
-                    .build();
-            log.info("wallet set up {}", wallet);
-            wallet = walletOutputPort.createWallet(wallet);
-
-            wallet.setIdentity(foundLoanee.getUserIdentity().getId());
-            wallet.setCreatedFor(WalletCreatedFor.LOANEE);
-            wallet = walletOutputPort.save(wallet);
-
-            String psuid;
-            String psuidType;
-            if (ObjectUtils.isNotEmpty(foundLoanee.getUserIdentity().getBvn())){
-                psuid = aesOutputPort.decryptAES(foundLoanee.getUserIdentity().getBvn()," ");
-                psuidType = "BVN";
-            }else {
-                psuid = aesOutputPort.decryptAES(foundLoanee.getUserIdentity().getNin()," ");
-                psuidType = "NIN";
-            }
-
-            WalletSubAccount walletSubAccount = WalletSubAccount.builder()
-                    .walletID(wallet.getWalletId())
-                    .createVirtualAccount(true)
-                    .customer(RecitalCustomer.builder()
-                            .name(foundLoanee.getUserIdentity().getFirstName()+" "+foundLoanee.getUserIdentity().getLastName())
-                            .email(foundLoanee.getUserIdentity().getEmail())
-                            .phone(foundLoanee.getUserIdentity().getPhoneNumber())
-                            .state(foundLoanee.getUserIdentity().getState())
-                            .country("NIGERIA")
-                            .address(foundLoanee.getUserIdentity().getAddress())
-                            .psuId(psuid)
-                            .psuIdType(psuidType)
-                            .build())
-                    .build();
-
-            SubAccountResponse subAccountResponse = walletOutputPort.createSubWallet(walletSubAccount);
-            log.info("sub account response ==== -- ==={}",subAccountResponse.toString());
-            walletMapper.updateWalletWithSubAccountResponse(wallet,subAccountResponse);
-            wallet.setProviderId(providerResponse.getData().get(0).getProviderId());
-            wallet.setOperations(List.of("COLLECTION"));
-            wallet.setCurrencies(List.of("NGN"));
-            wallet.setConnectId(providerResponse.getData().get(0).getConnectID());
-            wallet.setBalance(BigDecimal.ZERO);
-            walletOutputPort.save(wallet);
-
+            createWalletIfThisIsLoaneeFirstLoan(foundLoanee);
         }
 
         return savedLoan;
+    }
+
+    private void createWalletIfThisIsLoaneeFirstLoan(Loanee foundLoanee) throws MeedlException {
+        ProviderResponse providerResponse = walletOutputPort.getProviders();
+
+        Wallet wallet = createWallet(foundLoanee, providerResponse);
+
+        String psuid;
+        String psuidType;
+        if (ObjectUtils.isNotEmpty(foundLoanee.getUserIdentity().getBvn())){
+            psuid = aesOutputPort.decryptAES(foundLoanee.getUserIdentity().getBvn()," ");
+            psuidType = "BVN";
+        }else {
+            psuid = aesOutputPort.decryptAES(foundLoanee.getUserIdentity().getNin()," ");
+            psuidType = "NIN";
+        }
+
+        SubAccountResponse subAccountResponse = createSubAccountAndLinkToWallet(wallet, foundLoanee, psuid, psuidType);
+        log.info("sub account response ==== -- ==={}",subAccountResponse.toString());
+        updateWalletAndSave(wallet, subAccountResponse, providerResponse);
+    }
+
+    private void updateWalletAndSave(Wallet wallet, SubAccountResponse subAccountResponse, ProviderResponse providerResponse) throws MeedlException {
+        walletMapper.updateWalletWithSubAccountResponse(wallet, subAccountResponse);
+        wallet.setProviderId(providerResponse.getData().get(0).getProviderId());
+        wallet.setOperations(List.of("COLLECTION"));
+        wallet.setCurrencies(List.of("NGN"));
+        wallet.setConnectId(providerResponse.getData().get(0).getConnectID());
+        wallet.setBalance(BigDecimal.ZERO);
+        walletOutputPort.save(wallet);
+    }
+
+    private SubAccountResponse createSubAccountAndLinkToWallet(Wallet wallet, Loanee foundLoanee, String psuid, String psuidType) {
+        WalletSubAccount walletSubAccount = WalletSubAccount.builder()
+                .walletID(wallet.getWalletId())
+                .createVirtualAccount(true)
+                .customer(RecitalCustomer.builder()
+                        .name(foundLoanee.getUserIdentity().getFirstName()+" "+ foundLoanee.getUserIdentity().getLastName())
+                        .email(foundLoanee.getUserIdentity().getEmail())
+                        .phone(foundLoanee.getUserIdentity().getPhoneNumber())
+                        .state(foundLoanee.getUserIdentity().getState())
+                        .country("NIGERIA")
+                        .address(foundLoanee.getUserIdentity().getAddress())
+                        .psuId(psuid)
+                        .psuIdType(psuidType)
+                        .build())
+                .build();
+
+        return walletOutputPort.createSubWallet(walletSubAccount);
+    }
+
+    private Wallet createWallet(Loanee foundLoanee, ProviderResponse providerResponse) throws MeedlException {
+        Wallet wallet = Wallet.builder()
+                .alias(foundLoanee.getUserIdentity().getFirstName()+" wallet")
+                .providerId(providerResponse.getData().get(0).getProviderId())
+                .operations(List.of("COLLECTION"))
+                .currencies(List.of("NGN"))
+                .connectId(providerResponse.getData().get(0).getConnectID())
+                .createdAt(LocalDateTime.now())
+                .build();
+        log.info("wallet set up {}", wallet);
+        wallet = walletOutputPort.createWallet(wallet);
+
+        wallet.setIdentity(foundLoanee.getUserIdentity().getId());
+        wallet.setCreatedFor(WalletCreatedFor.LOANEE);
+        wallet = walletOutputPort.save(wallet);
+        return wallet;
     }
 
 
