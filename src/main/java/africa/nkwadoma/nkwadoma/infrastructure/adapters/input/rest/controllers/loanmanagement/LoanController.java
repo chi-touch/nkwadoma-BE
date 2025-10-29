@@ -334,6 +334,7 @@ public class LoanController {
                         .body(loanResponses.getContent())
                         .pageSize(pageSize)
                         .pageNumber(pageNumber)
+                        .totalPages(loanResponses.getTotalPages())
                         .totalElement(loanResponses.getTotalElements())
                         .hasNextPage(loanResponses.hasNext())
                         .build();
