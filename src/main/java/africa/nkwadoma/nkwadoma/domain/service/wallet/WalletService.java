@@ -44,9 +44,10 @@ public class WalletService implements WalletUseCase {
 
         Wallet wallet = walletOutputPort.findByIdentity(userId);
 
-        fundWallet.setAccountWalletId(wallet.getAccountWalletId());
+        fundWallet.setAccountWalletId(wallet.getAccountId());
         fundWallet.setCurrency("NGN");
 
+        setHeaders();
         HttpEntity<FundWallet> entity = new HttpEntity<>(fundWallet, headers);
 
 
@@ -58,7 +59,7 @@ public class WalletService implements WalletUseCase {
         );
 
         if (response.getStatusCode().is2xxSuccessful()) {
-            if (ObjectUtils.isNotEmpty(response.getBody())) {
+            if (ObjectUtils.isEmpty(response.getBody())) {
                 log.info("Unable to fund wallet");
                 throw new MeedlException("Unable to fund wallet");
             }

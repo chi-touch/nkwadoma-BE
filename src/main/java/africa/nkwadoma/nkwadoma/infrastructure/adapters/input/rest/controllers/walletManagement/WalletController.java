@@ -6,6 +6,7 @@ import africa.nkwadoma.nkwadoma.domain.model.wallet.FundWallet;
 import africa.nkwadoma.nkwadoma.domain.model.wallet.Wallet;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.request.walletManagement.FundWalletRequest;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.response.appResponse.ApiResponse;
+import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.response.walletResponse.FundWalletResponse;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.response.walletResponse.ViewWalletResponse;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.mapper.walletManagement.WalletRestMapper;
 import lombok.RequiredArgsConstructor;
@@ -57,8 +58,13 @@ public class WalletController {
                 .description(fundWalletRequest.getDescription()).amount(fundWalletRequest.getAmount())
                 .build();
         Wallet wallet = walletUseCase.fundWallet(meedlUser.getClaimAsString("sub"),fundWallet);
-
-        return null;
+        FundWalletResponse fundWalletResponse = walletRestMapper.mapToFundWalletResponse(wallet);
+        ApiResponse<FundWalletResponse> apiResponse = ApiResponse.<FundWalletResponse>builder()
+                .data(fundWalletResponse)
+                .message("Authorization URL created")
+                .statusCode(HttpStatus.CREATED.toString())
+                .build();
+        return new ResponseEntity<>(apiResponse, HttpStatus.CREATED);
     }
 
 }

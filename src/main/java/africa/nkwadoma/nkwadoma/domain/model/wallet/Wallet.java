@@ -34,5 +34,9 @@ public class Wallet {
     @JsonProperty("connectID")
     private String connectId;
     private BigDecimal balance;
+    private String link;
+    private boolean status;
+    private String reference;
+
 
 }
