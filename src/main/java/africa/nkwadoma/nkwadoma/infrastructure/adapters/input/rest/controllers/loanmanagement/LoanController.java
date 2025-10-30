@@ -239,7 +239,7 @@ public class LoanController {
 
     @GetMapping("/loanOffer/all")
     @PreAuthorize("hasRole('ORGANIZATION_ADMIN') or hasRole('ORGANIZATION_SUPER_ADMIN') or hasRole('PORTFOLIO_MANAGER')" +
-            " or hasRole('LOANEE') or hasRole('MEEDL_SUPER_ADMIN') or hasRole('MEEDL_ADMIN') or hasRole('PORTFOLIO_MANAGER_ASSOCIATE')")
+            "or hasRole('MEEDL_SUPER_ADMIN') or hasRole('MEEDL_ADMIN') or hasRole('PORTFOLIO_MANAGER_ASSOCIATE')")
     public ResponseEntity<ApiResponse<?>> viewLoanOffers(@AuthenticationPrincipal Jwt meedlUser,
                                                          @RequestParam(required = false) String organizationId ,
                                                          @RequestParam(required = false) String programId,
@@ -567,7 +567,7 @@ public class LoanController {
     @GetMapping("search/all/progress")
     @PreAuthorize("hasRole('LOANEE')")
     public ResponseEntity<ApiResponse<?>> searchAllLoanProgress(@AuthenticationPrincipal Jwt meedlUser,
-                                                               @RequestParam(name = "organizationName") String organizationName,
+                                                               @RequestParam(name = "organizationName") @NotBlank(message = "organization name cannot be empty") String organizationName,
                                                                @RequestParam(name = "pageSize", defaultValue = "10" )int pageSize,
                                                                @RequestParam(name = "pageNumber", defaultValue = "0" )int pageNumber
     ) throws MeedlException {
@@ -605,7 +605,7 @@ public class LoanController {
         log.info("Loan progress details response: {}", loanResponse);
         ApiResponse<LoanQueryResponse> apiResponse = ApiResponse.<LoanQueryResponse>builder()
                 .data(loanResponse)
-                .message(LOAN_DISBURSALS_RETURNED_SUCCESSFULLY)
+                .message(LOAN_PROGRESS_RETURNED_SUCCESSFULLY)
                 .statusCode(HttpStatus.OK.name())
                 .build();
         return new ResponseEntity<>(apiResponse, HttpStatus.OK);

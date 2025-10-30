@@ -18,6 +18,8 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
+
 import static africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.message.wallet.WalletMessages.VIEW_WALLET;
 
 @Slf4j
@@ -58,6 +60,14 @@ public class WalletController {
                 .build();
         Wallet wallet = walletUseCase.fundWallet(meedlUser.getClaimAsString("sub"),fundWallet);
 
+        return null;
+    }
+
+
+    @GetMapping("balance")
+    @PreAuthorize("hasRole('LOANEE')")
+    public ResponseEntity<ApiResponse<?>> viewWalletBalance(@AuthenticationPrincipal Jwt meedlUser) throws MeedlException {
+        BigDecimal balance = walletUseCase.viewWalletBalance(meedlUser.getClaimAsString("sub"));
         return null;
     }
 
