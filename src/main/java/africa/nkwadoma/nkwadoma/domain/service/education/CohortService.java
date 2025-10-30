@@ -26,7 +26,6 @@ import africa.nkwadoma.nkwadoma.domain.model.identity.OrganizationIdentity;
 import africa.nkwadoma.nkwadoma.domain.model.identity.UserIdentity;
 import africa.nkwadoma.nkwadoma.domain.model.loan.LoanReferral;
 import africa.nkwadoma.nkwadoma.domain.model.loan.Loanee;
-import africa.nkwadoma.nkwadoma.domain.model.loan.LoaneeLoanBreakdown;
 import africa.nkwadoma.nkwadoma.domain.model.loan.LoaneeLoanDetail;
 import africa.nkwadoma.nkwadoma.domain.validation.MeedlValidator;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.mapper.education.CohortLoanDetailMapper;
@@ -367,20 +366,21 @@ public class CohortService implements CohortUseCase {
             throw new ResourceNotFoundException(PROGRAM_NOT_FOUND.getMessage());
         }
         Page<Cohort> cohorts = cohortOutputPort.findAllCohortInAProgram(cohort);
+        setLoanBreakDownIntoCohort(cohorts);
+        return cohorts;
+    }
 
-        List<String> cohortIds = cohorts.getContent()
-                .stream()
-                .map(Cohort::getId)
-                .collect(Collectors.toList());
+    private void setLoanBreakDownIntoCohort(Page<Cohort> cohorts) {
+        List<String> cohortIds = getCohortIds(cohorts);
 
         List<LoanBreakdown> allBreakdowns = loanBreakdownOutputPort.findAllByCohortIds(cohortIds);
 
-        Map<String, List<LoanBreakdown>> breakdownsByCohort = allBreakdowns.stream()
-                .collect(Collectors.groupingBy(
-                        loanBreakdown -> loanBreakdown.getCohort().getId(),
-                        Collectors.toList()
-                ));
+        Map<String, List<LoanBreakdown>> breakdownsByCohort = getLoanBreakDownOfTheCohort(allBreakdowns);
 
+        setEachLoanBreakdown(cohorts, breakdownsByCohort);
+    }
+
+    private static void setEachLoanBreakdown(Page<Cohort> cohorts, Map<String, List<LoanBreakdown>> breakdownsByCohort) {
         cohorts.getContent().forEach(eachCohort -> {
             List<LoanBreakdown> breakdowns = breakdownsByCohort.getOrDefault(
                     eachCohort.getId(),
@@ -388,9 +388,22 @@ public class CohortService implements CohortUseCase {
             );
             eachCohort.setLoanBreakdowns(breakdowns);
         });
+    }
 
+    private static Map<String, List<LoanBreakdown>> getLoanBreakDownOfTheCohort(List<LoanBreakdown> allBreakdowns) {
+        return allBreakdowns.stream()
+                .collect(Collectors.groupingBy(
+                        loanBreakdown -> loanBreakdown.getCohort().getId(),
+                        Collectors.toList()
+                ));
+    }
 
-        return cohorts;
+    private static List<String> getCohortIds(Page<Cohort> cohorts) {
+        List<String> cohortIds = cohorts.getContent()
+                .stream()
+                .map(Cohort::getId)
+                .collect(Collectors.toList());
+        return cohortIds;
     }
 
     @Override
@@ -435,15 +448,21 @@ public class CohortService implements CohortUseCase {
         if (IdentityRole.isOrganizationStaff(userIdentity.getRole() )){
             if (ObjectUtils.isEmpty(cohort.getProgramId())) {
                 OrganizationIdentity organizationIdentity = programOutputPort.findCreatorOrganization(userId);
-                return cohortOutputPort.searchCohortInOrganization(organizationIdentity.getId(),cohort.getName(),
+                Page<Cohort> cohorts = cohortOutputPort.searchCohortInOrganization(organizationIdentity.getId(),cohort.getName(),
                         cohort.getPageSize(),cohort.getPageNumber());
+                setLoanBreakDownIntoCohort(cohorts);
+                return cohorts;
             }else {
-                return cohortOutputPort.searchForCohortInAProgram(cohort.getName(),cohort.getProgramId(),
+                Page<Cohort> cohorts =  cohortOutputPort.searchForCohortInAProgram(cohort.getName(),cohort.getProgramId(),
                         cohort.getPageSize(),cohort.getPageNumber());
+                setLoanBreakDownIntoCohort(cohorts);
+                return cohorts;
             }
         }
         MeedlValidator.validateUUID(cohort.getOrganizationId(), OrganizationMessages.ORGANIZATION_ID_IS_REQUIRED.getMessage());
-        return cohortOutputPort.findCohortByNameAndOrganizationId(cohort);
+        Page<Cohort> cohorts = cohortOutputPort.findCohortByNameAndOrganizationId(cohort);
+        setLoanBreakDownIntoCohort(cohorts);
+        return cohorts;
     }
 
     @Override
@@ -455,7 +474,9 @@ public class CohortService implements CohortUseCase {
             return cohortOutputPort.findAllCohortByOrganizationId(organizationIdentity.getId(),cohort);
         }
         OrganizationIdentity organizationIdentity = programOutputPort.findCreatorOrganization(actorId);
-        return cohortOutputPort.findAllCohortByOrganizationId(organizationIdentity.getId(),cohort);
+        Page<Cohort> cohorts = cohortOutputPort.findAllCohortByOrganizationId(organizationIdentity.getId(),cohort);
+        setLoanBreakDownIntoCohort(cohorts);
+        return cohorts;
     }
 
     @Override
