@@ -201,7 +201,7 @@ public class DisbursementRuleController {
     }
     @DeleteMapping("/remove")
     @PreAuthorize("hasRole('MEEDL_SUPER_ADMIN')")
-    @Operation(summary = DELETE_DISBURSEMENT_RULE,description = DELETE_DISBURSEMENT_RULE_DESCRIPTION)
+    @Operation(summary = REMOVE_DISBURSEMENT_RULE,description = REMOVE_DISBURSEMENT_RULE_DESCRIPTION)
     public ResponseEntity<ApiResponse<?>> removeDisbursementRuleFromLoan (
             @AuthenticationPrincipal Jwt meedlUser,
             @RequestParam String loanId) throws MeedlException {
@@ -209,8 +209,8 @@ public class DisbursementRuleController {
         DisbursementRule disbursementRule = DisbursementRule.builder().loanId(loanId).userIdentity(UserIdentity.builder().id(meedlUser.getClaim("sub")).build()).build();
         disbursementRuleUseCase.removeDisbursementRuleFromLoan(disbursementRule);
         ApiResponse<DisbursementRuleResponse> apiResponse = ApiResponse.<DisbursementRuleResponse>builder()
-                .message(DELETE_DISBURSEMENT_RULE_SUCCESS)
-                .statusCode(HttpStatus.CREATED.toString())
+                .message(REMOVE_DISBURSEMENT_RULE_SUCCESS)
+                .statusCode(HttpStatus.OK.toString())
                 .build();
         return new ResponseEntity<>(apiResponse,HttpStatus.OK);
     }
