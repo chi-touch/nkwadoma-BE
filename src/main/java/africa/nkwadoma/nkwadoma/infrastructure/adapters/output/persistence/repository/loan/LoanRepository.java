@@ -474,4 +474,16 @@ public interface LoanRepository extends JpaRepository<LoanEntity, String> {
           where loe.id = :loanProgressId
     """)
     LoanProjection findLoanProgress(@Param("loanProgressId") String loanProgressId);
+
+    @Query("""
+    SELECT CASE WHEN COUNT(loan) = 1 THEN true ELSE false END
+        FROM LoanEntity loan
+        JOIN LoanOfferEntity loanOffer on loanOffer.id = loan.loanOfferId
+        JOIN LoanRequestEntity loanRequestEntity on loanRequestEntity.id = loanOffer.id 
+        JOIN LoanReferralEntity loanReferral on loanReferral.id = loanRequestEntity.id
+        JOIN CohortLoaneeEntity cohortLoanee on cohortLoanee.id = loanReferral.cohortLoanee.id
+        JOIN LoaneeEntity loanee on loanee.id = cohortLoanee.loanee.id      
+        WHERE loanee.id = :id
+   """)
+    boolean checkIfThisIsLoaneeFirstLoan(@Param("id") String id);
 }

@@ -3,6 +3,7 @@ package africa.nkwadoma.nkwadoma.infrastructure.adapters.output.wallet;
 import africa.nkwadoma.nkwadoma.application.ports.output.wallet.WalletOutputPort;
 import africa.nkwadoma.nkwadoma.domain.exceptions.MeedlException;
 import africa.nkwadoma.nkwadoma.domain.model.wallet.ProviderResponse;
+import africa.nkwadoma.nkwadoma.domain.model.wallet.SubAccountResponse;
 import africa.nkwadoma.nkwadoma.domain.model.wallet.Wallet;
 import africa.nkwadoma.nkwadoma.domain.model.wallet.WalletSubAccount;
 import africa.nkwadoma.nkwadoma.domain.validation.MeedlValidator;
@@ -95,15 +96,15 @@ public class WalletAdapter implements WalletOutputPort {
     }
 
     @Override
-    public Wallet createSubWallet(WalletSubAccount walletSubAccount) {
+    public SubAccountResponse createSubWallet(WalletSubAccount walletSubAccount) {
         setHeaders();
 
         HttpEntity<WalletSubAccount> entity = new HttpEntity<>(walletSubAccount, headers);
-        ResponseEntity<Wallet> response = restTemplate.exchange(
+        ResponseEntity<SubAccountResponse> response = restTemplate.exchange(
                 recitalBaseUrl+"/wallets/account",
                 HttpMethod.POST,
                 entity,
-                Wallet.class
+                SubAccountResponse.class
         );
         if (response.getStatusCode().is2xxSuccessful()) {
             return response.getBody();

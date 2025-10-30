@@ -2,6 +2,7 @@ package africa.nkwadoma.nkwadoma.application.ports.output.wallet;
 
 import africa.nkwadoma.nkwadoma.domain.exceptions.MeedlException;
 import africa.nkwadoma.nkwadoma.domain.model.wallet.ProviderResponse;
+import africa.nkwadoma.nkwadoma.domain.model.wallet.SubAccountResponse;
 import africa.nkwadoma.nkwadoma.domain.model.wallet.Wallet;
 import africa.nkwadoma.nkwadoma.domain.model.wallet.WalletSubAccount;
 
@@ -14,7 +15,7 @@ public interface WalletOutputPort {
 
     ProviderResponse getProviders();
 
-    Wallet createSubWallet(WalletSubAccount walletSubAccount);
+    SubAccountResponse createSubWallet(WalletSubAccount walletSubAccount);
 
     Wallet findByIdentity(String userId) throws MeedlException;
 }

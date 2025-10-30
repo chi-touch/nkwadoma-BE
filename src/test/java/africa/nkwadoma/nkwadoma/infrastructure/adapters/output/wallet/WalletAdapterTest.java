@@ -4,6 +4,7 @@ import africa.nkwadoma.nkwadoma.application.ports.output.wallet.WalletOutputPort
 import africa.nkwadoma.nkwadoma.domain.enums.WalletCreatedFor;
 import africa.nkwadoma.nkwadoma.domain.exceptions.MeedlException;
 import africa.nkwadoma.nkwadoma.domain.model.wallet.ProviderResponse;
+import africa.nkwadoma.nkwadoma.domain.model.wallet.SubAccountResponse;
 import africa.nkwadoma.nkwadoma.domain.model.wallet.Wallet;
 import africa.nkwadoma.nkwadoma.domain.model.wallet.WalletSubAccount;
 import africa.nkwadoma.nkwadoma.testUtilities.data.TestData;
@@ -63,8 +64,8 @@ public class WalletAdapterTest {
 
             createdWallet = Wallet.builder()
                .alias("Test Wallet")
-               .providerID(providerResponse.getData().get(0).getProviderId())
-               .connectID(providerResponse.getData().get(0).getConnectID())
+               .providerId(providerResponse.getData().get(0).getProviderId())
+               .connectId(providerResponse.getData().get(0).getConnectID())
                .currencies(List.of("NGN"))
                .operations(List.of("COLLECTION"))
                .build();
@@ -82,7 +83,7 @@ public class WalletAdapterTest {
     void linkWalletToSubAccount() {
         walletSubAccount = TestData.buildWalletSubAccount(createdWallet.getWalletId(),true);
 
-        Wallet response = walletOutputPort.createSubWallet(walletSubAccount);
+        SubAccountResponse response = walletOutputPort.createSubWallet(walletSubAccount);
         assertNotNull(response);
         assertEquals(response.getBankName(), createdWallet.getBankName());
         assertNotNull(response.getCustomerId());
