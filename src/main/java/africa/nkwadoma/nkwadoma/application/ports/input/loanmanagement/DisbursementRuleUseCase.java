@@ -18,6 +18,8 @@ public interface DisbursementRuleUseCase {
 
     void deleteDisbursementRuleById(DisbursementRule disbursementRule) throws MeedlException;
 
+    void removeDisbursementRuleFromLoan(DisbursementRule disbursementRule) throws MeedlException;
+
     Page<DisbursementRule> search(DisbursementRule disbursementRule) throws MeedlException;
 
     DisbursementRule applyDisbursementRuleToLoans(DisbursementRule disbursementRule) throws MeedlException;

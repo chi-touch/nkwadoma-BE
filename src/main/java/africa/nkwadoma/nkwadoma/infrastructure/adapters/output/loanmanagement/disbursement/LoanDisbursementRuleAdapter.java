@@ -5,6 +5,7 @@ import africa.nkwadoma.nkwadoma.domain.enums.constants.loan.LoanMessages;
 import africa.nkwadoma.nkwadoma.domain.enums.constants.loan.disbursement.DisbursementRuleMessages;
 import africa.nkwadoma.nkwadoma.domain.enums.constants.loan.disbursement.LoanDisbursementRuleMessage;
 import africa.nkwadoma.nkwadoma.domain.exceptions.MeedlException;
+import africa.nkwadoma.nkwadoma.domain.model.loan.Loan;
 import africa.nkwadoma.nkwadoma.domain.model.loan.disbursement.LoanDisbursementRule;
 import africa.nkwadoma.nkwadoma.domain.validation.MeedlValidator;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.mapper.loanManagement.disbursement.LoanDisbursementRuleMapper;
@@ -59,6 +60,19 @@ public class LoanDisbursementRuleAdapter implements LoanDisbursementRuleOutputPo
     public void deleteById(String loanDisbursementRuleId) throws MeedlException {
         MeedlValidator.validateUUID(loanDisbursementRuleId, LoanDisbursementRuleMessage.INVALID_LOAN_DISBURSEMENT_RULE_ID.getMessage());
         loanDisbursementRuleRepository.deleteById(loanDisbursementRuleId);
+    }
+
+    @Override
+    public boolean isDisbursementRuleRemovable(String loanId) throws MeedlException {
+        MeedlValidator.validateUUID(loanId, LoanMessages.LOAN_ID_REQUIRED.getMessage());
+
+        return loanDisbursementRuleRepository.isDisbursementRuleRemovable(loanId);
+    }
+
+    @Override
+    public void removeDisbursementRuleFromLoan(String loanId) throws MeedlException {
+        MeedlValidator.validateUUID(loanId, LoanMessages.LOAN_ID_REQUIRED.getMessage());
+        loanDisbursementRuleRepository.removeDisbursementRuleFromLoan(loanId);
     }
 
 

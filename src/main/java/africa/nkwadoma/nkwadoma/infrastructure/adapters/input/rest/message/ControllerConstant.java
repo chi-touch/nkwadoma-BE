@@ -23,6 +23,7 @@ public class ControllerConstant {
    public static final String  VIEW_DISBURSEMENT_RULE = "View disbursement rule";
    public static final String  RESPOND_TO_DISBURSEMENT_RULE = "Respond to disbursement rule";
    public static final String  DELETE_DISBURSEMENT_RULE = "Delete disbursement rule";
+   public static final String  REMOVE_DISBURSEMENT_RULE = "Remove disbursement rule";
    public static final String  APPLY_DISBURSEMENT_RULE_LOAN = "Apply disbursement rule to loan";
    public static final String  UPDATE_DISBURSEMENT_RULE = "Update disbursement rule";
    public static final String  LOAN_PRODUCT_UPDATE = "update loan product";
@@ -42,6 +43,7 @@ public class ControllerConstant {
    public static final String  VIEW_DISBURSEMENT_RULE_DESCRIPTION = "To view a disbursement rule detail by unique id.";
    public static final String  RESPOND_TO_DISBURSEMENT_RULE_DESCRIPTION = "Respond to a disbursement rule with unique id. Only the Meedl super admin can perform this action";
    public static final String  DELETE_DISBURSEMENT_RULE_DESCRIPTION = "Disbursement rule with unique id will be deleted. Only the Meedl super admin can perform this action";
+   public static final String  REMOVE_DISBURSEMENT_RULE_DESCRIPTION = "Disbursement rule with unique id will be removed from loan. Only the Meedl super admin can perform this action";
    public static final String  APPLY_DISBURSEMENT_RULE_DESCRIPTION = "Apply disbursement rule to loan with unique id. Only the Meedl super admin can perform this action";
    public static final String  UPDATE_DISBURSEMENT_RULE_DESCRIPTION = "To update a disbursement rule detail by unique id.";
    public static final String  LOAN_PRODUCT_VIEW_ALL_DESCRIPTION = "Fetches all loan product in the application using pagination. I.e page number and size.";

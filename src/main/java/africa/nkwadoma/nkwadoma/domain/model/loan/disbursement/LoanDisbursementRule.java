@@ -31,6 +31,7 @@ public class LoanDisbursementRule {
     private String appliedBy;
     private DisbursementInterval interval;
     private DisbursementRuleStatus disbursementRuleStatus;
+    private ActivationStatus activationStatus;
     private List<Double> percentageDistribution;
     private List<LocalDateTime> distributionDates;
     private int numberOfTimesAdjusted;
