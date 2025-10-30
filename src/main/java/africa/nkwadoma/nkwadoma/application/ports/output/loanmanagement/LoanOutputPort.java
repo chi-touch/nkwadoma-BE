@@ -22,11 +22,11 @@ public interface LoanOutputPort {
 
     Page<Loan> filterLoanByProgram(String programId, String organizationId, int pageSize, int pageNumber) throws MeedlException;
 
-    String findLoanReferal(String id) throws  MeedlException;
+    String findLoanReferral(String id) throws  MeedlException;
 
-    Page<Loan> findAllLoanDisburedToLoanee(String id, int pageNumber, int pageSize) throws MeedlException;
+    Page<Loan> findAllLoanDisbursedToLoanee(String id, int pageNumber, int pageSize) throws MeedlException;
 
-    Page<Loan> findAllLoanDisburedToLoaneeByLoaneeId(String loaneeId, int pageSize, int pageNUmber) throws MeedlException;
+    Page<Loan> findAllLoanDisbursedToLoaneeByLoaneeId(String loaneeId, int pageSize, int pageNUmber) throws MeedlException;
     Page<Loan> searchLoanByOrganizationNameAndLoaneeId(Loan loan) throws MeedlException;
 
     Page<Loan> searchLoanByOrganizationNameAndUserId(Loan loan, String id) throws MeedlException;

@@ -1,6 +1,5 @@
 package africa.nkwadoma.nkwadoma.domain.service.loanmanagement;
 
-import africa.nkwadoma.nkwadoma.application.ports.input.identity.*;
 import africa.nkwadoma.nkwadoma.application.ports.output.education.*;
 import africa.nkwadoma.nkwadoma.application.ports.output.identity.*;
 import africa.nkwadoma.nkwadoma.application.ports.output.investmentvehicle.InvestmentVehicleOutputPort;
@@ -528,7 +527,7 @@ class LoanServiceTest {
             loan.setLoaneeId(loanee.getId());
             userIdentity.setRole(IdentityRole.PORTFOLIO_MANAGER);
             when(userIdentityOutputPort.findById(loan.getActorId())).thenReturn(userIdentity);
-            when(loanOutputPort.findAllLoanDisburedToLoaneeByLoaneeId(loan.getLoaneeId(),loan.getPageSize(),pageNumber))
+            when(loanOutputPort.findAllLoanDisbursedToLoaneeByLoaneeId(loan.getLoaneeId(),loan.getPageSize(),pageNumber))
                     .thenReturn(new PageImpl<>(List.of(loan)));
             loans = loanService.viewAllLoans(loan);
         }catch (MeedlException e){
@@ -548,7 +547,7 @@ class LoanServiceTest {
         userIdentity.setRole(IdentityRole.LOANEE);
         try{
             when(userIdentityOutputPort.findById(loan.getActorId())).thenReturn(userIdentity);
-            when(loanOutputPort.findAllLoanDisburedToLoanee(userIdentity.getId(),pageNumber,pageSize))
+            when(loanOutputPort.findAllLoanDisbursedToLoanee(userIdentity.getId(),pageNumber,pageSize))
                     .thenReturn(new PageImpl<>(List.of(loan)));
             loans = loanService.viewAllLoans(loan);
         }catch (MeedlException e){

@@ -125,7 +125,7 @@ public class LoanService implements  ViewLoanReferralsUseCase,
         updateLoanProductOutstandingAmount(loanOffer);
         log.info("Saved loan: {}", savedLoan);
         updateLoanDetail(foundLoanee,loanOffer,savedLoan.getStartDate());
-        String referBy = loanOutputPort.findLoanReferal(savedLoan.getId());
+        String referBy = loanOutputPort.findLoanReferral(savedLoan.getId());
         CohortLoanee cohortLoanee = cohortLoaneeOutputPort.findCohortLoaneeByLoanId(savedLoan.getId());
         updateLoanDisbursalOnLoamMatrics(referBy,cohortLoanee.getOnboardingMode());
         updateInvestmentVehicleTalentFunded(savedLoan);
@@ -332,11 +332,11 @@ public class LoanService implements  ViewLoanReferralsUseCase,
         UserIdentity userIdentity = userIdentityOutputPort.findById(loan.getActorId());
 
         if (userIdentity.getRole().equals(IdentityRole.LOANEE)){
-            return loanOutputPort.findAllLoanDisburedToLoanee(userIdentity.getId(),loan.getPageNumber(),loan.getPageSize());
+            return loanOutputPort.findAllLoanDisbursedToLoanee(userIdentity.getId(),loan.getPageNumber(),loan.getPageSize());
         }
         if (StringUtils.isNotEmpty(loan.getLoaneeId())){
             MeedlValidator.validateUUID(loan.getLoaneeId(),LoaneeMessages.LOANEES_ID_CANNOT_BE_EMPTY.getMessage());
-            return loanOutputPort.findAllLoanDisburedToLoaneeByLoaneeId(loan.getLoaneeId(),loan.getPageSize(), loan.getPageNumber());
+            return loanOutputPort.findAllLoanDisbursedToLoaneeByLoaneeId(loan.getLoaneeId(),loan.getPageSize(), loan.getPageNumber());
         }else {
             return loanOutputPort.findAllLoan(loan);
         }

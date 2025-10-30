@@ -10,7 +10,6 @@ import africa.nkwadoma.nkwadoma.domain.exceptions.MeedlException;
 import africa.nkwadoma.nkwadoma.domain.model.education.*;
 import africa.nkwadoma.nkwadoma.domain.model.identity.*;
 import africa.nkwadoma.nkwadoma.domain.model.loan.*;
-import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.persistence.entity.loanentity.VendorEntity;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.persistence.repository.loan.LoanProductVendorRepository;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.persistence.repository.loan.VendorEntityRepository;
 import africa.nkwadoma.nkwadoma.testUtilities.data.TestData;
@@ -260,7 +259,7 @@ class LoanAdapterTest {
     void findLoanReferralByLoanId() {
         String referBy = "";
         try {
-           referBy = loanOutputPort.findLoanReferal(loanId);
+           referBy = loanOutputPort.findLoanReferral(loanId);
         }catch (MeedlException e){
             log.error("Error finding loan referral : {}", e.getMessage());
         }
@@ -274,7 +273,7 @@ class LoanAdapterTest {
 
         Page<Loan> loans = Page.empty();
         try{
-            loans = loanOutputPort.findAllLoanDisburedToLoanee(userIdentity.getId(), pageSize,pageNumber);
+            loans = loanOutputPort.findAllLoanDisbursedToLoanee(userIdentity.getId(), pageSize,pageNumber);
         }catch (MeedlException e){
             log.error("Error finding loans : {}", e.getMessage());
         }
@@ -288,7 +287,7 @@ class LoanAdapterTest {
 
         Page<Loan> loans = Page.empty();
         try{
-            loans = loanOutputPort.findAllLoanDisburedToLoaneeByLoaneeId(loanee.getId(), pageSize,pageNumber);
+            loans = loanOutputPort.findAllLoanDisbursedToLoaneeByLoaneeId(loanee.getId(), pageSize,pageNumber);
         }catch (MeedlException e){
             log.error("Error finding loans : {}", e.getMessage());
         }
