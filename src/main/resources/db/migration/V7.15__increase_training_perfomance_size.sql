@@ -1,2 +1,2 @@
 Alter TABLE cohort_loanee_entity
-MODIFY COLUMN training_performance VARCHAR(150);
+ALTER COLUMN training_performance TYPE VARCHAR(200)
