@@ -70,6 +70,15 @@ public class WalletService implements WalletUseCase {
 
     }
 
+    @Override
+    public BigDecimal viewWalletBalance(String userId) throws MeedlException {
+        MeedlValidator.validateUUID(userId,"User id cannot be invalid or empty");
+
+        Wallet wallet = walletOutputPort.findByIdentity(userId);
+
+        return null;
+    }
+
 
     private void setHeaders() {
         headers.setContentType(MediaType.APPLICATION_JSON);
