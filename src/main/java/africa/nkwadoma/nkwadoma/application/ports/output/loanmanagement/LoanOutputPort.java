@@ -38,4 +38,6 @@ public interface LoanOutputPort {
     Page<Loan> searchAllLoanProgress(Loan loan) throws MeedlException;
 
     Loan viewLoanProgress(String loanProgressId) throws MeedlException;
+
+    boolean checkIfThisIsLoaneeFirstLoan(String id) throws MeedlException;
 }

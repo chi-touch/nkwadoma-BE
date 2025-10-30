@@ -220,4 +220,10 @@ public class LoanAdapter implements LoanOutputPort {
         LoanProjection loanProjection = loanRepository.findLoanProgress(loanProgressId);
         return loanMapper.mapProjectionToLoan(loanProjection);
     }
+
+    @Override
+    public boolean checkIfThisIsLoaneeFirstLoan(String id) throws MeedlException {
+        MeedlValidator.validateUUID(id,"Loanee id cannot be empty or invalid");
+        return loanRepository.checkIfThisIsLoaneeFirstLoan(id);
+    }
 }
