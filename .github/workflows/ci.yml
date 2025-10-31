@@ -1,7 +1,10 @@
-name: CI Build and Test
+name: ci
 
-on:
-  push:
+on: [push]
+
+# permissions:
+#   contents: read
+#   pull-requests: write
 
 env:
   ### VARS 
@@ -117,14 +120,18 @@ env:
   AES_SECRET_KEY: ${{ secrets.AES_SECRET_KEY }}
   CREDIT_REGISTRY_PASSWORD: ${{ secrets.CREDIT_REGISTRY_PASSWORD }}
 
+  SSH_PRIVATE_KEY: ${{ secrets.DOCKER_DEPLOY_SSH_KEY }}
+
   ### ENV
 
 
 
 jobs:
-  build:
-    name: CI Build
+  test:
+    name: test
     runs-on: ubuntu-22.04
+    permissions:
+      contents: write
     steps:
       - name: Checkout code
         uses: actions/checkout@v5
@@ -132,15 +139,11 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-    #   - name: Super-Linter
-    #     uses: docker://github/super-linter:v4
-    #     env:
-    #       VALIDATE_ALL_CODEBASE: false
-
       - name: Set client secret in realm export
         run: |
-          sed -i "s/\[\[CLIENT_SECRET\]\]/${KEYCLOAK_CLIENT_SECRET}/g" infra/keycloak/conf/meedl-realm-export.json
-          grep '"secret"' ./infra/keycloak/conf/meedl-realm-export.json
+          grep '"secret"' ./deploy/infra/keycloak/conf/meedl-realm-export.json
+          sed -i "s/\[\[CLIENT_SECRET\]\]/${KEYCLOAK_CLIENT_SECRET}/g" ./deploy/infra/keycloak/conf/meedl-realm-export.json
+          grep '"secret"' ./deploy/infra/keycloak/conf/meedl-realm-export.json
 
       - name: Set APP_DB_URL
         run: |
@@ -151,8 +154,6 @@ jobs:
             echo "Nothing to set in APP_DB_URL..."
           fi
 
-      - name: Set up Docker Compose
-        uses: docker/setup-compose-action@v1.2.0
 
       - name: Run compose config
         run: docker compose -f docker-compose-ci.yml config 
@@ -162,18 +163,45 @@ jobs:
         with:
           registry: ghcr.io
           username: ${{ vars.GHCR_USER }}
-          password: ${{ secrets.GHCR_PAT }}
+          password: ${{ secrets.GHCR_PULL_TOKEN }}
 
-      - name: Build and start services
-        run: |
-          docker compose -f docker-compose-ci.yml up --build --abort-on-container-exit -V
+      - name: Cache local maven repository
+        uses: actions/cache@v3
+        with:
+          path: ./.m2
+          key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
+          restore-keys: ${{ runner.os }}-m2
+
+      - name: Run tests
+        run: |            
+          docker compose -f docker-compose-ci.yml up \
+          --build --force-recreate --renew-anon-volumes \
+          --abort-on-container-exit -V 
 
       - name: Stop and remove services (cleanup)
         if: always() # Ensures cleanup even if tests fail
         run: docker compose -f docker-compose-ci.yml down -v 
 
 
+  lint:
+    name: Code Quality Check
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
 
-            
-    
-                    
+      - name: Super-linter
+        uses: super-linter/super-linter@v8.2.1 # x-release-please-version
+        env:
+          VALIDATE_ALL_CODEBASE: false
+          DEFAULT_BRANCH: dev
+          IGNORE_GENERATED_FILES: true
+          IGNORE_GITIGNORED_FILES: true
+          CREATE_LOG_FILE: true
+          DISABLE_ERRORS: true
+          VALIDATE_GIT_COMMITLINT: false
+          # To report GitHub Actions status checks
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
