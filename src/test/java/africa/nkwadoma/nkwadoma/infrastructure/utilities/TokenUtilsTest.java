@@ -4,6 +4,7 @@ import africa.nkwadoma.nkwadoma.application.ports.output.aes.AesOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.notification.email.EmailTokenOutputPort;
 import africa.nkwadoma.nkwadoma.domain.exceptions.*;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.aes.TokenUtils;
+import africa.nkwadoma.nkwadoma.testUtilities.TestUtils;
 import lombok.extern.slf4j.*;
 import org.apache.commons.lang3.*;
 import org.junit.jupiter.api.*;
@@ -69,6 +70,13 @@ class TokenUtilsTest {
         } catch (MeedlException e) {
             log.error(e.getMessage());
         }
+    }
+    @Test
+    void createRandomIdentityNumber() throws MeedlException {
+
+        String encryptedAES = tokenUtils.encryptAES(String.valueOf(TestUtils.generateRandomNumber(11)));
+        log.info("Encrypted aes : \n{}", encryptedAES);
+        assertFalse(true);
     }
 
 }
