@@ -2,6 +2,7 @@ package africa.nkwadoma.nkwadoma.application.ports.output.loanmanagement;
 
 import africa.nkwadoma.nkwadoma.domain.exceptions.MeedlException;
 import africa.nkwadoma.nkwadoma.domain.model.loan.Loan;
+import africa.nkwadoma.nkwadoma.domain.model.loan.LoaneePerformanceReport;
 import org.springframework.data.domain.*;
 
 import java.util.*;
