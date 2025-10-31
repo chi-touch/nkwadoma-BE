@@ -233,16 +233,16 @@ public class LoanService implements  ViewLoanReferralsUseCase,
     }
 
     private void addDisbursementRule(String disbursementRuleId, Loan savedLoan) throws MeedlException {
-        if (StringUtils.isNotEmpty(disbursementRuleId)){
-            log.info("Disbursement rule id was provided");
-            try {
-                disbursementRuleUseCase.applyDisbursementRUleOnLoanStart(disbursementRuleId, savedLoan);
-            } catch (MeedlException e) {
-                log.warn("Apply disbursement rule failed on start loan error: {}",e.getMessage(), e);
-                asynchronousNotificationOutputPort
-                        .notifyMeedlAdminOfApplyDisbursementRuleOnStartLoanFailure(e.getMessage(), savedLoan);
-            }
-        }
+//        if (StringUtils.isNotEmpty(disbursementRuleId)){
+//            log.info("Disbursement rule id was provided");
+//            try {
+//                disbursementRuleUseCase.applyDisbursementRUleOnLoanStart(disbursementRuleId, savedLoan);
+//            } catch (MeedlException e) {
+//                log.warn("Apply disbursement rule failed on start loan error: {}",e.getMessage(), e);
+//                asynchronousNotificationOutputPort
+//                        .notifyMeedlAdminOfApplyDisbursementRuleOnStartLoanFailure(e.getMessage(), savedLoan);
+//            }
+//        }
     }
 
 
