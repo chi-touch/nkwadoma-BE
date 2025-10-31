@@ -71,12 +71,12 @@ class TokenUtilsTest {
             log.error(e.getMessage());
         }
     }
-    @Test
-    void createRandomIdentityNumber() throws MeedlException {
-
-        String encryptedAES = tokenUtils.encryptAES(String.valueOf(TestUtils.generateRandomNumber(11)));
-        log.info("Encrypted aes : \n{}", encryptedAES);
-        assertFalse(true);
-    }
+//    @Test
+//    void createRandomIdentityNumber() throws MeedlException {
+//
+//        String encryptedAES = tokenUtils.encryptAES(String.valueOf(TestUtils.generateRandomNumber(11)));
+//        log.info("Encrypted aes : \n{}", encryptedAES);
+//        assertFalse(true);
+//    }
 
 }
