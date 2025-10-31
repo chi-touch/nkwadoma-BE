@@ -1,10 +1,16 @@
 package africa.nkwadoma.nkwadoma.domain.service.wallet;
 
+import africa.nkwadoma.nkwadoma.application.ports.input.walletManagement.BankDetailUseCase;
 import africa.nkwadoma.nkwadoma.application.ports.input.walletManagement.WalletUseCase;
+import africa.nkwadoma.nkwadoma.application.ports.output.bankdetail.BankDetailOutputPort;
+import africa.nkwadoma.nkwadoma.application.ports.output.wallet.WalletBankDetailOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.wallet.WalletOutputPort;
+import africa.nkwadoma.nkwadoma.domain.enums.identity.ActivationStatus;
 import africa.nkwadoma.nkwadoma.domain.exceptions.MeedlException;
+import africa.nkwadoma.nkwadoma.domain.model.bankdetail.BankDetail;
 import africa.nkwadoma.nkwadoma.domain.model.wallet.FundWallet;
 import africa.nkwadoma.nkwadoma.domain.model.wallet.Wallet;
+import africa.nkwadoma.nkwadoma.domain.model.wallet.WalletBankDetail;
 import africa.nkwadoma.nkwadoma.domain.validation.MeedlValidator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -15,6 +21,7 @@ import org.springframework.http.*;
 import org.springframework.web.client.RestTemplate;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 
 @Slf4j
@@ -29,6 +36,8 @@ public class WalletService implements WalletUseCase {
     private String recitalApiKey;
     private final RestTemplate restTemplate = new RestTemplate();
     private final HttpHeaders headers =  new HttpHeaders();
+    private final BankDetailOutputPort bankDetailOutputPort;
+    private final WalletBankDetailOutputPort walletBankDetailOutputPort;
 
 
     @Override
@@ -78,6 +87,43 @@ public class WalletService implements WalletUseCase {
         Wallet wallet = walletOutputPort.findByIdentity(userId);
 
         return null;
+    }
+
+    @Override
+    public WalletBankDetail linkBankDetailsToWallet(Wallet wallet,String userId) throws MeedlException {
+        MeedlValidator.validateAccountNumber(wallet.getAccountNumber(),"Account number cannot be empty");
+        MeedlValidator.validateObjectInstance(wallet.getBankName(),"Bank name cannot be empty");
+
+        Wallet foundWallet = walletOutputPort.findByIdentity(userId);
+        if (ObjectUtils.isEmpty(foundWallet)) {
+            log.info("Unable to link bank details to wallet ==== ---==== cause wallet not found");
+            throw new MeedlException("Loanee need to have a wallet before linking bank details");
+        }
+
+        boolean hasThisBankDetailBeenLinkedToWalletPreviously =
+                walletBankDetailOutputPort.checkIfBankDetailHasBeenLinkedToWalletPreviously(
+                        foundWallet.getWalletId(),wallet.getBankName(),wallet.getAccountNumber());
+
+        if (hasThisBankDetailBeenLinkedToWalletPreviously) {
+            throw new MeedlException("Unable to link bank details to wallet, This exact bank detail has been linked");
+        }
+
+
+        BankDetail bankDetail = BankDetail.builder()
+                .bankName(wallet.getBankName())
+                .bankNumber(wallet.getAccountNumber())
+                .activationStatus(ActivationStatus.ACTIVE)
+                .build();
+
+        bankDetail = bankDetailOutputPort.save(bankDetail);
+
+        WalletBankDetail walletBankDetail = WalletBankDetail.builder()
+                .bankDetail(bankDetail)
+                .wallet(foundWallet)
+                .dateLinked(LocalDateTime.now())
+                .build();
+
+        return walletBankDetailOutputPort.save(walletBankDetail);
     }
 
 

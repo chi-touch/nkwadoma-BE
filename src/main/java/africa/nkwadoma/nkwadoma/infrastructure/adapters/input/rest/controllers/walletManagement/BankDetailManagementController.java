@@ -1,6 +1,6 @@
 package africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.controllers.walletManagement;
 
-import africa.nkwadoma.nkwadoma.application.ports.input.walletManagement.BankDetailOutputPort;
+import africa.nkwadoma.nkwadoma.application.ports.input.walletManagement.BankDetailUseCase;
 import africa.nkwadoma.nkwadoma.domain.exceptions.MeedlException;
 import africa.nkwadoma.nkwadoma.domain.model.bankdetail.BankDetail;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.request.walletManagement.BankDetailRequest;
@@ -30,7 +30,7 @@ import static africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.messag
 @Tag(name = "Bank detail management  Controller", description = "Manage bank detail of different entities")
 public class BankDetailManagementController {
     @Autowired
-    private BankDetailOutputPort bankDetailUseCase;
+    private BankDetailUseCase bankDetailUseCase;
     @Autowired
     private BankDetailRestMapper bankDetailMapper;
 

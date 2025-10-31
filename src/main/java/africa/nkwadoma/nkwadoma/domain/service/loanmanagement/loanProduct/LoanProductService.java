@@ -10,6 +10,7 @@ import africa.nkwadoma.nkwadoma.application.ports.output.loanmanagement.loanProd
 import africa.nkwadoma.nkwadoma.application.ports.output.loanmanagement.loanProduct.LoanProductVendorOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.loanmanagement.loanProduct.VendorOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.meedlportfolio.PortfolioOutputPort;
+import africa.nkwadoma.nkwadoma.domain.enums.constants.InvestmentVehicleMessages;
 import africa.nkwadoma.nkwadoma.domain.enums.constants.MeedlConstants;
 import africa.nkwadoma.nkwadoma.domain.enums.constants.loan.LoanMessages;
 import africa.nkwadoma.nkwadoma.domain.enums.constants.loan.LoanProductMessage;
@@ -213,6 +214,10 @@ public class LoanProductService implements CreateLoanProductUseCase, ViewLoanPro
     public LoanProduct updateLoanProduct(LoanProduct loanProduct) throws MeedlException {
         MeedlValidator.validateObjectInstance(loanProduct, LoanProductMessage.LOAN_PRODUCT_REQUIRED.getMessage());
         MeedlValidator.validateUUID(loanProduct.getId(), LoanProductMessage.INVALID_LOAN_PRODUCT_ID.getMessage());
+        loanProduct.validateLoanProductDetails();
+        loanProduct.validateProviderServices();
+        validateSponsors(loanProduct);
+
         log.info("In update loan product details, finding loan product by id === {}", loanProduct.getId());
         LoanProduct foundLoanProduct = loanProductOutputPort.findById(loanProduct.getId());
         if (foundLoanProduct.getTotalNumberOfLoanee() > BigInteger.ZERO.intValue()) {
@@ -246,17 +251,18 @@ public class LoanProductService implements CreateLoanProductUseCase, ViewLoanPro
 
     private void updateLoanProductInvestmentVehicleDetails(LoanProduct loanProduct, LoanProduct foundLoanProduct) throws MeedlException {
         log.info("previous investment vehicle id ---> {} current investment vehicle id {}, are they the same {} ", foundLoanProduct.getInvestmentVehicleId(), loanProduct.getInvestmentVehicleId(), loanProduct.getInvestmentVehicleId().equals(foundLoanProduct.getInvestmentVehicleId()));
+        InvestmentVehicle investmentVehicle = investmentVehicleOutputPort.findById(foundLoanProduct.getInvestmentVehicleId());
+
         if (!loanProduct.getInvestmentVehicleId().equals(foundLoanProduct.getInvestmentVehicleId())){
             log.info("Update loan product based on new investment vehicle in use ");
-            setUpLoanProductSizeWithDifferentInvestmentVehicle(loanProduct);
-            refundPreviousVehicleAvailableAmount(foundLoanProduct);
+            setUpLoanProductSizeWithDifferentInvestmentVehicle(loanProduct, investmentVehicle);
+            refundPreviousVehicleAvailableAmount(foundLoanProduct, investmentVehicle);
             foundLoanProduct.setCostOfFund(loanProduct.getCostOfFund());
         }else {
             boolean isNotEqual = foundLoanProduct.getLoanProductSize()
                     .compareTo(loanProduct.getLoanProductSize()) != 0;
             log.info("is new loan product size greater than the previous ? {} , previous {} , new {}",
                     isNotEqual, foundLoanProduct.getLoanProductSize(), loanProduct.getLoanProductSize());
-            InvestmentVehicle investmentVehicle = investmentVehicleOutputPort.findById(foundLoanProduct.getInvestmentVehicleId());
             if (isNotEqual) {
                 log.info("The vehicle is the same but the amount selected is different");
                 validateAndUpdateInvestmentVehicleAmountForLoanProduct(foundLoanProduct, loanProduct, investmentVehicle);
@@ -270,14 +276,12 @@ public class LoanProductService implements CreateLoanProductUseCase, ViewLoanPro
         }
     }
 
-    private void setUpLoanProductSizeWithDifferentInvestmentVehicle(LoanProduct loanProduct) throws MeedlException {
-        InvestmentVehicle investmentVehicle = investmentVehicleOutputPort.findById(loanProduct.getInvestmentVehicleId());
+    private void setUpLoanProductSizeWithDifferentInvestmentVehicle(LoanProduct loanProduct, InvestmentVehicle investmentVehicle) throws MeedlException {
         setUpLoanProductInvestmentVehicleDetails(loanProduct, investmentVehicle);
         investmentVehicleOutputPort.save(investmentVehicle);
     }
 
-    private void refundPreviousVehicleAvailableAmount(LoanProduct foundLoanProduct) throws MeedlException {
-        InvestmentVehicle investmentVehicle = investmentVehicleOutputPort.findById(foundLoanProduct.getInvestmentVehicleId());
+    private void refundPreviousVehicleAvailableAmount(LoanProduct foundLoanProduct, InvestmentVehicle investmentVehicle) throws MeedlException {
         investmentVehicle.setTotalAvailableAmount(
                 investmentVehicle.getTotalAvailableAmount()
                         .add(foundLoanProduct.getLoanProductSize())
