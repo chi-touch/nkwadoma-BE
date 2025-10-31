@@ -31,16 +31,14 @@ import africa.nkwadoma.nkwadoma.domain.model.meedlPortfolio.Demography;
 import africa.nkwadoma.nkwadoma.domain.validation.MeedlValidator;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.data.response.premblyresponses.*;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.mapper.identity.IdentityVerificationMapper;
-import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.mapper.loanManagement.LoanMetricsMapper;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.commons.IdentityVerificationMessage;
-//import africa.nkwadoma.nkwadoma.infrastructure.exceptions.IdentityVerificationException;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.Period;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -52,40 +50,23 @@ import static africa.nkwadoma.nkwadoma.domain.enums.constants.identity.IdentityM
 
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class IdentityVerificationService implements IdentityVerificationUseCase {
-    @Autowired
-    private UserIdentityOutputPort userIdentityOutputPort;
-    @Autowired
-    private LoanReferralOutputPort loanReferralOutputPort;
-    @Autowired
-    private IdentityVerificationMapper identityVerificationMapper;
-    @Autowired
-    private IdentityVerificationFailureRecordOutputPort identityVerificationFailureRecordOutputPort;
-    @Autowired
-    @Qualifier("premblyAdapter")
-    private IdentityVerificationOutputPort identityVerificationOutputPort;
-    @Autowired
-    private AesOutputPort tokenUtils;
-    @Autowired
-    private IdentityManagerOutputPort identityManagerOutputPort;
-    @Autowired
-    private LoanMetricsMapper loanMetricsMapper;
-    @Autowired
-    private LoanMetricsOutputPort loanMetricsOutputPort;
-    @Autowired
-    private OrganizationIdentityOutputPort organizationIdentityOutputPort;
-    @Autowired
-    private LoanRequestOutputPort loanRequestOutputPort;
-    @Autowired
-    private ProgramLoanDetailOutputPort programLoanDetailOutputPort;
-    @Autowired
-    private OrganizationLoanDetailOutputPort organizationLoanDetailOutputPort;
-    @Autowired
-    private CohortLoanDetailOutputPort cohortLoanDetailOutputPort;
-    @Autowired
-    private CohortOutputPort cohortOutputPort;
-    @Autowired
-    private DemographyOutputPort demographyOutputPort;
+    private final IdentityVerificationOutputPort identityVerificationOutputPort;
+    private final UserIdentityOutputPort userIdentityOutputPort;
+    private final LoanReferralOutputPort loanReferralOutputPort;
+    private final IdentityVerificationMapper identityVerificationMapper;
+    private final IdentityVerificationFailureRecordOutputPort identityVerificationFailureRecordOutputPort;
+    private final AesOutputPort tokenUtils;
+    private final IdentityManagerOutputPort identityManagerOutputPort;
+    private final LoanMetricsOutputPort loanMetricsOutputPort;
+    private final OrganizationIdentityOutputPort organizationIdentityOutputPort;
+    private final LoanRequestOutputPort loanRequestOutputPort;
+    private final ProgramLoanDetailOutputPort programLoanDetailOutputPort;
+    private final OrganizationLoanDetailOutputPort organizationLoanDetailOutputPort;
+    private final CohortLoanDetailOutputPort cohortLoanDetailOutputPort;
+    private final CohortOutputPort cohortOutputPort;
+    private final DemographyOutputPort demographyOutputPort;
 
     @Override
     public String verifyIdentity(String loanReferralId) throws IdentityException, MeedlException {
@@ -124,7 +105,8 @@ public class IdentityVerificationService implements IdentityVerificationUseCase 
         if (isVerificationRequired(userIdentity)){
             log.info("User requires identity verification");
             log.info("user identity === -- == {}",userIdentity);
-            return processNewVerification(identityVerification,userIdentity);
+            identityVerification.setUserVerifying(userIdentity);
+            return processNewVerification(identityVerification);
         }else{
             log.warn("User attempted to verify again {}", userIdentity.getEmail());
 //            processAnotherVerification(identityVerification, loanReferral);
@@ -134,11 +116,9 @@ public class IdentityVerificationService implements IdentityVerificationUseCase 
         }
     }
 
-    private void updateLoaneeDetail(IdentityVerification identityVerification, String userId, PremblyNinResponse premblyResponse) throws MeedlException {
-       UserIdentity userIdentity = userIdentityOutputPort.findById(userId);
-//                userIdentityOutputPort.findById(loanReferral.getLoanee().getUserIdentity().getId());
-        log.info("UserIdentity before update :  {}", userIdentity);
-        UserIdentity updatedUserIdentity = identityVerificationMapper.updateUserIdentity(premblyResponse.getNinData(), userIdentity);
+    private void updateLoaneeDetail(IdentityVerification identityVerification, PremblyNinResponse premblyResponse) throws MeedlException {
+//        LocalDateTime dateCreated = identityVerification.getUserVerifying().getCreatedAt();
+        UserIdentity updatedUserIdentity = identityVerificationMapper.updateUserIdentity(premblyResponse.getNinData(), identityVerification.getUserVerifying());
         updatedUserIdentity.setIdentityVerified(Boolean.TRUE);
         updatedUserIdentity.setBvn(identityVerification.getEncryptedBvn());
         updatedUserIdentity.setNin(identityVerification.getEncryptedNin());
@@ -208,20 +188,20 @@ public class IdentityVerificationService implements IdentityVerificationUseCase 
         return ObjectUtils.isEmpty(userIdentity) || !userIdentity.isIdentityVerified();
     }
 
-    private String processNewVerification(IdentityVerification identityVerification,UserIdentity userIdentity) throws MeedlException {
+    private String processNewVerification(IdentityVerification identityVerification) throws MeedlException {
         String verificationResponse;
         try {
-            log.info("Identity verification process ongoing. user identity {} /n identity verification == {}",userIdentity,identityVerification);
-            PremblyNinResponse premblyNinResponse = ninLikenessVerification(identityVerification, userIdentity); // Checked
+            log.info("Identity verification process ongoing. user identity {} /n identity verification == {}",identityVerification.getUserVerifying(),identityVerification);
+            PremblyNinResponse premblyNinResponse = ninLikenessVerification(identityVerification); // Checked
             if (premblyNinResponse.isLikenessCheckSuccessful()){
                 log.info("Proceeding to bvn verification");
-                PremblyBvnResponse  premblyBvnResponse = bvnLikenessVerification(identityVerification, userIdentity);  // Checked
+                PremblyBvnResponse  premblyBvnResponse = bvnLikenessVerification(identityVerification);  // Checked
                 if (premblyBvnResponse.isLikenessCheckSuccessful()){
-                    handleSuccessfulVerification(identityVerification, userIdentity.getId(), premblyNinResponse);
+                    handleSuccessfulVerification(identityVerification, premblyNinResponse);
                     verificationResponse = IdentityMessages.IDENTITY_VERIFIED.getMessage();
 
                     log.info("verification done successfully. {}", verificationResponse);
-                    makeUpdateToUserLoaNReferrals(userIdentity);
+                    makeUpdateToUserLoanReferrals(identityVerification.getUserVerifying());
 
                 }else {
                     log.warn("Identity verification not successful, failed at the bvn level");
@@ -233,13 +213,13 @@ public class IdentityVerificationService implements IdentityVerificationUseCase 
             }
         } catch (IdentityException exception) {
             log.error("Error verifying user's identity... {}", exception.getMessage());
-            createVerificationFailure(userIdentity, exception.getMessage(), ServiceProvider.PREMBLY);
+            createVerificationFailure(identityVerification.getUserVerifying(), exception.getMessage(), ServiceProvider.PREMBLY);
             throw new IdentityException(exception.getMessage());
         }
         return verificationResponse;
     }
 
-    private void makeUpdateToUserLoaNReferrals(UserIdentity userIdentity) throws MeedlException {
+    private void makeUpdateToUserLoanReferrals(UserIdentity userIdentity) throws MeedlException {
         List<LoanReferral> loanReferrals =
                 loanReferralOutputPort.findAllLoanReferralsByUserIdAndStatus(userIdentity.getId(),
                         LoanReferralStatus.AUTHORIZED);
@@ -317,7 +297,7 @@ public class IdentityVerificationService implements IdentityVerificationUseCase 
         loanMetricsOutputPort.save(loanMetrics.get());
     }
 
-    private PremblyNinResponse ninLikenessVerification(IdentityVerification identityVerification,UserIdentity userIdentity) throws MeedlException {
+    private PremblyNinResponse ninLikenessVerification(IdentityVerification identityVerification) throws MeedlException {
         log.info("prembly nin likeness verification about to start  {}",identityVerification);
         PremblyNinResponse premblyNinResponse =
                 identityVerificationOutputPort.verifyNinLikeness(identityVerification);
@@ -329,12 +309,13 @@ public class IdentityVerificationService implements IdentityVerificationUseCase 
         } else {
             log.error("FAILED: Identity verification failed with NIN.");
             premblyNinResponse.setLikenessCheckSuccessful(Boolean.FALSE);
-            handleFailedVerification(userIdentity, premblyNinResponse);
+            handleFailedVerification(identityVerification.getUserVerifying(), premblyNinResponse);
         }
         return premblyNinResponse;
     }
 
-    private PremblyBvnResponse bvnLikenessVerification(IdentityVerification identityVerification, UserIdentity userIdentity) throws MeedlException {
+    private PremblyBvnResponse bvnLikenessVerification(IdentityVerification identityVerification) throws MeedlException {
+
         PremblyBvnResponse premblyBvnResponse =
                 identityVerificationOutputPort.verifyBvnLikeness(identityVerification);
         log.info("prembly bvn response at identity verification service: {}", premblyBvnResponse);
@@ -345,7 +326,7 @@ public class IdentityVerificationService implements IdentityVerificationUseCase 
         } else {
             log.error("FAILED: Identity verification failed with BVN.");
             premblyBvnResponse.setLikenessCheckSuccessful(Boolean.FALSE);
-            handleFailedVerification(userIdentity, premblyBvnResponse);
+            handleFailedVerification(identityVerification.getUserVerifying(), premblyBvnResponse);
         }
         return premblyBvnResponse;
     }
@@ -396,9 +377,9 @@ public class IdentityVerificationService implements IdentityVerificationUseCase 
 //                "VERIFIED".equals(premblyResponse.getVerification().getStatus());
 //    }
 
-    private void handleSuccessfulVerification(IdentityVerification identityVerification, String userId, PremblyNinResponse premblyResponse) throws MeedlException {
+    private void handleSuccessfulVerification(IdentityVerification identityVerification, PremblyNinResponse premblyResponse) throws MeedlException {
         log.info("Identity verified successfully. {}", premblyResponse);
-        updateLoaneeDetail(identityVerification, userId , premblyResponse);
+        updateLoaneeDetail(identityVerification, premblyResponse);
         addedToLoaneeLoan(identityVerification.getLoanReferralId());
         log.info("Identity is verified: Loan referral id {}. Verified", identityVerification.getLoanReferralId());
         updateDemography(premblyResponse);

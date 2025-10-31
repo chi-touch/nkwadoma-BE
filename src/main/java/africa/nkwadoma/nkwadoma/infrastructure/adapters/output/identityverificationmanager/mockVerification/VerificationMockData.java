@@ -1,20 +1,25 @@
 package africa.nkwadoma.nkwadoma.infrastructure.adapters.output.identityverificationmanager.mockVerification;
 
+import africa.nkwadoma.nkwadoma.application.ports.output.identity.UserIdentityOutputPort;
+import africa.nkwadoma.nkwadoma.domain.model.identity.UserIdentity;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.data.response.premblyresponses.PremblyBvnResponse;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.data.response.premblyresponses.PremblyFaceData;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.data.response.premblyresponses.PremblyNinResponse;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.data.response.premblyresponses.Verification;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+
 
 public class VerificationMockData {
+    public static PremblyBvnResponse createPremblyBvnTestResponse(String firstName) {
 
-    public static PremblyBvnResponse createPremblyBvnTestResponse() {
         return PremblyBvnResponse.builder()
                 .verificationCallSuccessful(true)
                 .detail("Verification successful")
                 .responseCode("00")
                 .data(PremblyBvnResponse.BvnData.builder()
                         .bvn("12345678901")
-                        .firstName(NameGenerator.generateName(4))
+                        .firstName(firstName)
                         .middleName(NameGenerator.generateName(5))
                         .lastName("MOCK")
                         .dateOfBirth("03-03-1999")
@@ -62,14 +67,14 @@ public class VerificationMockData {
                 .build();
     }
 
-    public static PremblyNinResponse createPremblyNinTestResponse() {
+    public static PremblyNinResponse createPremblyNinTestResponse(String firstName) {
         return PremblyNinResponse.builder()
                 .verificationCallSuccessful(true)
                 .detail("Verification successful")
                 .responseCode("00")
                 .ninData(PremblyNinResponse.NinData.builder()
                         .nin("12345678901")
-                        .firstname(NameGenerator.generateName(5))
+                        .firstname(firstName)
                         .middleName(NameGenerator.generateName(4))
                         .lastname("MOCK")
                         .birthDate("01-01-1990")
