@@ -934,7 +934,7 @@
       "enabled": true,
       "alwaysDisplayInConsole": false,
       "clientAuthenticatorType": "client-secret",
-      "secret": "@@CLIENT_SECRET@@",
+      "secret": "[[CLIENT_SECRET]]",
       "redirectUris": [
         "/*"
       ],

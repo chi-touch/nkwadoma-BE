@@ -142,7 +142,7 @@ jobs:
       - name: Set client secret in realm export
         run: |
           grep '"secret"' ./deploy/infra/keycloak/conf/meedl-realm-export.json
-          sed -i "s/@@CLIENT_SECRET@@/${KEYCLOAK_CLIENT_SECRET}/g" ./deploy/infra/keycloak/conf/meedl-realm-export.json
+          sed -i "s/\[\[CLIENT_SECRET\]\]/${KEYCLOAK_CLIENT_SECRET}/g" ./deploy/infra/keycloak/conf/meedl-realm-export.json
           grep '"secret"' ./deploy/infra/keycloak/conf/meedl-realm-export.json
 
       - name: Set APP_DB_URL
