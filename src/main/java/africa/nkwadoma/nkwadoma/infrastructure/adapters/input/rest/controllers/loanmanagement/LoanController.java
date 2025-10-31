@@ -270,7 +270,7 @@ public class LoanController {
     }
 
     @GetMapping("/search/loanoffer")
-    @PreAuthorize("hasRole('LOANEE') or hasRole('MEEDL_SUPER_ADMIN') or hasRole('MEEDL_ADMIN') or hasRole('PORTFOLIO_MANAGER') or hasRole('PORTFOLIO_MANAGER_ASSOCIATE')")
+    @PreAuthorize("hasRole('MEEDL_SUPER_ADMIN') or hasRole('MEEDL_ADMIN') or hasRole('PORTFOLIO_MANAGER') or hasRole('PORTFOLIO_MANAGER_ASSOCIATE')")
     public ResponseEntity<ApiResponse<?>> searchLoanOffer(@RequestParam(required = false, name = "name") String name,
                                                           @RequestParam(required = false, name = "organizationId") String organizationId ,
                                                            @RequestParam(required = false, name = "programId") String programId,
