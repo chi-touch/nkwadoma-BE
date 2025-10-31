@@ -4,9 +4,12 @@ import africa.nkwadoma.nkwadoma.application.ports.input.walletManagement.WalletU
 import africa.nkwadoma.nkwadoma.domain.exceptions.MeedlException;
 import africa.nkwadoma.nkwadoma.domain.model.wallet.FundWallet;
 import africa.nkwadoma.nkwadoma.domain.model.wallet.Wallet;
+import africa.nkwadoma.nkwadoma.domain.model.wallet.WalletBankDetail;
+import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.request.walletManagement.BankDetailRequest;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.request.walletManagement.FundWalletRequest;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.response.appResponse.ApiResponse;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.response.walletResponse.FundWalletResponse;
+import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.response.walletResponse.LinkBankDetailResponse;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.response.walletResponse.ViewWalletResponse;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.mapper.walletManagement.WalletRestMapper;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +24,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
 
+import static africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.message.wallet.WalletMessages.BANK_DETAIL_LINKED_WALLET;
 import static africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.message.wallet.WalletMessages.VIEW_WALLET;
 
 @Slf4j
@@ -70,11 +74,22 @@ public class WalletController {
     }
 
 
-    @GetMapping("balance")
+    @PostMapping("link/bank/detail")
     @PreAuthorize("hasRole('LOANEE')")
-    public ResponseEntity<ApiResponse<?>> viewWalletBalance(@AuthenticationPrincipal Jwt meedlUser) throws MeedlException {
-        BigDecimal balance = walletUseCase.viewWalletBalance(meedlUser.getClaimAsString("sub"));
-        return null;
+    public ResponseEntity<ApiResponse<?>> linkBankDetailToWallet(@AuthenticationPrincipal Jwt meedlUser,
+                                                             @RequestBody BankDetailRequest bankDetailRequest) throws MeedlException {
+
+        Wallet wallet = walletRestMapper.mapBankDetailToWallet(bankDetailRequest);
+        WalletBankDetail walletBankDetail = walletUseCase.linkBankDetailsToWallet(wallet,meedlUser.getClaimAsString("sub"));
+        LinkBankDetailResponse linkBankDetailResponse = walletRestMapper.mapLinkBankDetailResponse(walletBankDetail);
+
+        ApiResponse<LinkBankDetailResponse> apiResponse = ApiResponse.<LinkBankDetailResponse>builder()
+                .data(linkBankDetailResponse)
+                .message(BANK_DETAIL_LINKED_WALLET)
+                .statusCode(HttpStatus.CREATED.toString())
+                .build();
+        return new ResponseEntity<>(apiResponse, HttpStatus.CREATED);
     }
+
 
 }

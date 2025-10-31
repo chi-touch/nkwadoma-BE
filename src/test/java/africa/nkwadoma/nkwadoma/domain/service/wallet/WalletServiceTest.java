@@ -1,10 +1,14 @@
 package africa.nkwadoma.nkwadoma.domain.service.wallet;
 
+import africa.nkwadoma.nkwadoma.application.ports.output.bankdetail.BankDetailOutputPort;
+import africa.nkwadoma.nkwadoma.application.ports.output.wallet.WalletBankDetailOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.wallet.WalletOutputPort;
 import africa.nkwadoma.nkwadoma.domain.enums.WalletCreatedFor;
 import africa.nkwadoma.nkwadoma.domain.exceptions.MeedlException;
+import africa.nkwadoma.nkwadoma.domain.model.bankdetail.BankDetail;
 import africa.nkwadoma.nkwadoma.domain.model.wallet.FundWallet;
 import africa.nkwadoma.nkwadoma.domain.model.wallet.Wallet;
+import africa.nkwadoma.nkwadoma.domain.model.wallet.WalletBankDetail;
 import africa.nkwadoma.nkwadoma.testUtilities.data.TestData;
 import org.springframework.beans.factory.annotation.Value;
 import lombok.extern.slf4j.Slf4j;
@@ -14,13 +18,14 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.test.context.TestPropertySource;
 import org.springframework.web.client.RestTemplate;
 
 import java.math.BigDecimal;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
 
 @Slf4j
 @ExtendWith(MockitoExtension.class)
@@ -32,18 +37,25 @@ public class WalletServiceTest {
     @Mock
     private WalletOutputPort walletOutputPort;
     @Mock
+    private WalletBankDetailOutputPort walletBankDetailOutputPort;
+    @Mock
+    private BankDetailOutputPort bankDetailOutputPort;
+    @Mock
     private RestTemplate restTemplate;
     private FundWallet fundWallet;
     private Wallet wallet;
     private String id = UUID.randomUUID().toString();
     @Value("${recital.base.url}")
     private String recitalBaseUrl;
-
+    private BankDetail bankDetail;
+    private WalletBankDetail walletBankDetail;
 
     @BeforeEach
     void setUp() {
         fundWallet = FundWallet.builder().amount(BigDecimal.valueOf(5000)).description("i don send am").build();
         wallet = TestData.buildWallet(id, WalletCreatedFor.LOANEE);
+        bankDetail = TestData.buildBankDetail();
+        walletBankDetail = TestData.buildWalletBankDetail(wallet,bankDetail);
     }
 
 
@@ -61,6 +73,37 @@ public class WalletServiceTest {
     void fundWalletWithNegativeAmount() {
         fundWallet.setAmount(BigDecimal.valueOf(-5000));
         assertThrows(MeedlException.class,()-> walletService.fundWallet(id,fundWallet));
+    }
+
+    @Test
+    void linkBankDetailsToWallet() throws MeedlException {
+        WalletBankDetail savedWalletBankDetail = null;
+        try {
+            when(walletOutputPort.findByIdentity(id)).thenReturn(wallet);
+            when(walletBankDetailOutputPort.checkIfBankDetailHasBeenLinkedToWalletPreviously(wallet.getWalletId()
+                    ,wallet.getBankName(),wallet.getAccountNumber())).thenReturn(false);
+            when(bankDetailOutputPort.save(any(BankDetail.class))).thenReturn(bankDetail);
+            when(walletBankDetailOutputPort.save(any(WalletBankDetail.class))).thenReturn(walletBankDetail);
+            savedWalletBankDetail = walletService.linkBankDetailsToWallet(wallet,id);
+        } catch (MeedlException e) {
+            log.error(e.getMessage());
+        }
+        assertNotNull(savedWalletBankDetail);
+        verify(walletBankDetailOutputPort).save(any(WalletBankDetail.class));
+        verify(bankDetailOutputPort).save(any(BankDetail.class));
+    }
+
+
+    @Test
+    void cannotLinkSameBankDetailsToWalletTwice() throws MeedlException {
+            when(walletOutputPort.findByIdentity(id)).thenReturn(wallet);
+            when(walletBankDetailOutputPort.checkIfBankDetailHasBeenLinkedToWalletPreviously(wallet.getWalletId()
+                    ,wallet.getBankName(),wallet.getAccountNumber())).thenReturn(true);
+            MeedlException exception = assertThrows(MeedlException.class, () ->
+                    walletService.linkBankDetailsToWallet(wallet,id));
+        assertTrue(exception.getMessage().contains("This exact bank detail has been linked"));
+        verify(bankDetailOutputPort, never()).save(any(BankDetail.class));
+        verify(walletBankDetailOutputPort, never()).save(any(WalletBankDetail.class));
     }
 
 }

@@ -289,6 +289,11 @@ public class MeedlValidator {
         if (bankAccountNumber.length() < 10 || bankAccountNumber.length() > 15){
             throw new MeedlException("Bank account number cannot be less than ten or greater than fifteen");
         }
+        boolean patternMatches = Pattern.compile(MeedlPatterns.ACCOUNT_NUMBER_PATTERN).matcher(bankAccountNumber).matches();
+        if (!patternMatches) {
+            log.info("Account number doesn't match pattern: {}", bankAccountNumber);
+            throw new MeedlException("Account number doesn't match pattern");
+        }
     }
 
     public static List<String> validateNotificationListAndFilter(List<String> deleteNotificationList) throws MeedlException {
