@@ -11,4 +11,6 @@ public interface WalletUseCase {
     Wallet viewWallet(String userId) throws MeedlException;
 
     Wallet fundWallet(String userId, FundWallet fundWallet) throws MeedlException;
+
+    BigDecimal viewWalletBalance(String userId) throws MeedlException;
 }

@@ -12,6 +12,7 @@ public class SuccessMessages {
     public static final String DISBURSEMENT_RULE_CREATED_SUCCESS = "Disbursement rule created successfully";
     public static final String DISBURSEMENT_RULE_VIEW_DETAIL_SUCCESS = "Disbursement rule details viewed successfully";
     public static final String DELETE_DISBURSEMENT_RULE_SUCCESS = "Deleted disbursement rule successfully";
+    public static final String REMOVE_DISBURSEMENT_RULE_SUCCESS = "Removed disbursement rule successfully";
     public static final String APPLY_DISBURSEMENT_RULE_SUCCESS = "Disbursement rule applied successfully";
     public static final String DISBURSEMENT_RULE_UPDATE_SUCCESS = "Disbursement rule update successfully";
     public static final String LOAN_PRODUCT_FOUND_SUCCESSFULLY = "Loan product found successfully";
@@ -24,6 +25,7 @@ public class SuccessMessages {
     public static final String ORGANIZATION_ADMINS_RETURNED_SUCCESSFULLY = "Organization Admins returned successfully";
     public static final String LOAN_REFERRAL_UPDATED_SUCCESSFULLY = "Loan Referral updated successfully";
     public static final String LOAN_DISBURSALS_RETURNED_SUCCESSFULLY = "Loan disbursals returned successfully";
+    public static final String LOAN_PROGRESS_RETURNED_SUCCESSFULLY = "Loan progress retrieved successfully";
     public static final String LOAN_REQUEST_APPROVED_SUCCESSFULLY = "Loan request approved successfully";
     public static final String LOAN_REQUEST_DECLINED_SUCCESSFULLY = "Loan request declined successfully";
     public static final String NOTIFICATION_VIEW_SUCCESSFULLY = "Notification view successfully";

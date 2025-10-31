@@ -44,6 +44,8 @@ public class LoanDisbursementRuleEntity {
     private List<LocalDateTime> distributionDates;
     @Enumerated(EnumType.STRING)
     private DisbursementRuleStatus disbursementRuleStatus;
+    @Enumerated(EnumType.STRING)
+    private ActivationStatus activationStatus;
     private LocalDateTime dateApplied;
 
     private int numberOfTimesAdjusted;

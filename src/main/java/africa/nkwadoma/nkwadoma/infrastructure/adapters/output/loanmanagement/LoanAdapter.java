@@ -120,7 +120,7 @@ public class LoanAdapter implements LoanOutputPort {
     }
 
     @Override
-    public String findLoanReferal(String id) throws MeedlException {
+    public String findLoanReferral(String id) throws MeedlException {
         MeedlValidator.validateUUID(id,"Loan id cannot be empty");
 
         log.info("Find loan referrer by loan id {}", id);
@@ -131,7 +131,7 @@ public class LoanAdapter implements LoanOutputPort {
     }
 
     @Override
-    public Page<Loan> findAllLoanDisburedToLoanee(String id, int pageNumber, int pageSize) throws MeedlException {
+    public Page<Loan> findAllLoanDisbursedToLoanee(String id, int pageNumber, int pageSize) throws MeedlException {
         MeedlValidator.validateUUID(id, UserMessages.INVALID_USER_ID.getMessage());
         MeedlValidator.validatePageSize(pageSize);
         MeedlValidator.validatePageNumber(pageNumber);
@@ -142,7 +142,7 @@ public class LoanAdapter implements LoanOutputPort {
     }
 
     @Override
-    public Page<Loan> findAllLoanDisburedToLoaneeByLoaneeId(String loaneeId, int pageSize, int pageNumber) throws MeedlException {
+    public Page<Loan> findAllLoanDisbursedToLoaneeByLoaneeId(String loaneeId, int pageSize, int pageNumber) throws MeedlException {
         log.info("request  got here loaneeID = {} pageNumber == {}  pageSize == {}", loaneeId, pageNumber, pageSize);
         MeedlValidator.validateUUID(loaneeId, LoaneeMessages.INVALID_LOANEE_ID.getMessage());
         MeedlValidator.validatePageSize(pageSize);
@@ -219,5 +219,11 @@ public class LoanAdapter implements LoanOutputPort {
 
         LoanProjection loanProjection = loanRepository.findLoanProgress(loanProgressId);
         return loanMapper.mapProjectionToLoan(loanProjection);
+    }
+
+    @Override
+    public boolean checkIfThisIsLoaneeFirstLoan(String id) throws MeedlException {
+        MeedlValidator.validateUUID(id,"Loanee id cannot be empty or invalid");
+        return loanRepository.checkIfThisIsLoaneeFirstLoan(id);
     }
 }

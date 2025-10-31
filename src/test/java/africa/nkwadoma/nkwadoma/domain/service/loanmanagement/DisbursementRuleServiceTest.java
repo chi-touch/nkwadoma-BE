@@ -2,6 +2,7 @@ package africa.nkwadoma.nkwadoma.domain.service.loanmanagement;
 
 import africa.nkwadoma.nkwadoma.application.ports.output.identity.UserIdentityOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.loanmanagement.disbursement.DisbursementRuleOutputPort;
+import africa.nkwadoma.nkwadoma.application.ports.output.loanmanagement.disbursement.LoanDisbursementRuleOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.notification.meedlNotification.AsynchronousNotificationOutputPort;
 import africa.nkwadoma.nkwadoma.domain.enums.constants.loan.disbursement.DisbursementRuleStatus;
 import africa.nkwadoma.nkwadoma.domain.enums.identity.ActivationStatus;
@@ -41,6 +42,9 @@ class DisbursementRuleServiceTest {
 
     @InjectMocks
     private DisbursementRuleService disbursementRuleService;
+    @Mock
+    private LoanDisbursementRuleOutputPort loanDisbursementRuleOutputPort;
+
 
     @Mock
     private DisbursementRuleOutputPort disbursementRuleOutputPort;
@@ -327,15 +331,12 @@ class DisbursementRuleServiceTest {
 
     @Test
     void searchWithValidDisbursementRule() throws MeedlException {
-        // given
         Page<DisbursementRule> expectedPage = new PageImpl<>(List.of(disbursementRule));
         when(disbursementRuleOutputPort.search(any(DisbursementRule.class)))
                 .thenReturn(expectedPage);
 
-        // when
         Page<DisbursementRule> result = disbursementRuleService.search(disbursementRule);
 
-        // then
         assertNotNull(result);
         assertFalse(result.isEmpty());
         assertEquals("Test Rule", result.getContent().get(0).getName());
@@ -359,21 +360,46 @@ class DisbursementRuleServiceTest {
 
     @Test
     void searchWithEmptyStatuses() throws MeedlException {
-        // given
         disbursementRule.setDisbursementRuleStatuses(Set.of()); // no statuses
         Page<DisbursementRule> expectedPage = new PageImpl<>(List.of(disbursementRule));
 
         when(disbursementRuleOutputPort.search(any(DisbursementRule.class)))
                 .thenReturn(expectedPage);
 
-        // when
         Page<DisbursementRule> result = disbursementRuleService.search(disbursementRule);
 
-        // then
         assertNotNull(result);
         assertEquals(1, result.getTotalElements());
         verify(disbursementRuleOutputPort).search(disbursementRule);
     }
+    @Test
+    void removeDisbursementRuleFromLoan_WhenRemovable_ShouldDeleteSuccessfully() throws MeedlException {
+        disbursementRule.setLoanId(UUID.randomUUID().toString());
+
+        when(loanDisbursementRuleOutputPort.isDisbursementRuleRemovable(disbursementRule.getLoanId()))
+                .thenReturn(true);
+
+        disbursementRuleService.removeDisbursementRuleFromLoan(disbursementRule);
+
+        verify(loanDisbursementRuleOutputPort, times(1))
+                .removeDisbursementRuleFromLoan(disbursementRule.getLoanId());
+        verify(loanDisbursementRuleOutputPort, times(1))
+                .isDisbursementRuleRemovable(disbursementRule.getLoanId());
+    }
+    @Test
+    void removeDisbursementRuleFromLoan_WhenNotRemovable_ShouldThrowException() throws MeedlException {
+        disbursementRule.setLoanId(UUID.randomUUID().toString());
+        when(loanDisbursementRuleOutputPort.isDisbursementRuleRemovable(disbursementRule.getLoanId()))
+                .thenReturn(false);
+
+        MeedlException exception = assertThrows(MeedlException.class,
+                () -> disbursementRuleService.removeDisbursementRuleFromLoan(disbursementRule));
+
+        assertEquals("Disbursement rule cannot be removed from loan. Already executed.", exception.getMessage());
+        verify(loanDisbursementRuleOutputPort, never())
+                .removeDisbursementRuleFromLoan(anyString());
+    }
+
 
 }
 

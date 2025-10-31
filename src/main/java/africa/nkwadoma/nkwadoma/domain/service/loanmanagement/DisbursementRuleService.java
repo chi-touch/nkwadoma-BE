@@ -8,9 +8,9 @@ import africa.nkwadoma.nkwadoma.application.ports.output.loanmanagement.disburse
 import africa.nkwadoma.nkwadoma.application.ports.output.loanmanagement.disbursement.LoanDisbursementRuleOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.notification.meedlNotification.AsynchronousNotificationOutputPort;
 import africa.nkwadoma.nkwadoma.domain.enums.constants.identity.UserMessages;
+import africa.nkwadoma.nkwadoma.domain.enums.constants.loan.LoanMessages;
 import africa.nkwadoma.nkwadoma.domain.enums.constants.loan.disbursement.DisbursementRuleMessages;
 import africa.nkwadoma.nkwadoma.domain.enums.constants.loan.disbursement.DisbursementRuleStatus;
-import africa.nkwadoma.nkwadoma.domain.enums.identity.ActivationStatus;
 import africa.nkwadoma.nkwadoma.domain.enums.identity.IdentityRole;
 import africa.nkwadoma.nkwadoma.domain.exceptions.MeedlException;
 import africa.nkwadoma.nkwadoma.domain.model.identity.UserIdentity;
@@ -162,9 +162,24 @@ public class DisbursementRuleService  implements DisbursementRuleUseCase {
             log.info("Deleting disbursement rule with id {}", disbursementRule.getId());
             disbursementRuleOutputPort.deleteById(disbursementRule.getId());
         }else {
-            log.error("Disbursement rule cannot be deleted. Already executed: Id {}",disbursementRule.getId());
-            throw new MeedlException("Disbursement rule cannot be deleted. Already executed");
+            log.error("Disbursement rule cannot be deleted. Already applied to loan: disbursement rule Id {}",disbursementRule.getId());
+            throw new MeedlException("Disbursement rule cannot be deleted. Already applied to loan");
         }
+    }
+    @Override
+public void removeDisbursementRuleFromLoan(DisbursementRule disbursementRule) throws MeedlException {
+        MeedlValidator.validateObjectInstance(disbursementRule, DisbursementRuleMessages.EMPTY_DISBURSEMENT_RULE.getMessage());
+        MeedlValidator.validateUUID(disbursementRule.getLoanId(), LoanMessages.INVALID_LOAN_ID.getMessage());
+
+        boolean isRemovable = loanDisbursementRuleOutputPort.isDisbursementRuleRemovable(disbursementRule.getLoanId());
+        if (isRemovable){
+            log.info("Removing the disbursement rule from loan. Loan with id {}", disbursementRule.getLoanId());
+            loanDisbursementRuleOutputPort.removeDisbursementRuleFromLoan(disbursementRule.getLoanId());
+        }else {
+            log.error("Disbursement rule cannot be removed from loan. Already executed. Loan id is {}", disbursementRule.getLoanId());
+            throw new MeedlException("Disbursement rule cannot be removed from loan. Already executed.");
+        }
+
     }
 
     @Override

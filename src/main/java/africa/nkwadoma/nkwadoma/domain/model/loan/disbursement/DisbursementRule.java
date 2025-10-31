@@ -30,6 +30,7 @@ import static africa.nkwadoma.nkwadoma.domain.enums.constants.loan.FinancialCons
 public class DisbursementRule {
     private String id;
     private String name;
+    private String loanId;
     private DisbursementInterval interval;
     private List<Double> percentageDistribution;
     private List<LocalDateTime> distributionDates;

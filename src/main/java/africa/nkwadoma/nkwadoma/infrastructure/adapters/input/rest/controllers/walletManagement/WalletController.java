@@ -6,6 +6,7 @@ import africa.nkwadoma.nkwadoma.domain.model.wallet.FundWallet;
 import africa.nkwadoma.nkwadoma.domain.model.wallet.Wallet;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.request.walletManagement.FundWalletRequest;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.response.appResponse.ApiResponse;
+import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.response.walletResponse.FundWalletResponse;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.response.walletResponse.ViewWalletResponse;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.mapper.walletManagement.WalletRestMapper;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +18,8 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
+
+import java.math.BigDecimal;
 
 import static africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.message.wallet.WalletMessages.VIEW_WALLET;
 
@@ -57,7 +60,20 @@ public class WalletController {
                 .description(fundWalletRequest.getDescription()).amount(fundWalletRequest.getAmount())
                 .build();
         Wallet wallet = walletUseCase.fundWallet(meedlUser.getClaimAsString("sub"),fundWallet);
+        FundWalletResponse fundWalletResponse = walletRestMapper.mapToFundWalletResponse(wallet);
+        ApiResponse<FundWalletResponse> apiResponse = ApiResponse.<FundWalletResponse>builder()
+                .data(fundWalletResponse)
+                .message("Authorization URL created")
+                .statusCode(HttpStatus.CREATED.toString())
+                .build();
+        return new ResponseEntity<>(apiResponse, HttpStatus.CREATED);
+    }
 
+
+    @GetMapping("balance")
+    @PreAuthorize("hasRole('LOANEE')")
+    public ResponseEntity<ApiResponse<?>> viewWalletBalance(@AuthenticationPrincipal Jwt meedlUser) throws MeedlException {
+        BigDecimal balance = walletUseCase.viewWalletBalance(meedlUser.getClaimAsString("sub"));
         return null;
     }
 
