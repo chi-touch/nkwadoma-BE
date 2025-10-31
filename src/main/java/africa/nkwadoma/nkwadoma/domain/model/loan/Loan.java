@@ -1,6 +1,5 @@
 package africa.nkwadoma.nkwadoma.domain.model.loan;
 
-import africa.nkwadoma.nkwadoma.domain.enums.constants.*;
 import africa.nkwadoma.nkwadoma.domain.enums.constants.loan.*;
 import africa.nkwadoma.nkwadoma.domain.enums.loanenums.*;
 import africa.nkwadoma.nkwadoma.domain.exceptions.MeedlException;
@@ -66,6 +65,7 @@ public class Loan {
     private BigDecimal debtPercentage;
     private BigDecimal interestIncurred;
     private LoanType loanType;
+    private LoaneePerformanceReport loaneePerformanceReport;
 
 
     public void validate() throws MeedlException {

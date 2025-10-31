@@ -7,6 +7,7 @@ import africa.nkwadoma.nkwadoma.domain.enums.constants.loan.LoanMessages;
 import africa.nkwadoma.nkwadoma.domain.enums.constants.loan.LoaneeMessages;
 import africa.nkwadoma.nkwadoma.domain.exceptions.MeedlException;
 import africa.nkwadoma.nkwadoma.domain.model.loan.Loan;
+import africa.nkwadoma.nkwadoma.domain.model.loan.LoaneePerformanceReport;
 import africa.nkwadoma.nkwadoma.domain.validation.MeedlValidator;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.mapper.loanManagement.LoanMapper;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.persistence.entity.loanentity.LoanEntity;
@@ -226,4 +227,5 @@ public class LoanAdapter implements LoanOutputPort {
         MeedlValidator.validateUUID(id,"Loanee id cannot be empty or invalid");
         return loanRepository.checkIfThisIsLoaneeFirstLoan(id);
     }
+
 }
