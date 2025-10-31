@@ -25,6 +25,7 @@ import africa.nkwadoma.nkwadoma.domain.model.meedlPortfolio.Portfolio;
 import africa.nkwadoma.nkwadoma.domain.model.notification.MeedlNotification;
 import africa.nkwadoma.nkwadoma.domain.model.wallet.RecitalCustomer;
 import africa.nkwadoma.nkwadoma.domain.model.wallet.Wallet;
+import africa.nkwadoma.nkwadoma.domain.model.wallet.WalletBankDetail;
 import africa.nkwadoma.nkwadoma.domain.model.wallet.WalletSubAccount;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.data.response.premblyresponses.*;
 import africa.nkwadoma.nkwadoma.testUtilities.TestUtils;
@@ -883,6 +884,14 @@ public class TestData {
                         .postcode("898378")
                         .name("Alao Sherifu")
                         .build())
+                .build();
+    }
+
+    public static WalletBankDetail buildWalletBankDetail(Wallet wallet, BankDetail bankDetail) {
+        return WalletBankDetail.builder()
+                .wallet(wallet)
+                .bankDetail(bankDetail)
+                .dateLinked(LocalDateTime.now())
                 .build();
     }
 

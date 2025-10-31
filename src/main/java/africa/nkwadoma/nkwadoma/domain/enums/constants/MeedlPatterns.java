@@ -4,5 +4,6 @@ public class MeedlPatterns {
     public static final String TIN_REGEX_PATTERN = "^[a-zA-Z0-9-]{9,15}$";
     public static final String RC_NUMBER_REGEX_PATTERN = "^RC\\d{7}$";
     public static final String CHARACTER_REGEX = "^(?!['-])(?!.*['-]$).*";
+    public static final String ACCOUNT_NUMBER_PATTERN = "^[0-9]{10,15}$";
 
 }

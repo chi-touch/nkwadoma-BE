@@ -1,6 +1,6 @@
 package africa.nkwadoma.nkwadoma.domain.service.wallet;
 
-import africa.nkwadoma.nkwadoma.application.ports.input.walletManagement.BankDetailOutputPort;
+import africa.nkwadoma.nkwadoma.application.ports.input.walletManagement.BankDetailUseCase;
 import africa.nkwadoma.nkwadoma.application.ports.output.bankdetail.FinancierBankDetailOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.bankdetail.LoaneeBankDetailOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.bankdetail.OrganizationBankDetailOutputPort;
@@ -36,7 +36,7 @@ import java.util.Optional;
 @Service
 @Slf4j
 @RequiredArgsConstructor
-public class BankDetailService implements BankDetailOutputPort {
+public class BankDetailService implements BankDetailUseCase {
     private final africa.nkwadoma.nkwadoma.application.ports.output.bankdetail.BankDetailOutputPort bankDetailOutputPort;
     private final UserIdentityOutputPort userIdentityOutputPort;
     private final FinancierOutputPort financierOutputPort;
