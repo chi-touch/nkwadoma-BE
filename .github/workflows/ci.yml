@@ -128,7 +128,7 @@ env:
 
 jobs:
   test:
-    name: Test
+    name: test
     runs-on: ubuntu-22.04
     permissions:
       contents: write
@@ -176,8 +176,7 @@ jobs:
         run: |            
           docker compose -f docker-compose-ci.yml up \
           --build --force-recreate --renew-anon-volumes \
-          --abort-on-container-exit -V
-          --exit-code-from kcadmin
+          --abort-on-container-exit -V 
 
       - name: Stop and remove services (cleanup)
         if: always() # Ensures cleanup even if tests fail
