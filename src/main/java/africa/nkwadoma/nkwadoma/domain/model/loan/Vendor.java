@@ -26,7 +26,7 @@ public class Vendor {
 
     public void validate() throws MeedlException {
         validateProviderServices();
-        log.info("Validating vendor cost of funds");
+        log.info("Validating vendor cost of funds {}", this.costOfService);
         MeedlValidator.validateNegativeAmount(this.costOfService, "Provider cost of service cannot be lesser than zero");
 
     }
