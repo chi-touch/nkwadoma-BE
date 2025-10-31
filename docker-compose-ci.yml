@@ -1,4 +1,4 @@
----
+version: '3.8'
 services:
   app-test:
     build:
@@ -66,7 +66,7 @@ services:
     container_name: ${POSTGRES_HOST:?ERROR POSTGRES_HOST NOT SET}
     healthcheck:
       test: 'pg_isready -U ${POSTGRES_USER} --dbname=${POSTGRES_DB}'
-      interval: 10s
+      interval: 5s
       timeout: 5s
       retries: 5
     ports:
@@ -94,11 +94,18 @@ services:
       -c max_replication_slots=10 
       -c hot_standby_feedback=on
     volumes:
-      - ./infra/postgres/conf:/docker-entrypoint-initdb.d
+      - ./deploy/infra/postgres/conf:/docker-entrypoint-initdb.d
 
   keycloak:
     image: ${KEYCLOAK_IMAGE:?ERROR KEYCLOAK_IMAGE NOT SET}
-    command: start --optimized --verbose --import-realm
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000;echo -e 'GET /health/ready HTTP/1.1\r\nhost: http://localhost\r\nConnection: close\r\n\r\n' >&3;if [ $? -eq 0 ]; then echo 'Healthcheck Successful';exit 0;else echo 'Healthcheck Failed';exit 1;fi;"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    command: |
+      start --optimized --verbose --import-realm
     ports:
     #   - :8443
       - :${KC_HTTP_PORT}
@@ -111,6 +118,8 @@ services:
       # KC_DOMAIN: auth.${DOMAIN:?ERROR DOMAIN NOT SET}
       KC_HOST: ${KC_HOST:?ERROR KC_HOST NOT SET}
       KC_HTTP_PORT: ${KC_HTTP_PORT:?ERROR KC_HTTP_PORT NOT SET}
+      KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID:?ERROR KEYCLOAK_CLIENT_ID NOT SET}
+      KEYCLOAK_REALM: ${KEYCLOAK_REALM:?ERROR KEYCLOAK_REALM NOT SET}
 
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME:?ERROR ENV KC_BOOTSTRAP_ADMIN_USERNAME NOT SET}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD:?ERROR ENV KC_BOOTSTRAP_ADMIN_PASSWORD NOT SET}
@@ -126,7 +135,54 @@ services:
       KC_HOSTNAME: ${KC_HOST:?ERROR KC_HOST NOT SET}
       # - KC_HOST_BACKCHANNEL_DYNAMIC=false
       KC_HTTP_ENABLED: true
+      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:?ERROR KEYCLOAK_CLIENT_SECRET NOT SET}
     volumes:
-      - ./infra/keycloak/conf:/opt/keycloak/data/import
+      - ./deploy/infra/keycloak/conf:/opt/keycloak/data/import
     depends_on:
       - db
+  # kcadmin:
+  #   image: ${KEYCLOAK_IMAGE:?ERROR KEYCLOAK_IMAGE NOT SET}
+  #   entrypoint: [
+  #     "/opt/keycloak/bin/kcadm.sh", "config",  "credentials", 
+  #     "--server",  "http://keycloak:${KC_HTTP_PORT}" ,
+  #     "--realm", "master", "--user", "${KC_BOOTSTRAP_ADMIN_USERNAME}", 
+  #     "--password",  "${KC_BOOTSTRAP_ADMIN_PASSWORD}" ]
+  #     # /opt/keycloak/bin/kcadm.sh update clients/${KEYCLOAK_CLIENT_ID} \
+  #     # -r ${KEYCLOAK_REALM} \
+  #     # -s secret=${KEYCLOAK_CLIENT_SECRET}
+
+  #   # command: |
+  #   #   kcadm.sh config credentials --server http://keycloak:8080 \
+  #   #   --realm master --user ${KC_BOOTSTRAP_ADMIN_USERNAME} \
+  #   #   --password s{KC_BOOTSTRAP_ADMIN_PASSWORD}
+  #   #   kcadm.sh update clients/${KEYCLOAK_CLIENT_ID} \
+  #   #   -r ${KEYCLOAK_REALM} \
+  #   #   -s secret=${KEYCLOAK_CLIENT_SECRET}
+  #   environment:
+  #     TZ: Africa/Lagos
+  #     KC_DB_: ${KC_DB_NAME:?ERROR KC_DB_NAME NOT SET}
+  #     KC_DB_URL_HOST: ${POSTGRES_HOST}
+  #     KC_DB_PORT: ${POSTGRES_PORT}
+  #     # KC_DOMAIN: auth.${DOMAIN:?ERROR DOMAIN NOT SET}
+  #     KC_HOST: ${KC_HOST:?ERROR KC_HOST NOT SET}
+  #     KC_HTTP_PORT: ${KC_HTTP_PORT:?ERROR KC_HTTP_PORT NOT SET}
+  #     KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID:?ERROR KEYCLOAK_CLIENT_ID NOT SET}
+  #     KEYCLOAK_REALM: ${KEYCLOAK_REALM:?ERROR KEYCLOAK_REALM NOT SET}
+  #     KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME:?ERROR ENV KC_BOOTSTRAP_ADMIN_USERNAME NOT SET}
+  #     KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD:?ERROR ENV KC_BOOTSTRAP_ADMIN_PASSWORD NOT SET}
+  #     # KC_DB_URL_HOST: ${KC_DB_HOST:?ERROR KC_DB_HOST NOT SET}
+  #     KC_DB_URL_PORT: ${KC_DB_PORT:?ERROR KC_DB_PORT NOT SET}
+  #     # KC_DB_URL_DATABASE: ${KC_DB_DATABASE:?ERROR KC_DB_DATABASE NOT SET}
+  #     KC_DB_USERNAME: ${KC_DB_USERNAME:?ERROR KC_DB_USERNAME NOT SET}
+  #     KC_DB_PASSWORD: ${KC_DB_PASSWORD:?ERROR KC_DB_PASSWORD NOT SET}
+  #     # - KC_PROXY_ADDRESS_FORWARDING=true
+  #     # - KC_PROXY_HEADERS=xforwarded
+  #     KC_HOST_STRICT: false
+  #     # - KC_HOST_STRICT_HTTPS=false
+  #     KC_HOSTNAME: ${KC_HOST:?ERROR KC_HOST NOT SET}
+  #     # - KC_HOST_BACKCHANNEL_DYNAMIC=false
+  #     KC_HTTP_ENABLED: true
+  #     KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:?ERROR KEYCLOAK_CLIENT_SECRET NOT SET}
+  #   depends_on:
+  #     keycloak:
+  #       condition: service_healthy
