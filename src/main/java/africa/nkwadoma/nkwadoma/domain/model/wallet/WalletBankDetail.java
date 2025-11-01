@@ -16,4 +16,5 @@ public class WalletBankDetail {
     private Wallet wallet;
     private BankDetail bankDetail;
     private LocalDateTime dateLinked;
+    private String redirectUrl;
 }

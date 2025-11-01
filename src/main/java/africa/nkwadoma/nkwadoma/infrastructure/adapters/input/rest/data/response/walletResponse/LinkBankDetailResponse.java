@@ -15,4 +15,5 @@ public class LinkBankDetailResponse {
     private String accountNumber;
     private String bankDetailId;
     private LocalDateTime dateLinked;
+    private String redirectUrl;
 }

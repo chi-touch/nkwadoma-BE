@@ -3,14 +3,14 @@ package africa.nkwadoma.nkwadoma.domain.service.wallet;
 import africa.nkwadoma.nkwadoma.application.ports.input.walletManagement.BankDetailUseCase;
 import africa.nkwadoma.nkwadoma.application.ports.input.walletManagement.WalletUseCase;
 import africa.nkwadoma.nkwadoma.application.ports.output.bankdetail.BankDetailOutputPort;
+import africa.nkwadoma.nkwadoma.application.ports.output.identity.UserIdentityOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.wallet.WalletBankDetailOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.wallet.WalletOutputPort;
 import africa.nkwadoma.nkwadoma.domain.enums.identity.ActivationStatus;
 import africa.nkwadoma.nkwadoma.domain.exceptions.MeedlException;
 import africa.nkwadoma.nkwadoma.domain.model.bankdetail.BankDetail;
-import africa.nkwadoma.nkwadoma.domain.model.wallet.FundWallet;
-import africa.nkwadoma.nkwadoma.domain.model.wallet.Wallet;
-import africa.nkwadoma.nkwadoma.domain.model.wallet.WalletBankDetail;
+import africa.nkwadoma.nkwadoma.domain.model.identity.UserIdentity;
+import africa.nkwadoma.nkwadoma.domain.model.wallet.*;
 import africa.nkwadoma.nkwadoma.domain.validation.MeedlValidator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -30,6 +30,7 @@ import java.time.LocalDateTime;
 public class WalletService implements WalletUseCase {
 
     private final WalletOutputPort walletOutputPort;
+    private final UserIdentityOutputPort userIdentityOutputPort;
     @Value("${recital.base.url}")
     private String recitalBaseUrl;
     @Value(("${recital.api.key}"))
@@ -94,6 +95,8 @@ public class WalletService implements WalletUseCase {
         MeedlValidator.validateAccountNumber(wallet.getAccountNumber(),"Account number cannot be empty");
         MeedlValidator.validateObjectInstance(wallet.getBankName(),"Bank name cannot be empty");
 
+        UserIdentity userIdentity = userIdentityOutputPort.findById(userId);
+
         Wallet foundWallet = walletOutputPort.findByIdentity(userId);
         if (ObjectUtils.isEmpty(foundWallet)) {
             log.info("Unable to link bank details to wallet ==== ---==== cause wallet not found");
@@ -123,7 +126,34 @@ public class WalletService implements WalletUseCase {
                 .dateLinked(LocalDateTime.now())
                 .build();
 
-        return walletBankDetailOutputPort.save(walletBankDetail);
+        walletBankDetail =  walletBankDetailOutputPort.save(walletBankDetail);
+
+        createMandate(wallet, userIdentity, walletBankDetail);
+
+        return walletBankDetail;
+    }
+
+    private void createMandate(Wallet wallet, UserIdentity userIdentity, WalletBankDetail walletBankDetail) {
+        CreateMandate createMandate = CreateMandate.builder()
+                .email(userIdentity.getEmail())
+                .connectId(wallet.getConnectId())
+                .accountWalletId(wallet.getAccountId())
+                .build();
+
+        HttpEntity<CreateMandate> entity = new HttpEntity<>(createMandate, headers);
+
+        ResponseEntity<CreateMandateResponse> response = restTemplate.exchange(
+                recitalBaseUrl+"/direct-debit/subaccount/consent",
+                HttpMethod.POST,
+                entity,
+                CreateMandateResponse.class
+        );
+
+        if (response.getStatusCode().is2xxSuccessful()) {
+            walletBankDetail.setRedirectUrl(response.getBody().getData().getRedirectUrl());
+        }else {
+            log.info("unable to create mandate");
+        }
     }
 
 
