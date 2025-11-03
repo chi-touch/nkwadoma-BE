@@ -53,6 +53,9 @@ public class AdminInitializer {
     private final OrganizationLoanDetailOutputPort organizationLoanDetailOutputPort;
     private final DemographyOutputPort demographyOutputPort;
 
+    @Value("${cors-origins}")
+    private String[] frontendBaseUrl;
+
     @Value("${superAdmin.email}")
     private String SUPER_ADMIN_EMAIL ;
 
@@ -323,6 +326,7 @@ public class AdminInitializer {
         log.info("Demography process done -- {} ", demography);
         calculationEngineUseCase.scheduleDailyInterestCalculation();
         calculationEngineUseCase.scheduleMonthlyInterestCalculation();
+        validateCorsOrigins();
     }
 
     private Demography getDemography() {
@@ -330,6 +334,23 @@ public class AdminInitializer {
                 .totalGenderCount(0).femaleCount(0).maleCount(0).southEastCount(0).southSouthCount(0)
                 .southWestCount(0).northWestCount(0).northEastCount(0).northCentralCount(0)
                 .nonNigerian(0).tertiaryCount(0).oLevelCount(0).build();
+    }
+
+    private void validateCorsOrigins() throws MeedlException {
+        log.info("Started validating cors origins....");
+        if (frontendBaseUrl == null || frontendBaseUrl.length == 0) {
+            log.error("Missing required property: cors-origins: value is either null or length is 0");
+            throw new MeedlException("Missing required property: cors-origins");
+        }
+
+        boolean allBlank = Arrays.stream(frontendBaseUrl)
+                .allMatch(url -> url == null || url.trim().isEmpty());
+        if (allBlank) {
+            log.error("Property cors-origins is set but contains only blank values.");
+            throw new MeedlException("Property cors-origins is set but contains only blank values.");
+        }
+
+        log.info("Loaded {} frontend CORS origins: {}", frontendBaseUrl.length, Arrays.toString(frontendBaseUrl));
     }
 
     private final Environment environment;
