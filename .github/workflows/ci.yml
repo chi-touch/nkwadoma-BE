@@ -61,6 +61,7 @@ env:
   
   
   KEYCLOAK_CLIENT_ID: ${{ vars.KEYCLOAK_CLIENT_ID }}
+  KEYCLOAK_CLIENT_UUID: ${{ vars.KEYCLOAK_CLIENT_UUID }}
   
   PREFERED_USERNAME: ${{ vars.PREFERED_USERNAME }}
   
@@ -68,7 +69,7 @@ env:
   JWT_ISSUER_URI: ${{ vars.JWT_ISSUER_URI }}
   
   
-  CORS_ORIGIN: ${{ vars.CORS_ORIGIN }}
+  ALLOWED_ORIGIN: ${{ vars.ALLOWED_ORIGIN }}
   
   
   PREMBLY_BASE_URL: ${{ vars.PREMBLY_BASE_URL }}
@@ -119,30 +120,31 @@ env:
 
   SSH_PRIVATE_KEY: ${{ secrets.DOCKER_DEPLOY_SSH_KEY }}
 
-  ### ENV
+  PORT: ${{ vars.API_PORT }}
+  
 
 
 
 jobs:
   test:
     name: test
-    runs-on: ubuntu-22.04
-    permissions:
-      contents: write
+    runs-on: ${{ vars.RUNNER_OS }}
+    # permissions:
+    #   contents: write
     steps:
-      - name: Checkout code
+      - name: checkout code
         uses: actions/checkout@v5
         with:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Set client secret in realm export
+      - name: set client secret in realm export
         run: |
           grep '"secret"' ./deploy/infra/keycloak/conf/meedl-realm-export.json
           sed -i "s/\[\[CLIENT_SECRET\]\]/${KEYCLOAK_CLIENT_SECRET}/g" ./deploy/infra/keycloak/conf/meedl-realm-export.json
           grep '"secret"' ./deploy/infra/keycloak/conf/meedl-realm-export.json
 
-      - name: Set APP_DB_URL
+      - name: set APP_DB_URL
         run: |
           if [[ -z ${APP_DB_URL// /} ]]; then 
             echo "Setting APP_DB_URL..."
@@ -152,7 +154,7 @@ jobs:
           fi
 
 
-      - name: Run compose config
+      - name: run compose config
         run: docker compose -f docker-compose-ci.yml config 
     
       - name: Login to GitHub Container Registry
@@ -162,43 +164,41 @@ jobs:
           username: ${{ vars.GHCR_USER }}
           password: ${{ secrets.GHCR_PULL_TOKEN }}
 
-      - name: Cache local maven repository
+      - name: cache local maven repository
         uses: actions/cache@v3
         with:
           path: ./.m2
           key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
           restore-keys: ${{ runner.os }}-m2
 
-      - name: Run tests
+      - name: run tests
         run: |            
           docker compose -f docker-compose-ci.yml up \
           --build --force-recreate --renew-anon-volumes \
-          --abort-on-container-exit -V 
+          --exit-code-from app-test
 
       - name: Stop and remove services (cleanup)
         if: always() # Ensures cleanup even if tests fail
         run: docker compose -f docker-compose-ci.yml down -v 
 
-
   lint:
-    name: Code Quality Check
-    runs-on: ubuntu-22.04
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
-          persist-credentials: false
+    name: lint
+    uses: ./.github/workflows/lint.yml
 
-      - name: Super-linter
-        uses: super-linter/super-linter@v8.2.1 # x-release-please-version
-        env:
-          VALIDATE_ALL_CODEBASE: false
-          DEFAULT_BRANCH: dev
-          IGNORE_GENERATED_FILES: true
-          IGNORE_GITIGNORED_FILES: true
-          CREATE_LOG_FILE: true
-          DISABLE_ERRORS: true
-          VALIDATE_GIT_COMMITLINT: false
-          # To report GitHub Actions status checks
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  publish:
+    # name: publish-image
+    needs: test
+    uses: ./.github/workflows/publish.yml
+    with: 
+      image_name: ${{ vars.DOCKER_IMAGE_NAME }}
+      environment: "prod"
+    secrets:
+      registry_username: ${{ vars.GHCR_USER }}
+      registry_password: ${{ secrets.GHCR_PUSH_TOKEN }}
+
+  # deploy-dev:
+  #   if: github.event_name == 'pull_request'
+  #   needs: [publish]
+  #   runs-on: ${{ vars.RUNNER_OS }}
+  #   environment:
+  #     name: dev 

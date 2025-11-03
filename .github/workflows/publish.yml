@@ -1,0 +1,66 @@
+name: publish
+
+on: 
+  workflow_call:
+    inputs: 
+      image_name: 
+        required: true
+        type: string
+      environment:
+        description: "Target deployment environment" 
+        required: true
+        type: string
+    secrets:
+      registry_username:
+        required: true
+      registry_password:
+        required: true
+    outputs:
+      docker_image: 
+        description: "Docker image and tag"
+        value: ${{ jobs.build-and-push-image.outputs.docker_image }}
+
+
+jobs:
+  build-and-push-image:
+    name: build and push docker image
+    runs-on: ${{ vars.RUNNER_OS }}
+    outputs:
+      docker_image: ${{ steps.build_docker_image.outputs.docker_image }}
+    # permissions:
+    #   contents: write
+    #   packages: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Cache local maven repository
+        uses: actions/cache@v3
+        with:
+          path: ~/.m2
+          key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
+          restore-keys: ${{ runner.os }}-m2
+
+      - name: build datetime tag
+        id: get_datetime
+        run: echo "date=$(date +'%Y%m%d%H%M%S')" >> $GITHUB_OUTPUT
+
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{secrets.registry_username}}
+          password: ${{secrets.registry_password}}
+
+      - name: Build and push
+        id: build_docker_image
+        run: |
+          echo "building docker image: " ${{ inputs.image_name }}
+          docker build \
+          -t "${{ inputs.image_name }}:${{inputs.environment}}-${{steps.get_datetime.outputs.date}}" \
+          -t "${{inputs.image_name}}:${{inputs.environment}}-${{github.sha}}" .
+          docker push -a ${{inputs.image_name}}
+          echo "::set-output name=docker_image::${{ inputs.image_name }}:${{inputs.environment}}-${{steps.get_datetime.outputs.date}}"
