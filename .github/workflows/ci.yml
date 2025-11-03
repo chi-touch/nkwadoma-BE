@@ -69,7 +69,7 @@ env:
   JWT_ISSUER_URI: ${{ vars.JWT_ISSUER_URI }}
   
   
-  ALLOWED_ORIGIN: ${{ vars.ALLOWED_ORIGIN }}
+  ALLOWED_ORIGINS: ${{ vars.ALLOWED_ORIGINS}}
   
   
   PREMBLY_BASE_URL: ${{ vars.PREMBLY_BASE_URL }}
