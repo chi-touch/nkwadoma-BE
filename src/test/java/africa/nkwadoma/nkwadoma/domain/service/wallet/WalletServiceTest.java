@@ -1,11 +1,13 @@
 package africa.nkwadoma.nkwadoma.domain.service.wallet;
 
 import africa.nkwadoma.nkwadoma.application.ports.output.bankdetail.BankDetailOutputPort;
+import africa.nkwadoma.nkwadoma.application.ports.output.identity.UserIdentityOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.wallet.WalletBankDetailOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.wallet.WalletOutputPort;
 import africa.nkwadoma.nkwadoma.domain.enums.WalletCreatedFor;
 import africa.nkwadoma.nkwadoma.domain.exceptions.MeedlException;
 import africa.nkwadoma.nkwadoma.domain.model.bankdetail.BankDetail;
+import africa.nkwadoma.nkwadoma.domain.model.identity.UserIdentity;
 import africa.nkwadoma.nkwadoma.domain.model.wallet.FundWallet;
 import africa.nkwadoma.nkwadoma.domain.model.wallet.Wallet;
 import africa.nkwadoma.nkwadoma.domain.model.wallet.WalletBankDetail;
@@ -41,6 +43,8 @@ public class WalletServiceTest {
     @Mock
     private BankDetailOutputPort bankDetailOutputPort;
     @Mock
+    private UserIdentityOutputPort userIdentityOutputPort;
+    @Mock
     private RestTemplate restTemplate;
     private FundWallet fundWallet;
     private Wallet wallet;
@@ -49,6 +53,7 @@ public class WalletServiceTest {
     private String recitalBaseUrl;
     private BankDetail bankDetail;
     private WalletBankDetail walletBankDetail;
+    private UserIdentity userIdentity;
 
     @BeforeEach
     void setUp() {
@@ -56,6 +61,7 @@ public class WalletServiceTest {
         wallet = TestData.buildWallet(id, WalletCreatedFor.LOANEE);
         bankDetail = TestData.buildBankDetail();
         walletBankDetail = TestData.buildWalletBankDetail(wallet,bankDetail);
+        userIdentity = TestData.createTestUserIdentity("email@gmail.com");
     }
 
 
@@ -79,11 +85,13 @@ public class WalletServiceTest {
     void linkBankDetailsToWallet() throws MeedlException {
         WalletBankDetail savedWalletBankDetail = null;
         try {
+            when(userIdentityOutputPort.findById(id)).thenReturn(userIdentity);
             when(walletOutputPort.findByIdentity(id)).thenReturn(wallet);
             when(walletBankDetailOutputPort.checkIfBankDetailHasBeenLinkedToWalletPreviously(wallet.getWalletId()
                     ,wallet.getBankName(),wallet.getAccountNumber())).thenReturn(false);
             when(bankDetailOutputPort.save(any(BankDetail.class))).thenReturn(bankDetail);
             when(walletBankDetailOutputPort.save(any(WalletBankDetail.class))).thenReturn(walletBankDetail);
+//            when(restTemplate.)
             savedWalletBankDetail = walletService.linkBankDetailsToWallet(wallet,id);
         } catch (MeedlException e) {
             log.error(e.getMessage());
@@ -96,6 +104,7 @@ public class WalletServiceTest {
 
     @Test
     void cannotLinkSameBankDetailsToWalletTwice() throws MeedlException {
+        when(userIdentityOutputPort.findById(id)).thenReturn(userIdentity);
             when(walletOutputPort.findByIdentity(id)).thenReturn(wallet);
             when(walletBankDetailOutputPort.checkIfBankDetailHasBeenLinkedToWalletPreviously(wallet.getWalletId()
                     ,wallet.getBankName(),wallet.getAccountNumber())).thenReturn(true);
