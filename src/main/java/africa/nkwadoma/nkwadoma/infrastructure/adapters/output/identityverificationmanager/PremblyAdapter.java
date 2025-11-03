@@ -27,7 +27,7 @@ import java.util.Map;
 import java.util.Set;
 
 @Service
-@Profile({"prod", "prod-support"})
+@Profile({"prod", "prod-support", "prodsupport"})
 @Slf4j
 @RequiredArgsConstructor
 public class PremblyAdapter implements IdentityVerificationOutputPort {

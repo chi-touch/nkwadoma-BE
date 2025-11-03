@@ -1,8 +1,9 @@
 name: Deployment to PROD environment
 
 on:
-  push:
-    branches: [ "main" ]
+  workflow_dispatch:
+  # push:
+  #   branches: [ "main" ]
 
 env:
   ECR_REPO_URL: 357586184453.dkr.ecr.us-east-1.amazonaws.com/meedl-prod
