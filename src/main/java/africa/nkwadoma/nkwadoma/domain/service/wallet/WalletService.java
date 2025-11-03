@@ -34,7 +34,7 @@ public class WalletService implements WalletUseCase {
     private String recitalBaseUrl;
     @Value(("${recital.api.key}"))
     private String recitalApiKey;
-    private final RestTemplate restTemplate = new RestTemplate();
+    private final RestTemplate restTemplate ;
     private final HttpHeaders headers =  new HttpHeaders();
     private final BankDetailOutputPort bankDetailOutputPort;
     private final WalletBankDetailOutputPort walletBankDetailOutputPort;
