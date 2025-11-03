@@ -144,7 +144,7 @@ public class BeanConfiguration {
     public NotificationService emailService(EmailOutputPort emailOutputPort, AesOutputPort tokenUtils, EmailTokenOutputPort emailTokenOutputPort,
                                             UserIdentityOutputPort userIdentityOutputPort,
                                             MeedlNotificationOutputPort meedlNotificationOutputPort){
-        return new NotificationService(emailOutputPort,tokenUtils, emailTokenOutputPort, userIdentityOutputPort,meedlNotificationOutputPort);
+        return new NotificationService(emailOutputPort, emailTokenOutputPort, userIdentityOutputPort,meedlNotificationOutputPort);
     }
 
     @Bean
