@@ -7,19 +7,10 @@ import org.springframework.stereotype.Component;
 @Profile("systest")
 @Component
 public class SystestPatterns implements AllowedHost{
-    @Value("${systest}")
-    private String allowedHost;
-    @Value("${systest2}")
-    private String allowedHost2;
-    @Value("${swaggerSystest}")
-    private String swaggerSystest;
-
+    @Value("${cors.origins}")
+    private String[] allowedOrigins;
     @Override
     public String[] getPatterns() {
-        return new String[]{
-                allowedHost,
-                allowedHost2,
-                swaggerSystest
-        };
+        return allowedOrigins;
     }
 }
