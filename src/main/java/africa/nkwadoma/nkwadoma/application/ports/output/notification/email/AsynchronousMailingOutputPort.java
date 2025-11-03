@@ -7,6 +7,7 @@ import africa.nkwadoma.nkwadoma.domain.model.identity.OrganizationEmployeeIdenti
 import africa.nkwadoma.nkwadoma.domain.model.identity.OrganizationIdentity;
 import africa.nkwadoma.nkwadoma.domain.model.identity.UserIdentity;
 import africa.nkwadoma.nkwadoma.domain.model.investmentvehicle.InvestmentVehicle;
+import africa.nkwadoma.nkwadoma.domain.model.loan.Loan;
 import africa.nkwadoma.nkwadoma.domain.model.loan.LoanReferral;
 import africa.nkwadoma.nkwadoma.domain.model.loan.LoanRequest;
 import africa.nkwadoma.nkwadoma.domain.model.loan.Loanee;
@@ -16,16 +17,19 @@ import java.util.List;
 
 public interface AsynchronousMailingOutputPort {
     @Async
-    void notifyLoanReferralActors(List<LoanReferral> loanReferrals , List<Loanee> loanees, UserIdentity userIdentity) throws MeedlException;
+    void notifyLoanReferralActors(List<LoanReferral> loanReferrals , List<Loanee> loanees, UserIdentity userIdentity, OrganizationIdentity organizationIdentity) throws MeedlException;
 
     @Async
     void sendFinancierEmail(List<Financier> financiersToMail, InvestmentVehicle investmentVehicle);
 
     @Async
+    void sendFinancierInviteEmail(Financier financier, InvestmentVehicle investmentVehicle);
+
+    @Async
     void sendColleagueEmail(String organizationName, UserIdentity userIdentity) throws MeedlException;
 
     @Async
-    void sendEmailToInvitedOrganization(UserIdentity userIdentity) throws MeedlException;
+    void sendEmailToInvitedOrganization(UserIdentity userIdentity, String organizationName) throws MeedlException;
     @Async
     void sendLoaneeInvite(List<Loanee> loanees);
 
@@ -40,4 +44,7 @@ public interface AsynchronousMailingOutputPort {
 
     @Async
     void sendReactivatedEmployeesEmailNotification(List<OrganizationEmployeeIdentity> organizationEmployees, OrganizationIdentity foundOrganization) throws MeedlException;
+
+    @Async
+    void sendLoaneeLoanStartEmail(Loan savedLoan) throws MeedlException;
 }

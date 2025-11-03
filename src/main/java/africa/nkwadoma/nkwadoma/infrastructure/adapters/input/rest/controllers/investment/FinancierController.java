@@ -5,6 +5,7 @@ import africa.nkwadoma.nkwadoma.domain.enums.identity.ActivationStatus;
 import africa.nkwadoma.nkwadoma.domain.enums.investmentvehicle.FinancierType;
 import africa.nkwadoma.nkwadoma.domain.exceptions.MeedlException;
 import africa.nkwadoma.nkwadoma.domain.model.financier.Financier;
+import africa.nkwadoma.nkwadoma.domain.model.financier.FinancierInviteResponse;
 import africa.nkwadoma.nkwadoma.domain.model.financier.FinancierVehicleDetail;
 import africa.nkwadoma.nkwadoma.domain.model.investmentvehicle.InvestmentSummary;
 import africa.nkwadoma.nkwadoma.domain.validation.MeedlValidator;
@@ -13,6 +14,7 @@ import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.request.
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.request.investmentVehicle.FinancierRequest;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.response.appResponse.ApiResponse;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.response.appResponse.PaginatedResponse;
+import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.response.appResponse.QAResponse;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.response.investmentVehicle.*;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.mapper.invesmentvehicle.FinancierRestMapper;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.mapper.invesmentvehicle.InvestmentVehicleRestMapper;
@@ -52,13 +54,25 @@ public class FinancierController {
         log.info("Inviting a financier with request {}", inviteFinancierRequest);
         List<Financier> financiers = mapValues(meedlUser.getClaimAsString("sub"), inviteFinancierRequest.getFinancierRequests());
         log.info("Mapped financier at controller {}", financiers);
-        String message = financierUseCase.inviteFinancier(financiers, inviteFinancierRequest.getInvestmentVehicleId());
+        FinancierInviteResponse financierInviteResponse = financierUseCase.inviteFinancier(financiers, inviteFinancierRequest.getInvestmentVehicleId());
+        List<QAResponse> qaResponse = getQaResponseFinancierInvite(financierInviteResponse);
 
-        ApiResponse<String> apiResponse = ApiResponse.<String>builder()
-                .message(message)
+        ApiResponse<List<QAResponse>> apiResponse = ApiResponse.<List<QAResponse>>builder()
+                .message(financierInviteResponse.getInviteMessage())
+                .data(qaResponse)
                 .statusCode(HttpStatus.OK.toString())
                 .build();
         return new ResponseEntity<>(apiResponse, HttpStatus.CREATED);
+    }
+
+    private static List<QAResponse> getQaResponseFinancierInvite(FinancierInviteResponse financierInviteResponse) {
+        return financierInviteResponse.getFinanciers()
+                .stream()
+                .map(financier -> QAResponse.builder()
+                        .id(financier.getId())
+                        .email(financier.getUserIdentity().getEmail())
+                        .build())
+                .toList();
     }
 
     private List<Financier> mapValues(String meedlUserId, List<FinancierRequest> financierRequests) throws MeedlException {
@@ -105,7 +119,7 @@ public class FinancierController {
         return new ResponseEntity<>(apiResponse, HttpStatus.OK);
     }
     @PostMapping("financier/vehicle/invest")
-    @PreAuthorize("hasRole('FINANCIER')")
+    @PreAuthorize("hasRole('FINANCIER') or hasRole('COOPERATE_FINANCIER_SUPER_ADMIN') or hasRole('COOPERATE_FINANCIER_ADMIN')")
     @Operation(
             summary = SwaggerDocumentation.INVEST_IN_VEHICLE_SUMMARY,
             description = SwaggerDocumentation.INVEST_IN_VEHICLE_DESCRIPTION
@@ -138,9 +152,9 @@ public class FinancierController {
                 .build();
         return new ResponseEntity<>(apiResponse, HttpStatus.OK);
     }
-    @GetMapping("financier/privacy-policy-decision")
+    @PostMapping("financier/privacy-policy-decision")
     @PreAuthorize("hasRole('FINANCIER')")
-    public ResponseEntity<ApiResponse<?>> makePrivacyPolicyDecision(@AuthenticationPrincipal Jwt meedlUser, @PathVariable boolean privacyPolicyDecision) throws MeedlException {
+    public ResponseEntity<ApiResponse<?>> makePrivacyPolicyDecision(@AuthenticationPrincipal Jwt meedlUser, @RequestParam boolean privacyPolicyDecision) throws MeedlException {
         Financier financier = financierRestMapper.map(meedlUser.getClaimAsString("sub"), privacyPolicyDecision);
         String response = financierUseCase.makePrivacyPolicyDecision(financier);
 
@@ -149,6 +163,22 @@ public class FinancierController {
                 .statusCode(HttpStatus.OK.toString())
                 .build();
         return new ResponseEntity<>(apiResponse, HttpStatus.OK);
+    }
+
+    @PostMapping("financier/respond-to-financier-invite")
+    @PreAuthorize("hasRole('MEEDL_SUPER_ADMIN')")
+    public ResponseEntity<ApiResponse<?>> respondToFinancierInvite(@AuthenticationPrincipal Jwt meedlUser,
+                                                                   @RequestParam String financierId,
+                                                                   @RequestParam ActivationStatus activationStatus) throws MeedlException {
+        Financier financier = financierRestMapper.map(meedlUser.getClaimAsString("sub"), financierId, activationStatus);
+        financier = financierUseCase.respondToFinancierInvite(financier);
+        ApiResponse<Object> apiResponse = ApiResponse.builder()
+                .statusCode(HttpStatus.OK.toString())
+                .message(financier.getResponse())
+                .data(QAResponse.builder().id(financier.getId()).email(financier.getUserIdentity().getEmail()).build())
+                .build();
+        return new ResponseEntity<>(apiResponse, HttpStatus.CREATED);
+
     }
 
     @GetMapping("financier/view")
@@ -181,8 +211,8 @@ public class FinancierController {
                                                             @RequestParam int pageSize,
                                                             @RequestParam(required = false) String investmentVehicleId,
                                                             @RequestParam(required = false) FinancierType financierType,
-                                                            @RequestParam(required = false) ActivationStatus activationStatus) throws MeedlException {
-        Financier financier = Financier.builder().pageNumber(pageNumber).pageSize(pageSize).investmentVehicleId(investmentVehicleId).financierType(financierType).activationStatus(activationStatus).build();
+                                                            @RequestParam(required = false) List<ActivationStatus> activationStatuses) throws MeedlException {
+        Financier financier = Financier.builder().pageNumber(pageNumber).pageSize(pageSize).investmentVehicleId(investmentVehicleId).financierType(financierType).activationStatuses(activationStatuses).build();
         Page<Financier> financiers = financierUseCase.viewAllFinancier(financier);
         List<FinancierResponse > financierResponses = financiers.stream().map(financierRestMapper::map).toList();
         log.info("financiers mapped for view all financiers on the platform: {}", financierResponses);
@@ -205,10 +235,10 @@ public class FinancierController {
                                                   @RequestParam int pageNumber,
                                                   @RequestParam int pageSize,
                                                   @RequestParam(required = false) FinancierType financierType,
-                                                  @RequestParam(required = false) ActivationStatus activationStatus,
+                                                  @RequestParam(required = false) List<ActivationStatus> activationStatuses,
                                                   @RequestParam(required = false) String investmentVehicleId
     ) throws MeedlException {
-        Financier financier = Financier.builder().pageSize(pageSize).pageNumber(pageNumber).financierType(financierType).investmentVehicleId(investmentVehicleId).activationStatus(activationStatus).build();
+        Financier financier = Financier.builder().pageSize(pageSize).pageNumber(pageNumber).financierType(financierType).investmentVehicleId(investmentVehicleId).activationStatuses(activationStatuses).build();
         Page<Financier> financiers = financierUseCase.search(name, financier);
         List<FinancierResponse> financierResponses = financiers.stream().map(financierRestMapper::map).toList();
         log.info("Found financiers for search financier: {}", financiers);
@@ -314,5 +344,20 @@ public class FinancierController {
                 build(), HttpStatus.OK
         );
     }
+
+    @GetMapping("financier/{email}")
+    @PreAuthorize("hasRole('PORTFOLIO_MANAGER') or hasRole('MEEDL_ADMIN') or hasRole('MEEDL_SUPER_ADMIN') or hasRole('PORTFOLIO_MANAGER_ASSOCIATE')")
+    public ResponseEntity<ApiResponse<?>> viewFinancierByEmail(@PathVariable String email) throws MeedlException {
+        Financier financier = financierUseCase.viewFinancierByEmail(email);
+        FinancierResponse financierResponse = financierRestMapper.map(financier);
+
+        ApiResponse<FinancierResponse> apiResponse = ApiResponse.<FinancierResponse>builder()
+                .data(financierResponse)
+                .message(ControllerConstant.RESPONSE_IS_SUCCESSFUL.getMessage())
+                .statusCode(HttpStatus.OK.toString())
+                .build();
+        return new ResponseEntity<>(apiResponse, HttpStatus.OK);
+    }
+
 
 }

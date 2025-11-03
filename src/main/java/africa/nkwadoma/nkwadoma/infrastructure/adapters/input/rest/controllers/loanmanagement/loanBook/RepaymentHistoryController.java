@@ -6,10 +6,7 @@ import africa.nkwadoma.nkwadoma.domain.exceptions.MeedlException;
 import africa.nkwadoma.nkwadoma.domain.model.loan.loanBook.RepaymentHistory;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.response.appResponse.ApiResponse;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.response.appResponse.PaginatedResponse;
-import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.response.loanManagement.loanBook.RepaymentHistoryResponse;
-import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.response.loanManagement.loanBook.RepaymentScheduleEntry;
-import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.response.loanManagement.loanBook.RepaymentScheduleResponse;
-import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.response.loanManagement.loanBook.YearRangeResponse;
+import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.response.loanManagement.loanBook.*;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.mapper.loanManagement.loanBook.RepaymentHistoryRestMapper;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.message.loan.SuccessMessages;
 import lombok.RequiredArgsConstructor;
@@ -25,10 +22,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 import static africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.message.UrlConstant.REPAYMENT_HISTORY;
-import static africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.message.loan.SuccessMessages.YEAR_RANGE_RETRIEVED;
+import static africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.message.loan.SuccessMessages.*;
 
 
 @Slf4j
@@ -103,14 +101,16 @@ public class RepaymentHistoryController {
     }
 
     @GetMapping("years")
-    @PreAuthorize("hasRole('LOANEE') or hasRole('PORTFOLIO_MANAGER') or hasRole('MEEDL_ADMIN')  or hasRole('MEEDL_SUPER_ADMIN') or hasRole('PORTFOLIO_MANAGER_ASSOCIATE')")
+    @PreAuthorize("hasRole('LOANEE') or hasRole('PORTFOLIO_MANAGER') or hasRole('MEEDL_ADMIN')  or hasRole('MEEDL_SUPER_ADMIN') or hasRole('PORTFOLIO_MANAGER_ASSOCIATE')" +
+            "or hasRole('ORGANIZATION_SUPER_ADMIN') or hasRole('ORGANIZATION_ASSOCIATE') or hasRole('ORGANIZATION_ADMIN') ")
     public ResponseEntity<ApiResponse<?>> getFirstAndLastYear(
             @AuthenticationPrincipal Jwt meedlUser,
-            @RequestParam(name = "loaneeId", required = false) String loaneeId) throws MeedlException {
-        log.info("Request to get first and last year for loaneeId : {}, actorId : {}", loaneeId, meedlUser.getClaimAsString("sub"));
+            @RequestParam(name = "loaneeId", required = false) String loaneeId,
+            @RequestParam(name = "loanId", required = false) String loanId) throws MeedlException {
+        log.info("Request to get first and last year for loaneeId : {}, actorId : {} , loanId : {}", loaneeId, meedlUser.getClaimAsString("sub"),loanId);
 
         RepaymentHistory repaymentHistory = repaymentHistoryUseCase
-                .getFirstRepaymentYearAndLastRepaymentYear(meedlUser.getClaimAsString("sub"), loaneeId);
+                .getFirstRepaymentYearAndLastRepaymentYear(meedlUser.getClaimAsString("sub"), loaneeId,loanId);
         YearRangeResponse yearRangeResponse = repaymentHistoryRestMapper.toYearRange(repaymentHistory);
 
         ApiResponse<YearRangeResponse> apiResponse = ApiResponse.<YearRangeResponse>builder()
@@ -123,12 +123,16 @@ public class RepaymentHistoryController {
 
 
     @GetMapping("generate/repayment/schedule")
-    @PreAuthorize("hasRole('LOANEE') or hasRole('PORTFOLIO_MANAGER') or hasRole('MEEDL_ADMIN')  or hasRole('MEEDL_SUPER_ADMIN') or hasRole('PORTFOLIO_MANAGER_ASSOCIATE')")
-    public ResponseEntity<ApiResponse<?>> generateRepaymentSchedule(@RequestParam(name = "loanRequestId")String loanRequestId) throws MeedlException {
+    @PreAuthorize("hasRole('LOANEE') or hasRole('PORTFOLIO_MANAGER') or hasRole('MEEDL_ADMIN')  or hasRole('MEEDL_SUPER_ADMIN') or hasRole('PORTFOLIO_MANAGER_ASSOCIATE')" +
+            " or hasRole('ORGANIZATION_SUPER_ADMIN') or hasRole('ORGANIZATION_ASSOCIATE') or hasRole('ORGANIZATION_ADMIN') ")
+    public ResponseEntity<ApiResponse<?>> generateRepaymentSchedule(@RequestParam(name = "amountApproved",required = false) BigDecimal amountApproved,
+                                                                    @RequestParam(name = "loanProductId",required = false) String loanProductId,
+                                                                    @RequestParam(name = "loanOfferId",required = false)String loanOfferId) throws MeedlException {
 
-        log.info("request that got in loan request id {}",loanRequestId);
+        log.info("request that got in amount approved is == {} , loan product id == {}, loan id is ==  {}",amountApproved,loanProductId,loanOfferId);
 
-        List<RepaymentHistory> repaymentHistory = repaymentHistoryUseCase.generateRepaymentHistory(loanRequestId);
+
+        List<RepaymentHistory> repaymentHistory = repaymentHistoryUseCase.generateRepaymentHistory(amountApproved,loanProductId,loanOfferId);
 
         List<RepaymentScheduleEntry> repaymentScheduleEntries = repaymentHistory.stream()
                 .map(repaymentHistoryRestMapper::toRepaymentScheduleEntry).toList();
@@ -141,10 +145,60 @@ public class RepaymentHistoryController {
 
         ApiResponse<RepaymentScheduleResponse> apiResponse = ApiResponse.<RepaymentScheduleResponse>builder()
                 .data(repaymentScheduleResponse)
-                .message("Repayment shedule")
+                .message(REPAYMENT_SCHEDULE)
                 .statusCode(HttpStatus.OK.toString())
                 .build();
 
+        return new ResponseEntity<>(apiResponse, HttpStatus.OK);
+    }
+
+
+    @GetMapping("simulate")
+    @PreAuthorize("hasRole('LOANEE')")
+    public ResponseEntity<ApiResponse<?>> simulateRepayment(@RequestParam(name = "loanAmount")BigDecimal loanAmount,
+                                                            @RequestParam(name = "interestRate")double interestRate,
+                                                            @RequestParam(name = "repaymentPeriod")int repaymentPeriod) throws MeedlException {
+
+        RepaymentHistory repaymentHistory = repaymentHistoryUseCase.simulateRepayment(loanAmount,interestRate,repaymentPeriod);
+        SimulateRepaymentResponse simulateRepaymentResponse = repaymentHistoryRestMapper.toSimulateRepaymentResponse(repaymentHistory);
+        ApiResponse<SimulateRepaymentResponse> apiResponse = ApiResponse.<SimulateRepaymentResponse>builder()
+                .data(simulateRepaymentResponse)
+                .message(REPAYMENT_SIMULATION)
+                .statusCode(HttpStatus.OK.toString())
+                .build();
+        return new ResponseEntity<>(apiResponse, HttpStatus.OK);
+    }
+
+
+    @GetMapping("loan")
+    @PreAuthorize("hasRole('LOANEE') or hasRole('MEEDL_SUPER_ADMIN') or hasRole('MEEDL_ADMIN') or hasRole('PORTFOLIO_MANAGER') or hasRole('PORTFOLIO_MANAGER_ASSOCIATE')" +
+            "or hasRole('ORGANIZATION_SUPER_ADMIN') or hasRole('ORGANIZATION_ASSOCIATE') or hasRole('ORGANIZATION_ADMIN') ")
+    public ResponseEntity<ApiResponse<?>> viewAllRepaymentForALoan(@RequestParam(name = "loanId")String loanId,
+                                                                   @RequestParam(name = "month", required = false) Integer month,
+                                                                   @RequestParam(name = "year", required = false) Integer year,
+                                                                   @RequestParam(name = "pageSize", defaultValue = "10") int pageSize,
+                                                                   @RequestParam(name = "pageNumber", defaultValue = "0") int pageNumber) throws MeedlException {
+
+        log.info("Request that got in ---- loan id {} ----- month {} ----- year {} --- pageSize {} ---- pageNumber {}",
+                loanId,month,year,pageSize,pageNumber);
+
+        RepaymentHistory repaymentHistory =
+                RepaymentHistory.builder().loanId(loanId)
+                        .month(month).year(year).build();
+        Page<RepaymentHistory>  repaymentHistories = repaymentHistoryUseCase.findAllRepaymentHistoryByLoanId(repaymentHistory,pageSize,pageNumber);
+        log.info("repayment histories gotten from service {} , total element gotten  : {}",
+                repaymentHistories.getContent().stream().toList(),repaymentHistories.getTotalElements());
+        List<RepaymentHistoryResponse> repaymentHistoryResponse = repaymentHistories.stream()
+                .map(repaymentHistoryRestMapper::toRepaymentResponse).toList();
+        PaginatedResponse<RepaymentHistoryResponse> paginatedResponse = new PaginatedResponse<>(
+                repaymentHistoryResponse,repaymentHistories.hasNext(),repaymentHistories.getTotalPages(),
+                repaymentHistories.getTotalElements() ,pageNumber,pageSize
+        );
+        ApiResponse<PaginatedResponse<RepaymentHistoryResponse>> apiResponse = ApiResponse.<PaginatedResponse<RepaymentHistoryResponse>>builder()
+                .data(paginatedResponse)
+                .message(SuccessMessages.PAYMENT_HISTORY_FOR_A_LOAN)
+                .statusCode(HttpStatus.OK.toString())
+                .build();
         return new ResponseEntity<>(apiResponse, HttpStatus.OK);
     }
 }

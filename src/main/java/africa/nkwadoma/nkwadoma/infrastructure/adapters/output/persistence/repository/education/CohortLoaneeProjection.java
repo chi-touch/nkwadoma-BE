@@ -7,6 +7,8 @@ public interface CohortLoaneeProjection {
     String getId();
     String getFirstName();
     String getLastName();
+    String getEmail();
+    BigDecimal getTuitionAmount();
     BigDecimal getAmountReceived();
     BigDecimal getAmountPaid();
     BigDecimal getAmountOutstanding();
@@ -36,4 +38,10 @@ public interface CohortLoaneeProjection {
     String getCohortName();
     String getLoaneeLoanDetailId();
     String getInterestIncurred();
+    String getTrainingPerformance();
+    BigDecimal getInitialDeposit();
+    String getCohortId();
+    String getLoaneeId();
+    String getLoanId();
+    String getLoanTermsAndCondition();
 }

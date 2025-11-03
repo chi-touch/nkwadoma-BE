@@ -7,12 +7,10 @@ import org.springframework.stereotype.Component;
 @Profile("uat")
 @Component
 public class UatPatterns implements AllowedHost{
-    @Value("${uat}")
-    private String allowedHost;
+    @Value("${cors-origins}")
+    private String[] allowedOrigins;
     @Override
     public String[] getPatterns() {
-        return new String[]{
-                allowedHost
-        };
+        return allowedOrigins;
     }
 }

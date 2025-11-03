@@ -1,19 +1,24 @@
 package africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.controllers.loanmanagement;
 
 import africa.nkwadoma.nkwadoma.application.ports.input.loanmanagement.*;
+import africa.nkwadoma.nkwadoma.application.ports.input.loanmanagement.loanProduct.CreateLoanProductUseCase;
+import africa.nkwadoma.nkwadoma.application.ports.input.loanmanagement.loanProduct.ViewLoanProductUseCase;
 import africa.nkwadoma.nkwadoma.application.ports.input.loanmanagement.loanbook.LoanUseCase;
 import africa.nkwadoma.nkwadoma.domain.enums.loanee.OnboardingMode;
 import africa.nkwadoma.nkwadoma.domain.enums.loanenums.LoanOfferStatus;
 import africa.nkwadoma.nkwadoma.domain.enums.loanenums.LoanType;
 import africa.nkwadoma.nkwadoma.domain.exceptions.MeedlException;
+import africa.nkwadoma.nkwadoma.domain.model.identity.UserIdentity;
 import africa.nkwadoma.nkwadoma.domain.model.loan.*;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.request.loanManagement.*;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.response.appResponse.ApiResponse;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.response.appResponse.PaginatedResponse;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.response.loanManagement.*;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.response.loanManagement.LoanOfferResponse;
+import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.response.loanManagement.loanProduct.LoanProductResponse;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.response.loanManagement.loanee.LoaneeLoanAccountResponse;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.mapper.loanManagement.*;
+import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.mapper.loanManagement.loanProduct.LoanProductRestMapper;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.message.*;
 import io.swagger.v3.oas.annotations.*;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -94,7 +99,7 @@ public class LoanController {
     @Operation(summary = LOAN_PRODUCT_VIEW_ALL, description = LOAN_PRODUCT_VIEW_ALL_DESCRIPTION )
     public ResponseEntity<ApiResponse<?>> viewAllLoanProduct(@AuthenticationPrincipal Jwt meedl,
                                                              @RequestParam(name = "pageSize", defaultValue = "10") int pageSize,
-                                                             @RequestParam(name = "pageNumber", defaultValue = "0") int pageNumber) {
+                                                             @RequestParam(name = "pageNumber", defaultValue = "0") int pageNumber) throws MeedlException {
         LoanProduct loanProduct = new LoanProduct();
         loanProduct.setPageSize(pageSize);
         loanProduct.setPageNumber(pageNumber);
@@ -137,7 +142,7 @@ public class LoanController {
     @PreAuthorize("hasRole('MEEDL_SUPER_ADMIN') or hasRole('PORTFOLIO_MANAGER') or hasRole('MEEDL_ADMIN')")
     @Operation(summary = VIEW_LOAN_PRODUCT_DETAILS,description = VIEW_LOAN_PRODUCT_DETAILS_DESCRIPTION)
     public ResponseEntity<ApiResponse<?>> viewLoanProductDetailsById (@RequestParam
-                                                                          @NotBlank(message = "Provide a valid loan product identifier")
+                                                                          @NotBlank(message = "Provide a valid loan product id")
                                                                           String loanProductId) throws MeedlException {
         log.info("View loan product details by id was called.... {}", loanProductId);
         LoanProduct createdLoanProduct = viewLoanProductUseCase.viewLoanProductDetailsById(loanProductId);
@@ -149,6 +154,24 @@ public class LoanController {
                 .build();
         return new ResponseEntity<>(apiResponse,HttpStatus.OK);
     }
+
+    @DeleteMapping("/loan-product/delete")
+    @PreAuthorize("hasRole('MEEDL_SUPER_ADMIN') or hasRole('PORTFOLIO_MANAGER')")
+    @Operation(summary = DELETE_LOAN_PRODUCT_DETAILS,description = DELETE_LOAN_PRODUCT_DETAILS_DESCRIPTION)
+    public ResponseEntity<ApiResponse<?>> deleteLoanProduct (
+                                                            @AuthenticationPrincipal Jwt meedlUser,
+                                                            @RequestParam @NotBlank(message = "Provide a valid loan product id")
+                                                              String loanProductId) throws MeedlException {
+        log.info("Delete loan product by id was called.... {}", loanProductId);
+        LoanProduct loanProduct = loanProductMapper.map(meedlUser.getClaimAsString("sub"), loanProductId);
+        createLoanProductUseCase.deleteLoanProductById(loanProduct);
+        ApiResponse<LoanProductResponse> apiResponse = ApiResponse.<LoanProductResponse>builder()
+                .message(LOAN_PRODUCT_DELETED_SUCCESSFULLY)
+                .statusCode(HttpStatus.OK.toString())
+                .build();
+        return new ResponseEntity<>(apiResponse,HttpStatus.OK);
+    }
+
 
     @GetMapping("/loan-disbursals/{loanId}")
     public ResponseEntity<ApiResponse<?>> viewLoanDetailsById (
@@ -170,14 +193,19 @@ public class LoanController {
     @PostMapping("start")
     @PreAuthorize("hasRole('MEEDL_SUPER_ADMIN') or hasRole('PORTFOLIO_MANAGER')")
     @Operation(summary = START_LOAN, description = START_LOAN_DESCRIPTION)
-    public ResponseEntity<ApiResponse<?>> startLoan(@RequestParam @NotBlank(message = "Loanee ID is required")
+    public ResponseEntity<ApiResponse<?>> startLoan(@AuthenticationPrincipal Jwt meedlUser,
+                                                    @RequestParam @NotBlank(message = "Loanee ID is required")
                                                     String loaneeId,
                                                     @RequestParam @NotBlank(message = "Loan offer ID is required")
-                                                    String loanOfferId) throws MeedlException {
+                                                    String loanOfferId,
+                                                    @RequestParam(required = false) String disbursementRuleId) throws MeedlException {
         log.info("Start loan called.... loan offer id : {}", loanOfferId);
+        log.info("Actor id {}", meedlUser.getClaimAsString("sub"));
         Loan loan = new Loan();
         loan.setLoaneeId(loaneeId);
+        loan.setActorId(meedlUser.getClaimAsString("sub"));
         loan.setLoanOfferId(loanOfferId);
+        loan.setDisbursementRuleId(disbursementRuleId);
         loan = loanUseCase.startLoan(loan);
         log.info("---> Loan object from controller---.> {}", loan);
         StartLoanResponse startLoanResponse = loanProductMapper.toStartLoanResponse(loan);
@@ -211,17 +239,23 @@ public class LoanController {
 
     @GetMapping("/loanOffer/all")
     @PreAuthorize("hasRole('ORGANIZATION_ADMIN') or hasRole('ORGANIZATION_SUPER_ADMIN') or hasRole('PORTFOLIO_MANAGER')" +
-            " or hasRole('LOANEE') or hasRole('MEEDL_SUPER_ADMIN') or hasRole('MEEDL_ADMIN') or hasRole('PORTFOLIO_MANAGER_ASSOCIATE')")
+            "or hasRole('MEEDL_SUPER_ADMIN') or hasRole('MEEDL_ADMIN') or hasRole('PORTFOLIO_MANAGER_ASSOCIATE')")
     public ResponseEntity<ApiResponse<?>> viewLoanOffers(@AuthenticationPrincipal Jwt meedlUser,
                                                          @RequestParam(required = false) String organizationId ,
+                                                         @RequestParam(required = false) String programId,
                                                          @RequestParam(name = "pageSize", defaultValue = "10") int pageSize,
                                                          @RequestParam(name = "pageNumber", defaultValue = "0") int pageNumber) throws MeedlException {
 
         LoanOffer loanOffer = new LoanOffer();
         loanOffer.setUserId(meedlUser.getClaimAsString("sub"));
                 loanOffer.setOrganizationId(organizationId);
+                loanOffer.setProgramId(programId);
         loanOffer.setPageNumber(pageNumber);
         loanOffer.setPageSize(pageSize);
+
+        log.info("Request that got into controller organizationId == {} programID == {} pageNumber == {} pageSize == {}",
+                loanOffer.getOrganizationId(),loanOffer.getProgramId(),
+                loanOffer.getPageNumber(),loanOffer.getPageSize());
         Page<LoanOffer> loanOffers = loanOfferUseCase.viewAllLoanOffers(loanOffer);
         List<AllLoanOfferResponse> loanOfferResponses =  loanOfferRestMapper.toLoanOfferResponses(loanOffers);
         PaginatedResponse<AllLoanOfferResponse> paginatedResponse = new PaginatedResponse<>(
@@ -234,6 +268,34 @@ public class LoanController {
                 .build();
         return new ResponseEntity<>(apiResponse,HttpStatus.OK);
     }
+
+    @GetMapping("/search/loanoffer")
+    @PreAuthorize("hasRole('MEEDL_SUPER_ADMIN') or hasRole('MEEDL_ADMIN') or hasRole('PORTFOLIO_MANAGER') or hasRole('PORTFOLIO_MANAGER_ASSOCIATE')")
+    public ResponseEntity<ApiResponse<?>> searchLoanOffer(@RequestParam(required = false, name = "name") String name,
+                                                          @RequestParam(required = false, name = "organizationId") String organizationId ,
+                                                           @RequestParam(required = false, name = "programId") String programId,
+                                                           @RequestParam(name = "pageSize", defaultValue = "10") int pageSize,
+                                                           @RequestParam(name = "pageNumber", defaultValue = "0") int pageNumber) throws MeedlException {
+
+        LoanOffer loanOffer = new LoanOffer();
+        loanOffer.setName(name); loanOffer.setOrganizationId(organizationId);
+        loanOffer.setProgramId(programId); loanOffer.setPageSize(pageSize); loanOffer.setPageNumber(pageNumber);
+
+        log.info("request that got in {} ",loanOffer);
+
+        Page<LoanOffer> loanOffers = loanOfferUseCase.searchLoanOffer(loanOffer);
+        List<AllLoanOfferResponse> loanOfferResponses =  loanOfferRestMapper.toLoanOfferResponses(loanOffers);
+        PaginatedResponse<AllLoanOfferResponse> paginatedResponse = new PaginatedResponse<>(
+                loanOfferResponses,loanOffers.hasNext(),loanOffers.getTotalPages(),loanOffers.getTotalElements() ,pageNumber,pageSize
+        );
+        ApiResponse<PaginatedResponse<AllLoanOfferResponse>> apiResponse = ApiResponse.<PaginatedResponse<AllLoanOfferResponse>>builder()
+                .data(paginatedResponse)
+                .message(ALL_LOAN_OFFERS)
+                .statusCode(HttpStatus.OK.toString())
+                .build();
+        return new ResponseEntity<>(apiResponse,HttpStatus.OK);
+    }
+
 
     @GetMapping("/view-loan-offer/{loanOfferId}")
     @PreAuthorize("hasRole('LOANEE') or hasRole('PORTFOLIO_MANAGER') or hasRole('MEEDL_SUPER_ADMIN') or hasRole('MEEDL_ADMIN')")
@@ -249,45 +311,19 @@ public class LoanController {
         return new ResponseEntity<>(apiResponse,HttpStatus.OK);
     }
 
-    @GetMapping("/search-loan")
-    @PreAuthorize("hasRole('MEEDL_SUPER_ADMIN') or hasRole('MEEDL_ADMIN') or hasRole('PORTFOLIO_MANAGER')")
-    public ResponseEntity<ApiResponse<?>> searchLoan(@RequestParam @NotBlank(message = "Program id is required") String programId,
-                                                     @RequestParam @NotBlank(message = "Organization id is required") String organizationId,
-                                                     @RequestParam LoanType status,
-                                                     @RequestParam @NotBlank(message = "Loanee name is required") String name,
-                                                     @RequestParam(name = "pageSize", defaultValue = "10") int pageSize,
-                                                     @RequestParam(name = "pageNumber", defaultValue = "0") int pageNumber) throws MeedlException {
-        LoanOffer loanOffer = new LoanOffer();
-        loanOffer.setProgramId(programId);
-        loanOffer.setOrganizationId(organizationId);
-        loanOffer.setType(status);
-        loanOffer.setName(name);
-        loanOffer.setPageSize(pageSize);
-        loanOffer.setPageNumber(pageNumber);
-        Page<LoanDetail> loanDetails = loanOfferUseCase.searchLoan(loanOffer);
-        List<LoanDetailsResponse> loanDetailsResponses = loanMetricsRestMapper.toLoanLifeCycleResponses(loanDetails);
-        PaginatedResponse<LoanDetailsResponse> paginatedResponse = new PaginatedResponse<>(
-                loanDetailsResponses,loanDetails.hasNext(),loanDetails.getTotalPages(),loanDetails.getTotalElements() ,pageNumber,pageSize
-        );
-        ApiResponse<PaginatedResponse<LoanDetailsResponse>> apiResponse = ApiResponse.<PaginatedResponse<LoanDetailsResponse>>builder()
-                .data(paginatedResponse)
-                .message(ALL_LOAN)
-                .statusCode(HttpStatus.OK.toString())
-                .build();
-        return new ResponseEntity<>(apiResponse,HttpStatus.OK);
-    }
-
     @GetMapping("/view-all-disbursal")
-    @PreAuthorize("hasRole('LOANEE') or hasRole('MEEDL_SUPER_ADMIN') or hasRole('MEEDL_ADMIN') or hasRole('PORTFOLIO_MANAGER') or hasRole('PORTFOLIO_MANAGER_ASSOCIATE')")
+    @PreAuthorize("hasRole('LOANEE') or hasRole('MEEDL_SUPER_ADMIN') or hasRole('MEEDL_ADMIN') or hasRole('PORTFOLIO_MANAGER') or hasRole('PORTFOLIO_MANAGER_ASSOCIATE')" +
+            "or hasRole('ORGANIZATION_SUPER_ADMIN') or hasRole('ORGANIZATION_ASSOCIATE') or hasRole('ORGANIZATION_ADMIN') ")
     public ResponseEntity<ApiResponse<?>> viewAllDisbursedLoan(@RequestParam(required = false) String organizationId,
+                                                               @RequestParam(required = false) String programId,
                                                                @RequestParam(required = false) String loaneeId,
                                                                @RequestParam(name = "pageSize", defaultValue = "10") int pageSize,
                                                                @RequestParam(name = "pageNumber", defaultValue = "0") int pageNumber,
                                                                @AuthenticationPrincipal Jwt meedlUser) throws MeedlException {
 
         log.info("page number == {} pageSize == {} ", pageNumber, pageSize);
-        Loan loan = Loan.builder().actorId(meedlUser.getClaimAsString("sub")).organizationId(organizationId).loaneeId(loaneeId)
-                .pageNumber(pageNumber).pageSize(pageSize).build();
+        Loan loan = Loan.builder().actorId(meedlUser.getClaimAsString("sub")).organizationId(organizationId).programId(programId).
+                loaneeId(loaneeId).pageNumber(pageNumber).pageSize(pageSize).build();
         Page<Loan> loans = loanUseCase.viewAllLoans(loan);
         log.info("Mapped Loan responses: {}", loans.getContent().toArray());
         Page<LoanQueryResponse> loanResponses = loans.map(loanRestMapper::toLoanQueryResponse);
@@ -299,6 +335,7 @@ public class LoanController {
                         .pageSize(pageSize)
                         .pageNumber(pageNumber)
                         .totalPages(loanResponses.getTotalPages())
+                        .totalElement(loanResponses.getTotalElements())
                         .hasNextPage(loanResponses.hasNext())
                         .build();
         ApiResponse<PaginatedResponse<LoanQueryResponse>> apiResponse = ApiResponse.<PaginatedResponse<LoanQueryResponse>>builder()
@@ -355,11 +392,11 @@ public class LoanController {
 
     @GetMapping("/search/loanee")
     @PreAuthorize("hasRole('LOANEE') or hasRole('MEEDL_SUPER_ADMIN') or hasRole('MEEDL_ADMIN') or hasRole('PORTFOLIO_MANAGER')")
-    public ResponseEntity<ApiResponse<?>> searchDisbursedLoan(@RequestParam(name = "organizationName") String organizationName ,
-                                                              @RequestParam(name = "loaneeId") String loaneeId,
-                                                              @AuthenticationPrincipal Jwt meedlUser,
-                                                              @RequestParam(name = "pageSize", defaultValue = "10") int pageSize,
-                                                              @RequestParam(name = "pageNumber", defaultValue = "0") int pageNumber) throws MeedlException {
+    public ResponseEntity<ApiResponse<?>> searchDisbursedLoanByOrganizationName(@RequestParam(name = "organizationName") String organizationName ,
+                                                                                @RequestParam(name = "loaneeId") String loaneeId,
+                                                                                @AuthenticationPrincipal Jwt meedlUser,
+                                                                                @RequestParam(name = "pageSize", defaultValue = "10") int pageSize,
+                                                                                @RequestParam(name = "pageNumber", defaultValue = "0") int pageNumber) throws MeedlException {
 
 
         Loan loan = Loan.builder().actorId(meedlUser.getClaimAsString("sub")).loaneeId(loaneeId).organizationName(organizationName)
@@ -374,7 +411,7 @@ public class LoanController {
                         .body(loanResponses.getContent())
                         .pageSize(pageSize)
                         .pageNumber(pageNumber)
-                        .totalPages(loanResponses.getTotalPages())
+                        .totalElement(loanResponses.getTotalElements())
                         .hasNextPage(loanResponses.hasNext())
                         .build();
         ApiResponse<PaginatedResponse<LoanQueryResponse>> apiResponse = ApiResponse.<PaginatedResponse<LoanQueryResponse>>builder()
@@ -406,7 +443,7 @@ public class LoanController {
                         .body(allLoanReferralResponses.getContent())
                         .pageSize(pageSize)
                         .pageNumber(pageNumber)
-                        .totalPages(allLoanReferralResponses.getTotalPages())
+                        .totalElement(allLoanReferralResponses.getTotalElements())
                         .hasNextPage(allLoanReferralResponses.hasNext())
                         .build();
         ApiResponse<PaginatedResponse<AllLoanReferralResponse>> apiResponse = ApiResponse.<PaginatedResponse<AllLoanReferralResponse>>builder()
@@ -428,7 +465,8 @@ public class LoanController {
 
         LoanReferral request = LoanReferral.builder().name(name).programId(programId).organizationId(organizationId)
                 .pageNumber(pageNumber).pageSize(pageSize).build();
-        log.info("request that got in ----- ProgramID == {}  organizationID == {}",request.getProgramId(),request.getOrganizationId());
+        log.info("request that got in ----- name == {} ProgramID == {}  organizationID == {}",request.getName(),
+                request.getProgramId(),request.getOrganizationId());
         Page<LoanReferral> loanReferrals = loanUseCase.searchLoanReferrals(request);
         Page<AllLoanReferralResponse> allLoanReferralResponses =
                 loanReferrals.map(loanReferralRestMapper::allLoanReferralResponse);
@@ -438,7 +476,7 @@ public class LoanController {
                         .body(allLoanReferralResponses.getContent())
                         .pageSize(pageSize)
                         .pageNumber(pageNumber)
-                        .totalPages(allLoanReferralResponses.getTotalPages())
+                        .totalElement(allLoanReferralResponses.getTotalElements())
                         .hasNextPage(allLoanReferralResponses.hasNext())
                         .build();
         ApiResponse<PaginatedResponse<AllLoanReferralResponse>> apiResponse = ApiResponse.<PaginatedResponse<AllLoanReferralResponse>>builder()
@@ -466,4 +504,110 @@ public class LoanController {
     }
 
 
+    @GetMapping("/search/loan-disbursal")
+    @PreAuthorize("hasRole('MEEDL_SUPER_ADMIN') or hasRole('PORTFOLIO_MANAGER') or hasRole('MEEDL_ADMIN') or hasRole('PORTFOLIO_MANAGER_ASSOCIATE')")
+    public ResponseEntity<ApiResponse<?>> searchLoanDisbursal(@RequestParam(name = "name") String name,
+                                                              @RequestParam(name = "organizationId", required = false)String organizationId,
+                                                              @RequestParam(name = "programId", required = false) String programId,
+                                                              @RequestParam(name = "pageSize" , defaultValue = "10") int pageSize,
+                                                              @RequestParam(name = "pageNumber", defaultValue = "0") int pageNumber) throws MeedlException {
+
+        log.info("page number == {} pageSize == {} ", pageNumber, pageSize);
+        Loan loan = Loan.builder().name(name).organizationId(organizationId).programId(programId)
+                .pageNumber(pageNumber).pageSize(pageSize).build();
+        Page<Loan> loans = loanUseCase.searchDisbursedByLoaneeName(loan);
+        log.info("Mapped Loan responses: {}", loans.getContent().toArray());
+        Page<LoanQueryResponse> loanResponses = loans.map(loanRestMapper::toLoanQueryResponse);
+        log.info("Mapped Loan responses: {}", loanResponses.getContent().toArray());
+        PaginatedResponse<LoanQueryResponse> paginatedResponse =
+                PaginatedResponse.<LoanQueryResponse>builder()
+
+                        .body(loanResponses.getContent())
+                        .pageSize(pageSize)
+                        .pageNumber(pageNumber)
+                        .totalElement(loanResponses.getTotalElements())
+                        .hasNextPage(loanResponses.hasNext())
+                        .build();
+        ApiResponse<PaginatedResponse<LoanQueryResponse>> apiResponse = ApiResponse.<PaginatedResponse<LoanQueryResponse>>builder()
+                .data(paginatedResponse)
+                .message(ALL_LOAN)
+                .statusCode(HttpStatus.OK.toString())
+                .build();
+        return new ResponseEntity<>(apiResponse,HttpStatus.OK);
+    }
+
+
+    @GetMapping("track/all/progress")
+    @PreAuthorize("hasRole('LOANEE')")
+    public ResponseEntity<ApiResponse<?>> trackAllLoanProgress(@AuthenticationPrincipal Jwt meedlUser,
+                                                               @RequestParam(name = "pageSize", defaultValue = "10" )int pageSize,
+                                                               @RequestParam(name = "pageNumber", defaultValue = "0" )int pageNumber
+    ) throws MeedlException {
+
+        Page<Loan> loanProgress = loanUseCase.viewAllLoanProgress(meedlUser.getClaimAsString("sub"),pageSize,pageNumber);
+        Page<AllLoanProgressResponse> allLoanProgressResponses = loanProgress.map(loanRestMapper::toAllLoanProgressResponse);
+
+        PaginatedResponse<AllLoanProgressResponse> paginatedResponse =
+                PaginatedResponse.<AllLoanProgressResponse>builder()
+                        .body(allLoanProgressResponses.getContent())
+                        .pageSize(pageSize)
+                        .pageNumber(pageNumber)
+                        .totalElement(allLoanProgressResponses.getTotalElements())
+                        .hasNextPage(allLoanProgressResponses.hasNext())
+                        .build();
+        ApiResponse<PaginatedResponse<AllLoanProgressResponse>> apiResponse = ApiResponse.<PaginatedResponse<AllLoanProgressResponse>>builder()
+                .data(paginatedResponse)
+                .message(ALL_LOAN)
+                .statusCode(HttpStatus.OK.toString())
+                .build();
+        return new ResponseEntity<>(apiResponse,HttpStatus.OK);
+    }
+
+
+    @GetMapping("search/all/progress")
+    @PreAuthorize("hasRole('LOANEE')")
+    public ResponseEntity<ApiResponse<?>> searchAllLoanProgress(@AuthenticationPrincipal Jwt meedlUser,
+                                                               @RequestParam(name = "organizationName") @NotBlank(message = "organization name cannot be empty") String organizationName,
+                                                               @RequestParam(name = "pageSize", defaultValue = "10" )int pageSize,
+                                                               @RequestParam(name = "pageNumber", defaultValue = "0" )int pageNumber
+    ) throws MeedlException {
+
+        Loan loan = Loan.builder().loaneeId(meedlUser.getClaimAsString("sub")).pageNumber(pageNumber).organizationName(organizationName)
+                .pageSize(pageSize).build();
+
+        log.info("request that got in organization name ----=====---- {}",loan.getOrganizationName());
+        Page<Loan> loanProgress = loanUseCase.searchLoanProgress(loan);
+        Page<AllLoanProgressResponse> allLoanProgressResponses = loanProgress.map(loanRestMapper::toAllLoanProgressResponse);
+
+        PaginatedResponse<AllLoanProgressResponse> paginatedResponse =
+                PaginatedResponse.<AllLoanProgressResponse>builder()
+                        .body(allLoanProgressResponses.getContent())
+                        .pageSize(pageSize)
+                        .pageNumber(pageNumber)
+                        .totalElement(allLoanProgressResponses.getTotalElements())
+                        .hasNextPage(allLoanProgressResponses.hasNext())
+                        .build();
+        ApiResponse<PaginatedResponse<AllLoanProgressResponse>> apiResponse = ApiResponse.<PaginatedResponse<AllLoanProgressResponse>>builder()
+                .data(paginatedResponse)
+                .message(ALL_LOAN)
+                .statusCode(HttpStatus.OK.toString())
+                .build();
+        return new ResponseEntity<>(apiResponse,HttpStatus.OK);
+    }
+
+    @GetMapping("view/progress")
+    @PreAuthorize("hasRole('LOANEE')")
+    public ResponseEntity<ApiResponse<?>> viewLoanProgress(@RequestParam(name = "loanProgressId")String loanProgressId) throws MeedlException {
+
+        Loan loan = loanUseCase.viewLoanProgress(loanProgressId);
+        log.info("Loan progress details: {}", loan);
+        LoanQueryResponse loanResponse = loanRestMapper.toLoanQueryResponse(loan);
+        log.info("Loan progress details response: {}", loanResponse);
+        ApiResponse<LoanQueryResponse> apiResponse = ApiResponse.<LoanQueryResponse>builder()
+                .data(loanResponse)
+                .message(LOAN_PROGRESS_RETURNED_SUCCESSFULLY)
+                .statusCode(HttpStatus.OK.name())
+                .build();
+        return new ResponseEntity<>(apiResponse, HttpStatus.OK);
+    }
 }

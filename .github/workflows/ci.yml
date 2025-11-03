@@ -1,7 +1,10 @@
-name: CI Build and Test
+name: ci
 
-on:
-  push:
+on: [push]
+
+# permissions:
+#   contents: read
+#   pull-requests: write
 
 env:
   ### VARS 
@@ -58,6 +61,7 @@ env:
   
   
   KEYCLOAK_CLIENT_ID: ${{ vars.KEYCLOAK_CLIENT_ID }}
+  KEYCLOAK_CLIENT_UUID: ${{ vars.KEYCLOAK_CLIENT_UUID }}
   
   PREFERED_USERNAME: ${{ vars.PREFERED_USERNAME }}
   
@@ -65,10 +69,7 @@ env:
   JWT_ISSUER_URI: ${{ vars.JWT_ISSUER_URI }}
   
   
-  DEV_FRONTEND_BASE_URL: ${{ vars.DEV_FRONTEND_BASE_URL }}
-  DEV_FRONTEND_BASE_URL2: ${{ vars.DEV_FRONTEND_BASE_URL2 }}
-  PROD_SUPPORT_FRONTEND_BASE_URL: ${{ vars.PROD_SUPPORT_FRONTEND_BASE_URL }}
-  PROD_SUPPORT_FRONTEND_BASE_URL2: ${{ vars.PROD_SUPPORT_FRONTEND_BASE_URL2 }}
+  ALLOWED_ORIGINS: ${{ vars.ALLOWED_ORIGINS}}
   
   
   PREMBLY_BASE_URL: ${{ vars.PREMBLY_BASE_URL }}
@@ -117,32 +118,33 @@ env:
   AES_SECRET_KEY: ${{ secrets.AES_SECRET_KEY }}
   CREDIT_REGISTRY_PASSWORD: ${{ secrets.CREDIT_REGISTRY_PASSWORD }}
 
-  ### ENV
+  SSH_PRIVATE_KEY: ${{ secrets.DOCKER_DEPLOY_SSH_KEY }}
+
+  PORT: ${{ vars.API_PORT }}
+  
 
 
 
 jobs:
-  build:
-    name: CI Build
-    runs-on: ubuntu-22.04
+  test:
+    name: test
+    runs-on: ${{ vars.RUNNER_OS }}
+    # permissions:
+    #   contents: write
     steps:
-      - name: Checkout code
+      - name: checkout code
         uses: actions/checkout@v5
         with:
           fetch-depth: 0
           persist-credentials: false
 
-    #   - name: Super-Linter
-    #     uses: docker://github/super-linter:v4
-    #     env:
-    #       VALIDATE_ALL_CODEBASE: false
-
-      - name: Set client secret in realm export
+      - name: set client secret in realm export
         run: |
-          sed -i "s/\[\[CLIENT_SECRET\]\]/${KEYCLOAK_CLIENT_SECRET}/g" infra/keycloak/conf/meedl-realm-export.json
-          grep '"secret"' ./infra/keycloak/conf/meedl-realm-export.json
+          grep '"secret"' ./deploy/infra/keycloak/conf/meedl-realm-export.json
+          sed -i "s/\[\[CLIENT_SECRET\]\]/${KEYCLOAK_CLIENT_SECRET}/g" ./deploy/infra/keycloak/conf/meedl-realm-export.json
+          grep '"secret"' ./deploy/infra/keycloak/conf/meedl-realm-export.json
 
-      - name: Set APP_DB_URL
+      - name: set APP_DB_URL
         run: |
           if [[ -z ${APP_DB_URL// /} ]]; then 
             echo "Setting APP_DB_URL..."
@@ -151,10 +153,8 @@ jobs:
             echo "Nothing to set in APP_DB_URL..."
           fi
 
-      - name: Set up Docker Compose
-        uses: docker/setup-compose-action@v1.2.0
 
-      - name: Run compose config
+      - name: run compose config
         run: docker compose -f docker-compose-ci.yml config 
     
       - name: Login to GitHub Container Registry
@@ -162,18 +162,43 @@ jobs:
         with:
           registry: ghcr.io
           username: ${{ vars.GHCR_USER }}
-          password: ${{ secrets.GHCR_PAT }}
+          password: ${{ secrets.GHCR_PULL_TOKEN }}
 
-      - name: Build and start services
-        run: |
-          docker compose -f docker-compose-ci.yml up --build --abort-on-container-exit -V
+      - name: cache local maven repository
+        uses: actions/cache@v3
+        with:
+          path: ./.m2
+          key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
+          restore-keys: ${{ runner.os }}-m2
+
+      - name: run tests
+        run: |            
+          docker compose -f docker-compose-ci.yml up \
+          --build --force-recreate --renew-anon-volumes \
+          --exit-code-from app-test
 
       - name: Stop and remove services (cleanup)
         if: always() # Ensures cleanup even if tests fail
         run: docker compose -f docker-compose-ci.yml down -v 
 
+  lint:
+    name: lint
+    uses: ./.github/workflows/lint.yml
 
+  publish:
+    # name: publish-image
+    needs: test
+    uses: ./.github/workflows/publish.yml
+    with: 
+      image_name: ${{ vars.DOCKER_IMAGE_NAME }}
+      environment: "prod"
+    secrets:
+      registry_username: ${{ vars.GHCR_USER }}
+      registry_password: ${{ secrets.GHCR_PUSH_TOKEN }}
 
-            
-    
-                    
+  # deploy-dev:
+  #   if: github.event_name == 'pull_request'
+  #   needs: [publish]
+  #   runs-on: ${{ vars.RUNNER_OS }}
+  #   environment:
+  #     name: dev 

@@ -2,6 +2,7 @@ package africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.controllers.
 
 
 import africa.nkwadoma.nkwadoma.application.ports.input.loanmanagement.*;
+import africa.nkwadoma.nkwadoma.domain.enums.EmploymentStatus;
 import africa.nkwadoma.nkwadoma.domain.enums.loanee.UploadedStatus;
 import africa.nkwadoma.nkwadoma.domain.enums.loanenums.LoanStatus;
 import africa.nkwadoma.nkwadoma.domain.enums.loanee.LoaneeStatus;
@@ -10,15 +11,20 @@ import africa.nkwadoma.nkwadoma.domain.model.education.CohortLoanee;
 import africa.nkwadoma.nkwadoma.domain.model.loan.Loanee;
 import africa.nkwadoma.nkwadoma.domain.model.loan.LoaneeLoanAggregate;
 import africa.nkwadoma.nkwadoma.domain.model.loan.LoaneeLoanDetail;
+import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.request.education.EditLoaneeDetailRequest;
+import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.request.identity.UpdateLoaneeProfileRequest;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.request.loanManagement.LoaneeDeferRequest;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.request.loanManagement.LoaneeRequest;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.request.loanManagement.LoaneeStatusRequest;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.response.appResponse.ApiResponse;
+import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.response.education.EditLoaneeDetailResponse;
+import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.response.education.EmploymentStatusResponse;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.response.loanManagement.CohortLoaneeResponse;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.response.appResponse.PaginatedResponse;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.response.loanManagement.LoanBeneficiaryResponse;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.response.loanManagement.LoaneeLoanAggregateResponse;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.response.loanManagement.loanee.LoaneeLoanDetailResponse;
+import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.response.loanManagement.loanee.LoaneeProfileResponse;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.response.loanManagement.loanee.LoaneeResponse;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.mapper.loanManagement.LoaneeRestMapper;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.controllers.constants.ControllerConstant;
@@ -84,17 +90,17 @@ public class LoaneeController {
         return new ResponseEntity<>(apiResponse,HttpStatus.CREATED);
     }
 
-    @GetMapping("{loaneeId}")
+    @GetMapping("/profile")
     @PreAuthorize("hasRole('ORGANIZATION_ADMIN')  or hasRole('PORTFOLIO_MANAGER')  or hasRole('LOANEE') or hasRole('ORGANIZATION_SUPER_ADMIN')" +
             "or hasRole('MEEDL_SUPER_ADMIN') or hasRole('ORGANIZATION_SUPER_ADMIN') or hasRole('MEEDL_ADMIN')")
-    public ResponseEntity<ApiResponse<?>> viewLoaneeDetails(@PathVariable String loaneeId,
+    public ResponseEntity<ApiResponse<?>> viewLoaneeDetails(@RequestParam(required = false) String loaneeId,
                                                             @AuthenticationPrincipal Jwt meedlUser) throws MeedlException {
         String userId = meedlUser.getClaimAsString("sub");
         Loanee loanee = loaneeUseCase.viewLoaneeDetails(loaneeId, userId);
-        LoaneeResponse loaneeResponse =
-                loaneeRestMapper.toLoaneeResponse(loanee);
+        LoaneeProfileResponse loaneeResponse =
+                loaneeRestMapper.toLoaneeProfileResponse(loanee);
         log.info("Loanee response: {}", loaneeResponse);
-        ApiResponse<LoaneeResponse> apiResponse = ApiResponse.<LoaneeResponse>builder()
+        ApiResponse<LoaneeProfileResponse> apiResponse = ApiResponse.<LoaneeProfileResponse>builder()
                 .data(loaneeResponse)
                 .message(LOANEE_VIEWED )
                 .statusCode(HttpStatus.OK.name())
@@ -159,7 +165,7 @@ public class LoaneeController {
 
     @GetMapping("cohorts/loanee")
     @PreAuthorize("hasRole('ORGANIZATION_ADMIN') or hasRole('PORTFOLIO_MANAGER') or hasRole('MEEDL_SUPER_ADMIN') " +
-            "or hasRole('ORGANIZATION_SUPER_ADMIN')or hasRole('MEEDL_ADMIN') or hasRole('PORTFOLIO_MANAGER_ASSOCIATE')")
+            "or hasRole('ORGANIZATION_SUPER_ADMIN')or hasRole('MEEDL_ADMIN') or hasRole('PORTFOLIO_MANAGER_ASSOCIATE') or hasRole('LOANEE') ")
     public ResponseEntity<ApiResponse<?>> viewLoaneeInCohort(@RequestParam("cohortId")String cohortId,
                                                              @RequestParam("loaneeId") String loaneeId) throws MeedlException {
         log.info("request that came in cohortID == {} , loaneeId == {}", cohortId, loaneeId);
@@ -337,10 +343,10 @@ public class LoaneeController {
     @GetMapping("all")
     @PreAuthorize("hasRole('PORTFOLIO_MANAGER') or hasRole('MEEDL_ADMIN')  or hasRole('MEEDL_SUPER_ADMIN') or hasRole('PORTFOLIO_MANAGER_ASSOCIATE')" +
                   "or hasRole('ORGANIZATION_ADMIN') or hasRole('ORGANIZATION_SUPER_ADMIN') or hasRole('ORGANIZATION_ASSOCIATE')")
-    public ResponseEntity<ApiResponse<?>> viewAllLoanees( @AuthenticationPrincipal Jwt meedlUser,
-                                                          @RequestParam(name = "pageSize", defaultValue = "10") int pageSize,
-                                                          @RequestParam(name = "pageNumber", defaultValue = "0") int pageNumber) throws MeedlException{
-        Page<LoaneeLoanAggregate> loaneeLoanAggregate  = loaneeUseCase.viewAllLoanee(meedlUser.getClaimAsString("sub"),pageSize,pageNumber);
+    public ResponseEntity<ApiResponse<?>> viewAllLoaneeWithLoan(@AuthenticationPrincipal Jwt meedlUser,
+                                                                @RequestParam(name = "pageSize", defaultValue = "10") int pageSize,
+                                                                @RequestParam(name = "pageNumber", defaultValue = "0") int pageNumber) throws MeedlException{
+        Page<LoaneeLoanAggregate> loaneeLoanAggregate  = loaneeUseCase.viewAllLoaneeWithLoan(meedlUser.getClaimAsString("sub"),pageSize,pageNumber);
         List<LoaneeLoanAggregateResponse> loaneeLoanAggregateResponses =
                 loaneeLoanAggregate.map(loaneeRestMapper::toLoaneeLoanAggregateResponse).stream().toList();
 
@@ -358,10 +364,10 @@ public class LoaneeController {
     @GetMapping("all/search")
     @PreAuthorize("hasRole('PORTFOLIO_MANAGER') or hasRole('MEEDL_ADMIN')  or hasRole('MEEDL_SUPER_ADMIN') or hasRole('PORTFOLIO_MANAGER_ASSOCIATE')" +
                   "or hasRole('ORGANIZATION_ADMIN') or hasRole('ORGANIZATION_SUPER_ADMIN') or hasRole('ORGANIZATION_ASSOCIATE')")
-    public ResponseEntity<ApiResponse<?>> searchAllLoanees(@AuthenticationPrincipal Jwt meedlUser,
-                                                          @RequestParam(name = "name") String name,
-                                                          @RequestParam(name = "pageSize", defaultValue = "10") int pageSize,
-                                                          @RequestParam(name = "pageNumber", defaultValue = "0") int pageNumber) throws MeedlException{
+    public ResponseEntity<ApiResponse<?>> searchAllLoaneeWithLoan(@AuthenticationPrincipal Jwt meedlUser,
+                                                                  @RequestParam(name = "name") String name,
+                                                                  @RequestParam(name = "pageSize", defaultValue = "10") int pageSize,
+                                                                  @RequestParam(name = "pageNumber", defaultValue = "0") int pageNumber) throws MeedlException{
         Loanee loanee = Loanee.builder().loaneeName(name).id(meedlUser.getClaimAsString("sub")).build();
 
         Page<LoaneeLoanAggregate> loaneeLoanAggregate  = loaneeUseCase.searchLoanAggregate(loanee,pageSize,pageNumber);
@@ -374,6 +380,70 @@ public class LoaneeController {
         ApiResponse<PaginatedResponse<LoaneeLoanAggregateResponse>> apiResponse = ApiResponse.<PaginatedResponse<LoaneeLoanAggregateResponse>>builder()
                 .data(loanAggregateResponsePaginatedResponse)
                 .message(LOANEE_RETRIEVED)
+                .statusCode(HttpStatus.OK.toString())
+                .build();
+        return new ResponseEntity<>(apiResponse, HttpStatus.OK);
+    }
+
+
+    @PostMapping("cohort/employment/status")
+    @PreAuthorize("hasRole('ORGANIZATION_ADMIN') or hasRole('ORGANIZATION_SUPER_ADMIN') or hasRole('ORGANIZATION_ASSOCIATE')")
+    public ResponseEntity<ApiResponse<?>> setEmploymentStatus(@RequestParam(name = "employmentStatus") EmploymentStatus employmentStatus,
+                                                              @RequestParam(name = "cohortId") String cohortId,
+                                                              @RequestParam(name = "loaneeId") String loaneeId) throws MeedlException{
+
+        CohortLoanee cohortLoanee = loaneeUseCase.setEmploymentStatus(employmentStatus,cohortId,loaneeId);
+        EmploymentStatusResponse employmentStatusResponse = loaneeRestMapper.mapToEmploymentStatusResponse(cohortLoanee);
+        ApiResponse<EmploymentStatusResponse> apiResponse = ApiResponse.<EmploymentStatusResponse>builder()
+                .data(employmentStatusResponse)
+                .message(EMPLOYMENT_STATUS_UPDATED)
+                .statusCode(HttpStatus.OK.toString())
+                .build();
+        return new ResponseEntity<>(apiResponse, HttpStatus.OK);
+    }
+
+
+    @PostMapping("cohort/training/performance")
+    @PreAuthorize("hasRole('ORGANIZATION_ADMIN') or hasRole('ORGANIZATION_SUPER_ADMIN') or hasRole('ORGANIZATION_ASSOCIATE')")
+    public ResponseEntity<ApiResponse<?>> updateTrainingPerformance(@RequestParam(name = "trainingPerformance") String trainingPerformance,
+                                                                    @RequestParam(name = "cohortId") String cohortId,
+                                                                    @RequestParam(name = "loaneeId") String loaneeId) throws MeedlException {
+
+       String trainingPerformanceLink =  loaneeUseCase.updateTrainingPerformance(trainingPerformance,cohortId,loaneeId);
+       ApiResponse<String> apiResponse = ApiResponse.<String>builder()
+               .data(trainingPerformanceLink)
+               .message(TRAINING_PERFORMANCE_UPDATED)
+               .statusCode(HttpStatus.OK.toString())
+               .build();
+       return new ResponseEntity<>(apiResponse, HttpStatus.OK);
+    }
+
+
+
+    @PostMapping("edit/detail")
+    @PreAuthorize("hasRole('ORGANIZATION_ADMIN') or hasRole('ORGANIZATION_SUPER_ADMIN') or hasRole('ORGANIZATION_ASSOCIATE')")
+    public ResponseEntity<ApiResponse<?>> editLoaneeDetail(@RequestBody @Valid EditLoaneeDetailRequest editLoaneeDetailRequest) throws MeedlException {
+
+        Loanee loanee = loaneeRestMapper.mapToCohortLoanee(editLoaneeDetailRequest);
+        loanee = loaneeUseCase.editLoaneeDetail(loanee);
+        EditLoaneeDetailResponse editLoaneeDetailResponse = loaneeRestMapper.maptToEditLoaneeDetailResponse(loanee);
+        ApiResponse<EditLoaneeDetailResponse> apiResponse = ApiResponse.<EditLoaneeDetailResponse>builder()
+                .data(editLoaneeDetailResponse)
+                .message(LOANEE_DETAIL_EDITED)
+                .statusCode(HttpStatus.OK.toString())
+                .build();
+        return new ResponseEntity<>(apiResponse, HttpStatus.OK);
+    }
+
+    @PostMapping("update/profile")
+    @PreAuthorize("hasRole('LOANEE')")
+    public ResponseEntity<ApiResponse<?>> updateLoaneeProfile(@RequestBody @Valid UpdateLoaneeProfileRequest updateLoaneeProfileRequest,
+                                                        @AuthenticationPrincipal Jwt meedlUser) throws MeedlException {
+        Loanee loanee = loaneeRestMapper.mapUpdateLoaneeProfileToLoanee(updateLoaneeProfileRequest);
+        String response = loaneeUseCase.updateLoaneeProfile(loanee,meedlUser.getClaimAsString("sub"));
+        ApiResponse<String> apiResponse = ApiResponse.<String>builder()
+                .data(response)
+                .message(LOANEE_PROFILE_UPDATED)
                 .statusCode(HttpStatus.OK.toString())
                 .build();
         return new ResponseEntity<>(apiResponse, HttpStatus.OK);

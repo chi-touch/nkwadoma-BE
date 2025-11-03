@@ -5,14 +5,13 @@ import africa.nkwadoma.nkwadoma.domain.enums.constants.CohortMessages;
 import africa.nkwadoma.nkwadoma.domain.enums.constants.ProgramMessages;
 import africa.nkwadoma.nkwadoma.domain.enums.constants.loan.LoaneeMessages;
 import africa.nkwadoma.nkwadoma.domain.enums.loanee.LoaneeStatus;
-import africa.nkwadoma.nkwadoma.domain.enums.loanee.OnboardingMode;
 import africa.nkwadoma.nkwadoma.domain.exceptions.MeedlException;
 import africa.nkwadoma.nkwadoma.domain.exceptions.loan.LoanException;
 import africa.nkwadoma.nkwadoma.domain.model.education.CohortLoanee;
 import africa.nkwadoma.nkwadoma.domain.model.loan.Loanee;
 import africa.nkwadoma.nkwadoma.domain.validation.MeedlValidator;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.persistence.entity.education.CohortLoaneeEntity;
-import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.persistence.mapper.CohortLoaneeMapper;
+import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.mapper.education.CohortLoaneeMapper;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.persistence.repository.education.CohortLoaneeProjection;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.persistence.repository.education.CohortLoaneeRepository;
 import lombok.RequiredArgsConstructor;
@@ -68,14 +67,14 @@ public class CohortLoaneePersistenceAdapter implements CohortLoaneeOutputPort {
     }
 
     @Override
-    public CohortLoanee findCohortLoaneeByProgramIdAndLoaneeId(String programId, String loaneeId) throws MeedlException {
+    public boolean checkIfLoaneeExistInAnActiveCohortInSameProgram(String programId, String loaneeId) throws MeedlException {
         MeedlValidator.validateUUID(loaneeId, LoaneeMessages.INVALID_LOANEE_ID.getMessage());
         MeedlValidator.validateUUID(programId, ProgramMessages.INVALID_PROGRAM_ID.getMessage());
 
-        CohortLoaneeEntity cohortLoaneeEntity =
-                cohortLoaneeRepository.findCohortLoaneeEntityByCohort_ProgramIdAndLoanee_Id(programId,loaneeId);
-        log.info("After finding cohort loanee by program ID  = : {}", cohortLoaneeEntity);
-        return cohortLoaneeMapper.toCohortLoanee(cohortLoaneeEntity);
+        boolean isActiveInAnotherCohort =
+                cohortLoaneeRepository.checkIfLoaneeExistInAnActiveCohortInSameProgram(programId,loaneeId);
+        log.info("is loanee in an active cohort  = : {}",isActiveInAnotherCohort);
+        return isActiveInAnotherCohort;
     }
 
     @Override
@@ -186,4 +185,23 @@ public class CohortLoaneePersistenceAdapter implements CohortLoaneeOutputPort {
                 cohortLoaneeRepository.findCohortLoaneeByLoanId(id);
         return cohortLoaneeMapper.toCohortLoanee(cohortLoaneeEntity);
     }
+
+    @Override
+    public CohortLoanee findByLoaneeAndCohortId(String loaneeId, String cohortId) throws MeedlException {
+        MeedlValidator.validateUUID(loaneeId, LoaneeMessages.INVALID_LOANEE_ID.getMessage());
+        MeedlValidator.validateUUID(cohortId,CohortMessages.INVALID_COHORT_ID.getMessage());
+
+        CohortLoaneeEntity cohortLoaneeEntity = cohortLoaneeRepository.findByCohortIdAndLoaneeId(loaneeId,cohortId);
+        return cohortLoaneeMapper.toCohortLoanee(cohortLoaneeEntity);
+    }
+
+    @Override
+    public List<CohortLoanee> findAllLoaneeInCohortByCohortId(String cohortId) throws MeedlException {
+        MeedlValidator.validateUUID(cohortId,CohortMessages.INVALID_COHORT_ID.getMessage());
+
+        List<CohortLoaneeEntity> cohortLoaneeEntities = cohortLoaneeRepository.findAllCohortLoaneeByCohortId(cohortId);
+        log.info("number of loanee returned is {}", cohortLoaneeEntities.size());
+        return cohortLoaneeEntities.stream().map(cohortLoaneeMapper::toCohortLoanee).collect(Collectors.toList());
+    }
+
 }

@@ -9,6 +9,8 @@ import africa.nkwadoma.nkwadoma.application.ports.output.education.LoaneeOutputP
 import africa.nkwadoma.nkwadoma.application.ports.output.identity.OrganizationIdentityOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.identity.UserIdentityOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.loanmanagement.*;
+import africa.nkwadoma.nkwadoma.application.ports.output.loanmanagement.loanProduct.LoanProductOutputPort;
+import africa.nkwadoma.nkwadoma.application.ports.output.loanmanagement.loanProduct.LoanProductVendorOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.notification.email.AsynchronousMailingOutputPort;
 import africa.nkwadoma.nkwadoma.domain.enums.identity.IdentityRole;
 import africa.nkwadoma.nkwadoma.domain.enums.NotificationFlag;
@@ -25,13 +27,15 @@ import africa.nkwadoma.nkwadoma.domain.model.identity.OrganizationIdentity;
 import africa.nkwadoma.nkwadoma.domain.model.identity.UserIdentity;
 import africa.nkwadoma.nkwadoma.domain.model.loan.*;
 import africa.nkwadoma.nkwadoma.domain.validation.*;
-import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.mapper.loan.*;
+import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.loanmanagement.loanProduct.LoanProductVendorAdapter;
+import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.mapper.loanManagement.*;
 import lombok.*;
 import lombok.extern.slf4j.*;
 import org.apache.commons.lang3.*;
 import org.springframework.data.domain.*;
 import org.springframework.stereotype.*;
 
+import java.math.BigDecimal;
 import java.util.*;
 
 import static africa.nkwadoma.nkwadoma.domain.enums.constants.notification.MeedlNotificationMessages.*;
@@ -57,24 +61,23 @@ public class LoanRequestService implements LoanRequestUseCase {
     private final CohortLoaneeOutputPort cohortLoaneeOutputPort;
     private final LoanReferralOutputPort loanReferralOutputPort;
     private final LoaneeLoanDetailsOutputPort loaneeLoanDetailsOutputPort;
+    private final LoanProductVendorOutputPort loanProductVendorOutputPort;
 
     @Override
     public Page<LoanRequest> viewAllLoanRequests(LoanRequest loanRequest, String userId) throws MeedlException {
         MeedlValidator.validateObjectInstance(loanRequest, LoanMessages.LOAN_REQUEST_MUST_NOT_BE_EMPTY.getMessage());
         MeedlValidator.validatePageNumber(loanRequest.getPageNumber());
         MeedlValidator.validatePageSize(loanRequest.getPageSize());
+        log.info("Request that got into service organizationId == {} programID == {} pageNumber == {} pageSize == {}",
+                loanRequest.getOrganizationId(),loanRequest.getProgramId(),
+                loanRequest.getPageNumber(),loanRequest.getPageSize());
         Page<LoanRequest> loanRequests;
         if (userIdentityOutputPort.findById(userId).getRole().equals(IdentityRole.LOANEE)){
             return loanRequestOutputPort.viewAllLoanRequestForLoanee(userId, loanRequest.getPageNumber(), loanRequest.getPageSize());
+        } else {
+            loanRequests = loanRequestOutputPort.viewAllLoanRequest(loanRequest);
         }
-        if (StringUtils.isNotEmpty(loanRequest.getOrganizationId())) {
-            loanRequests = loanRequestOutputPort.viewAll
-                    (loanRequest.getOrganizationId(), loanRequest.getPageNumber(), loanRequest.getPageSize());
-        }
-        else {
-            loanRequests = loanRequestOutputPort.viewAll(loanRequest.getPageNumber(), loanRequest.getPageSize());
-        }
-        log.info("Loan requests from repository: {}", loanRequests.getContent());
+        log.info("Loan requests from adapter: {}", loanRequests.getContent());
         return loanRequests;
     }
 
@@ -101,12 +104,21 @@ public class LoanRequestService implements LoanRequestUseCase {
     }
 
     @Override
+    public Page<LoanRequest> searchLoanRequest(LoanRequest loanRequest) throws MeedlException {
+        MeedlValidator.validatePageSize(loanRequest.getPageSize());
+        MeedlValidator.validatePageNumber(loanRequest.getPageNumber());
+        log.info("request that got into service {}", loanRequest.getName());
+        return loanRequestOutputPort.searchLoanRequest(loanRequest);
+    }
+
+    @Override
     public LoanRequest respondToLoanRequest(LoanRequest loanRequest) throws MeedlException {
         MeedlValidator.validateObjectInstance(loanRequest, LoanMessages.LOAN_REQUEST_MUST_NOT_BE_EMPTY.getMessage());
         if (loanRequest.getLoanRequestDecision().equals(LoanDecision.ACCEPTED)) {
             loanRequest.validateLoanProductIdAndAmountApproved();
         }
         LoanRequest foundLoanRequest = loanRequestOutputPort.findById(loanRequest.getId());
+
 
         log.info("Loan request retrieved: {}", foundLoanRequest);
 
@@ -126,10 +138,17 @@ public class LoanRequestService implements LoanRequestUseCase {
                 log.error("The loanee for this loan request is not verified. {} \n Onboarding mode is: {}  }", LoanMessages.LOAN_REQUEST_CANNOT_BE_APPROVED.getMessage(), foundLoanRequest.getOnboardingMode());
                 throw new LoanException(LoanMessages.LOAN_REQUEST_CANNOT_BE_APPROVED.getMessage());
             }
+
+
+
+
             updatedLoanRequest = approveLoanRequest(loanRequest, foundLoanRequest);
             updateLoanRequestOnMetrics(foundLoanRequest);
             updateLoaneeLoanDetailInterestRate(updatedLoanRequest);
             LoanOffer loanOffer = loanOfferUseCase.createLoanOffer(updatedLoanRequest);
+
+            subtractAmountOfferFromAmountAvailableToBeOffered(loanOffer);
+
             updatedLoanRequest.setLoanOfferId(loanOffer.getId());
             updatedLoanRequest.setDateTimeOffered(loanOffer.getDateTimeOffered());
 
@@ -156,6 +175,13 @@ public class LoanRequestService implements LoanRequestUseCase {
 
             return loanRequestOutputPort.save(updatedLoanRequest);
         }
+    }
+
+    private void subtractAmountOfferFromAmountAvailableToBeOffered(LoanOffer loanOffer) throws MeedlException {
+        LoanProduct loanProduct = loanOffer.getLoanProduct();
+        loanProduct.setAvailableAmountToBeOffered(loanProduct.getAvailableAmountToBeOffered()
+                .subtract(loanOffer.getAmountApproved()));
+        loanProductOutputPort.save(loanProduct);
     }
 
     private void updateLoaneeLoanDetailInterestRate(LoanRequest updatedLoanRequest) throws MeedlException {
@@ -252,6 +278,11 @@ public class LoanRequestService implements LoanRequestUseCase {
 
         LoanProduct loanProduct = loanProductOutputPort.findById(loanRequest.getLoanProductId());
         log.info("loanProduct is {}", loanProduct);
+
+        if (loanRequest.getLoanAmountApproved().compareTo(loanProduct.getAvailableAmountToBeOffered()) > 0){
+            throw new LoanException("Loan Product amount available to be offered is not enough for the loan request you're approving");
+        }
+
         loanProduct.setTotalNumberOfLoanee(
                 loanProduct.getTotalNumberOfLoanee() + 1
         );
@@ -261,11 +292,24 @@ public class LoanRequestService implements LoanRequestUseCase {
         String loaneeId = foundLoanRequest.getLoaneeId();
 //        foundLoanRequest.setLoaneeId(foundLoanRequest.getLoaneeId());
         foundLoanRequest = loanRequestMapper.updateLoanRequest(loanRequest, foundLoanRequest);
+
+        //additionalVendorFee(foundLoanRequest, loanProduct);
+
         loanRequestOutputPort.save(foundLoanRequest);
         setLoaneeLoanDetailInterestRate(foundLoanRequest, loanProduct);
         foundLoanRequest.setLoanProduct(loanProduct);
         foundLoanRequest.setLoaneeId(loaneeId);
         return foundLoanRequest;
+    }
+
+    private void additionalVendorFee(LoanRequest foundLoanRequest, LoanProduct loanProduct) throws MeedlException {
+        BigDecimal vendorsFee  =
+                loanProductVendorOutputPort.getVendorsByLoanProductId(loanProduct.getId()).stream()
+                        .map(Vendor::getCostOfService)
+                        .reduce(BigDecimal.ZERO,BigDecimal::add);
+        foundLoanRequest.setLoanAmountApproved(foundLoanRequest.getLoanAmountApproved().add(vendorsFee));
+
+        log.info("vendor fees {}",vendorsFee);
     }
 
     private void setLoaneeLoanDetailInterestRate(LoanRequest foundLoanRequest, LoanProduct loanProduct) throws MeedlException {

@@ -29,7 +29,8 @@ public class IdentityVerification {
     private String imageUrl;
     private String email;
     private String token;
-    private String test;
+    private String userId;
+    private UserIdentity userVerifying;
     private IdentityVerificationEnum typeOfIdentity;
 
     public void validate() throws MeedlException {

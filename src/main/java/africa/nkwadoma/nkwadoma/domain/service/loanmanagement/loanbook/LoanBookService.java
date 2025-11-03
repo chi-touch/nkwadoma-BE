@@ -9,12 +9,14 @@ import africa.nkwadoma.nkwadoma.application.ports.output.aes.AesOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.education.*;
 import africa.nkwadoma.nkwadoma.application.ports.output.identity.IdentityManagerOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.identity.UserIdentityOutputPort;
-import africa.nkwadoma.nkwadoma.application.ports.output.loanmanagement.LoanProductOutputPort;
+import africa.nkwadoma.nkwadoma.application.ports.output.loanmanagement.loanProduct.LoanProductOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.loanmanagement.LoanReferralOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.loanmanagement.LoaneeLoanAggregateOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.loanmanagement.LoaneeLoanDetailsOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.meedlportfolio.PortfolioOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.notification.meedlNotification.AsynchronousNotificationOutputPort;
+import africa.nkwadoma.nkwadoma.domain.enums.EmploymentStatus;
+import africa.nkwadoma.nkwadoma.domain.enums.constants.MeedlConstants;
 import africa.nkwadoma.nkwadoma.domain.enums.identity.ActivationStatus;
 import africa.nkwadoma.nkwadoma.domain.enums.identity.IdentityRole;
 import africa.nkwadoma.nkwadoma.domain.enums.constants.CohortMessages;
@@ -227,6 +229,7 @@ public class LoanBookService implements LoanBookUseCase {
                         log.info("loan referral is {}", loanReferral);
                         LoanRequest loanRequest = acceptLoanRequest(cohortLoanee, loanReferral, loanBook);
                         log.info("loan request is {}", loanRequest);
+                        loanRequest.setActorId(loanBook.getActorId());
                         loanRequest.setLoanee(cohortLoanee.getLoanee());
                         acceptLoanOffer(loanRequest);
                         startLoan(loanRequest,cohortLoanee.getLoaneeLoanDetail().getLoanStartDate());
@@ -239,7 +242,12 @@ public class LoanBookService implements LoanBookUseCase {
     private void startLoan(LoanRequest loanRequest, LocalDateTime loanStartDate) throws MeedlException {
         log.info("loan request is {}", loanRequest);
         log.info("The loan start date is {} for user with email {}", loanStartDate, loanRequest.getLoanee().getUserIdentity().getEmail());
-        Loan loan = Loan.builder().loaneeId(loanRequest.getLoanee().getId()).startDate(loanStartDate).loanOfferId(loanRequest.getId()).build();
+        Loan loan = Loan.builder()
+                .loaneeId(loanRequest.getLoanee().getId())
+                .startDate(loanStartDate)
+                .loanOfferId(loanRequest.getId())
+                .actorId(loanRequest.getActorId())
+                .build();
         loanUseCase.startLoan(loan);
         log.info("Loan started for loanee {}", loanRequest.getLoanee().getUserIdentity().getEmail());
     }
@@ -459,6 +467,7 @@ public class LoanBookService implements LoanBookUseCase {
                     .onboardingMode(OnboardingMode.FILE_UPLOADED_FOR_DISBURSED_LOANS)
                     .loanee(loanee)
                     .cohort(cohort)
+                    .employmentStatus(EmploymentStatus.UNEMPLOYED)
                     .createdBy(cohort.getCreatedBy())
                     .createdAt(LocalDateTime.now())
                     .updatedAt(LocalDateTime.now())
@@ -516,7 +525,7 @@ public class LoanBookService implements LoanBookUseCase {
     private void updateMeedlPortfolio(Loanee loanee) throws MeedlException {
         boolean newLoanee =  cohortLoaneeOutputPort.checkIfLoaneeIsNew(loanee.getId());
         if(newLoanee){
-            Portfolio portfolio = Portfolio.builder().portfolioName("Meedl").build();
+            Portfolio portfolio = Portfolio.builder().portfolioName(MeedlConstants.MEEDL).build();
             portfolio = portfolioOutputPort.findPortfolio(portfolio);
             portfolio.setNumberOfLoanees(portfolio.getNumberOfLoanees() + 1);
             portfolioOutputPort.save(portfolio);

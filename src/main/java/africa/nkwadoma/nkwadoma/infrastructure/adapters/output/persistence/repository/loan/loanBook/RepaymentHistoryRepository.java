@@ -1,5 +1,6 @@
 package africa.nkwadoma.nkwadoma.infrastructure.adapters.output.persistence.repository.loan.loanBook;
 
+import africa.nkwadoma.nkwadoma.domain.model.loan.loanBook.RepaymentHistory;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.persistence.entity.loanentity.RepaymentHistoryEntity;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -121,5 +122,54 @@ public interface RepaymentHistoryRepository extends JpaRepository<RepaymentHisto
                     where r.loanee.id = :id and r.cohortId = :cohortId               
         """)
     boolean checkIfLoaneeHaveAnyRepayment( @Param("id") String id, @Param("cohortId") String cohortId);
+
+
+    @Query("""
+    SELECT repayment FROM RepaymentHistoryEntity repayment
+        JOIN CohortLoaneeEntity cohortLoanee ON cohortLoanee.cohort.id = repayment.cohortId AND cohortLoanee.loanee.id = repayment.loanee.id
+        JOIN LoanReferralEntity loanReferral ON loanReferral.cohortLoanee.id = cohortLoanee.id
+        JOIN LoanRequestEntity loanRequest ON loanRequest.id = loanReferral.id
+        JOIN LoanOfferEntity loanOffer ON loanOffer.id = loanRequest.id
+        JOIN LoanEntity loan ON loan.loanOfferId = loanOffer.id
+    WHERE loan.id = :loanId
+        AND (:year IS NULL OR YEAR(repayment.paymentDateTime) = :year)
+        AND (:month IS NULL OR MONTH(repayment.paymentDateTime) = :month)
+""")
+    Page<RepaymentHistoryEntity> findAllByLoanId(@Param("loanId") String loanId,
+                                                 @Param("month") Integer month,
+                                                 @Param("year") Integer year,
+                                                 Pageable pageable);
+
+
+    @Query("""
+        SELECT
+            COALESCE((
+                SELECT CAST(EXTRACT(YEAR FROM repayment.paymentDateTime) AS INTEGER)
+                FROM RepaymentHistoryEntity repayment
+                 join CohortLoaneeEntity cohortLoanee on cohortLoanee.cohort.id = repayment.cohortId and  cohortLoanee.loanee.id = repayment.loanee.id
+                 join LoanReferralEntity loanReferral on loanReferral.cohortLoanee.id = cohortLoanee.id
+                 join LoanRequestEntity loanRequest on loanRequest.id = loanReferral.id
+                 join LoanOfferEntity loanOffer on loanOffer.id = loanRequest.id
+                 join LoanEntity loan on loan.loanOfferId = loanOffer.id
+
+                WHERE loan.id = :loanId
+                ORDER BY repayment.paymentDateTime ASC
+                LIMIT 1
+            ), 0) as firstYear,
+            COALESCE((
+                SELECT CAST(EXTRACT(YEAR FROM repayment.paymentDateTime) AS INTEGER)
+                FROM RepaymentHistoryEntity repayment
+                 join CohortLoaneeEntity cohortLoanee on cohortLoanee.cohort.id = repayment.cohortId and  cohortLoanee.loanee.id = repayment.loanee.id
+                 join LoanReferralEntity loanReferral on loanReferral.cohortLoanee.id = cohortLoanee.id
+                 join LoanRequestEntity loanRequest on loanRequest.id = loanReferral.id
+                 join LoanOfferEntity loanOffer on loanOffer.id = loanRequest.id
+                 join LoanEntity loan on loan.loanOfferId = loanOffer.id
+
+                WHERE loan.id = :loanId
+                ORDER BY repayment.paymentDateTime DESC
+                LIMIT 1
+            ), 0) as lastYear
+    """)
+    Map<String, Integer> getFirstAndLastYearForLoanRepayment(@Param("loanId")String loanId);
 }
 

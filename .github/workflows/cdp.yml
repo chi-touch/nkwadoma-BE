@@ -1,0 +1,110 @@
+name: cdp
+
+on:
+  workflow_call:
+    inputs:
+      image_name: 
+        required: true
+        type: string
+      tag_prefix:
+        type: string
+
+
+jobs:
+  build-and-push-image:
+    name: build and push ocker image
+    runs-on: ${{ vars.RUNNER_OS }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Cache local maven repository
+        uses: actions/cache@v3
+        with:
+          path: ~/.m2
+          key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
+          restore-keys: ${{ runner.os }}-m2
+
+      - name: Get Current Date and Time
+        id: get_datetime
+        run: echo "date=$(date +'%Y%m%d%H%M%S')" >> $GITHUB_OUTPUT
+
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ vars.GHCR_USER }}
+          password: ${{ secrets.GHCR_PUSH_TOKEN }}
+
+      - name: Build and push
+        run: |
+          docker build \
+          -t ${{ vars.DOCKER_IMAGE_NAME }}:${{ steps.get_datetime.outputs.date }} \
+          -t ${{ vars.DOCKER_IMAGE_NAME }}:${{ github.sha }} .
+          docker push -a ${{ vars.DOCKER_IMAGE_NAME }}
+
+  deploy:
+    name: Deploy 
+    runs-on: ${{ vars.RUNNER_OS }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # - name: Set up SSH agent
+      #   uses: webfactory/ssh-agent@v0.9.0
+      #   with:
+      #     ssh-private-key: ${SSH_PRIVATE_KEY} 
+      
+      # - name: Connect via SSH and set Docker Context
+      #   uses: appleboy/ssh-action@master
+      #   with:
+      #     host: ${{ vars.DOCKER_DEPLOY_SERVER }}
+      #     username: ${{ vars.DOCKER_DEPLOY_USER }}
+      #     key: ${{ secrets.DOCKER_DEPLOY_SSH_KEY }}
+      #     script: |
+      #       docker context create ${{ vars.DOCKER_DEPLOY_CONTEXT }} --docker "host=ssh://${{ vars.DOCKER_DEPLOY_USER }}@${{ vars.DOCKER_DEPLOY_SERVER }}"
+      #       docker context use ${{ vars.DOCKER_DEPLOY_CONTEXT }}
+      #       docker stack ls
+     #       # docker stack config -c docker-stack.ym l
+
+      # - name: ssh connect
+      #   uses: arwynfr/actions-docker-context@v2
+      #   with:
+      #     docker_host: 'ssh://${{ vars.DOCKER_DEPLOY_USER }}@${{ vars.DOCKER_DEPLOY_SERVER }}'
+      #     context_name: ${{ vars.DOCKER_DEPLOY_CONTEXT }}
+      #     use_context: true
+      #     # ssh_cert: ${{ secrets.SSH_CERT }}
+      #     ssh_key: ${{ secrets.DOCKER_DEPLOY_SSH_KEY }}
+
+      # - name: Docker Stack Deploy  
+      #   run: |
+      #     export DOCKER_HOST="ssh://${{ vars.DOCKER_DEPLOY_USER }}@${{ vars.DOCKER_DEPLOY_SERVER }},key=keyfile"
+      #     export SSH_PRIVATE_KEY="${{ secrets.DOCKER_DEPLOY_SSH_KEY }}"
+      #     echo "${{ secrets.DOCKER_DEPLOY_SSH_KEY }}" > keyfile
+      #     # docker context create ${{ vars.DOCKER_DEPLOY_CONTEXT }} --docker "host=ssh://${{ vars.DOCKER_DEPLOY_USER }}@${{ vars.DOCKER_DEPLOY_SERVER }},key=keyfile"
+      #     # docker context use ${{ vars.DOCKER_DEPLOY_CONTEXT }}
+      #     docker stack ls
+      #     # echo "SSH_PRIVATE_KEY=${{ secrets.DOCKER_DEPLOY_SSH_KEY }}" >> $GITHUB_ENV
+      #     # echo "SSH_PRIVATE_KEY=${{ secrets.DOCKER_DEPLOY_SSH_KEY }}"
+      #     # ssh-add <(echo "$SSH_PRIVATE_KEY")
+      #     # echo "$SSH_PRIVATE_KEY" | ssh-add - 
+      #     docker context use ${{ vars.DOCKER_DEPLOY_CONTEXT }}
+      #     # docker stack config -c docker-stack.yml
+      # - name: 'Stack Deploy'
+      #   uses: cssnr/stack-deploy-action@v1
+      #   with:
+      #     name: '${{ vars.DOCKER_DEPLOY_CONTEXT }}'
+      #     file: 'docker-stack.yaml'
+      #     host: ${{ vars.DOCKER_DEPLOY_SERVER }}
+      #     port: 22
+      #     user: meedl-deploy
+      #     ssh_key: ${{ secrets.DOCKER_DEPLOY_SSH_KEY }}
+
+
+

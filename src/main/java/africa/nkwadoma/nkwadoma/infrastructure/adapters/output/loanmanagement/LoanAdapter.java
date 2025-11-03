@@ -7,8 +7,9 @@ import africa.nkwadoma.nkwadoma.domain.enums.constants.loan.LoanMessages;
 import africa.nkwadoma.nkwadoma.domain.enums.constants.loan.LoaneeMessages;
 import africa.nkwadoma.nkwadoma.domain.exceptions.MeedlException;
 import africa.nkwadoma.nkwadoma.domain.model.loan.Loan;
+import africa.nkwadoma.nkwadoma.domain.model.loan.LoaneePerformanceReport;
 import africa.nkwadoma.nkwadoma.domain.validation.MeedlValidator;
-import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.mapper.loan.LoanMapper;
+import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.mapper.loanManagement.LoanMapper;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.persistence.entity.loanentity.LoanEntity;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.persistence.repository.loan.*;
 import africa.nkwadoma.nkwadoma.domain.exceptions.loan.LoanException;
@@ -84,25 +85,24 @@ public class LoanAdapter implements LoanOutputPort {
     }
 
     @Override
-    public Page<Loan> searchLoan(String programId, String organizationId, String name, int pageSize, int pageNumber) throws MeedlException {
-        MeedlValidator.validateUUID(programId,ProgramMessages.INVALID_PROGRAM_ID.getMessage());
-        MeedlValidator.validateUUID(organizationId,OrganizationMessages.INVALID_ORGANIZATION_ID.getMessage());
-        MeedlValidator.validatePageSize(pageSize);
-        MeedlValidator.validatePageNumber(pageNumber);
-        Pageable pageRequest = PageRequest.of(pageNumber,pageSize);
+    public Page<Loan> searchLoanByLoaneeName(Loan loan) throws MeedlException {
+        MeedlValidator.validatePageSize(loan.getPageSize());
+        MeedlValidator.validatePageNumber(loan.getPageNumber());
+        Pageable pageRequest = PageRequest.of(loan.getPageNumber(),loan.getPageSize());
         Page<LoanProjection> loanProjectionPage =
-                loanRepository.findAllLoanOfferByLoaneeNameInOrganizationAndProgram(programId,organizationId,name,pageRequest);
+                loanRepository.findAllLoanOfferByLoaneeNameInOrganizationAndProgram(loan.getProgramId(),
+                        loan.getOrganizationId(),loan.getName(),pageRequest);
         Page<Loan> loans =  loanProjectionPage.map(loanMapper::mapProjectionToLoan);
         return loans;
     }
 
     @Override
-    public Page<Loan> findAllLoan(int pageSize , int pageNumber) throws MeedlException {
-        MeedlValidator.validatePageSize(pageSize);
-        MeedlValidator.validatePageNumber(pageNumber);
-        Pageable pageRequest = PageRequest.of(pageNumber,pageSize);
+    public Page<Loan> findAllLoan(Loan loan) throws MeedlException {
+        MeedlValidator.validatePageSize(loan.getPageSize());
+        MeedlValidator.validatePageNumber(loan.getPageNumber());
+        Pageable pageRequest = PageRequest.of(loan.getPageNumber(),loan.getPageSize());
         Page<LoanProjection> loanProjectionPage =
-                loanRepository.findAllLoan(pageRequest);
+                loanRepository.findAllLoan(loan.getOrganizationId(),loan.getProgramId(),pageRequest);
         Page<Loan> loans =  loanProjectionPage.map(loanMapper::mapProjectionToLoan);
         return loans;
     }
@@ -121,7 +121,7 @@ public class LoanAdapter implements LoanOutputPort {
     }
 
     @Override
-    public String findLoanReferal(String id) throws MeedlException {
+    public String findLoanReferral(String id) throws MeedlException {
         MeedlValidator.validateUUID(id,"Loan id cannot be empty");
 
         log.info("Find loan referrer by loan id {}", id);
@@ -132,7 +132,7 @@ public class LoanAdapter implements LoanOutputPort {
     }
 
     @Override
-    public Page<Loan> findAllLoanDisburedToLoanee(String id, int pageNumber, int pageSize) throws MeedlException {
+    public Page<Loan> findAllLoanDisbursedToLoanee(String id, int pageNumber, int pageSize) throws MeedlException {
         MeedlValidator.validateUUID(id, UserMessages.INVALID_USER_ID.getMessage());
         MeedlValidator.validatePageSize(pageSize);
         MeedlValidator.validatePageNumber(pageNumber);
@@ -143,7 +143,7 @@ public class LoanAdapter implements LoanOutputPort {
     }
 
     @Override
-    public Page<Loan> findAllLoanDisburedToLoaneeByLoaneeId(String loaneeId, int pageSize, int pageNumber) throws MeedlException {
+    public Page<Loan> findAllLoanDisbursedToLoaneeByLoaneeId(String loaneeId, int pageSize, int pageNumber) throws MeedlException {
         log.info("request  got here loaneeID = {} pageNumber == {}  pageSize == {}", loaneeId, pageNumber, pageSize);
         MeedlValidator.validateUUID(loaneeId, LoaneeMessages.INVALID_LOANEE_ID.getMessage());
         MeedlValidator.validatePageSize(pageSize);
@@ -185,4 +185,47 @@ public class LoanAdapter implements LoanOutputPort {
         MeedlValidator.validateUUID(id,"Loan offer id cannot be empty");
         return loanRepository.checkIfLoanHasStartedForLoanOffer(id);
     }
+
+    @Override
+    public Page<Loan> viewAllLoanProgress(String id, int pageSize, int pageNumber) throws MeedlException {
+        MeedlValidator.validateUUID(id,LoaneeMessages.INVALID_LOANEE_ID.getMessage());
+        MeedlValidator.validatePageSize(pageSize);
+        MeedlValidator.validatePageNumber(pageNumber);
+
+        Pageable pageRequest = PageRequest.of(pageNumber,pageSize);
+
+        Page<LoanProjection> loanProjection =
+                loanRepository.findAllLoanProgress(id,pageRequest);
+
+        return loanProjection.map(loanMapper::mapProjectionToLoan);
+    }
+
+    @Override
+    public Page<Loan> searchAllLoanProgress(Loan loan) throws MeedlException {
+        MeedlValidator.validateUUID(loan.getLoaneeId(),LoaneeMessages.INVALID_LOANEE_ID.getMessage());
+        MeedlValidator.validatePageSize(loan.getPageSize());
+        MeedlValidator.validatePageNumber(loan.getPageNumber());
+
+        Pageable pageRequest = PageRequest.of(loan.getPageNumber(),loan.getPageSize());
+
+        Page<LoanProjection> loanProjection =
+                loanRepository.searchLoanProgressByOrganizationName(loan.getLoaneeId(),loan.getOrganizationName(),pageRequest);
+
+        return loanProjection.map(loanMapper::mapProjectionToLoan);
+    }
+
+    @Override
+    public Loan viewLoanProgress(String loanProgressId) throws MeedlException {
+        MeedlValidator.validateUUID(loanProgressId,"Loan offer id cannot be empty or invalid");
+
+        LoanProjection loanProjection = loanRepository.findLoanProgress(loanProgressId);
+        return loanMapper.mapProjectionToLoan(loanProjection);
+    }
+
+    @Override
+    public boolean checkIfThisIsLoaneeFirstLoan(String id) throws MeedlException {
+        MeedlValidator.validateUUID(id,"Loanee id cannot be empty or invalid");
+        return loanRepository.checkIfThisIsLoaneeFirstLoan(id);
+    }
+
 }

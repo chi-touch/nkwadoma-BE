@@ -2,11 +2,11 @@ package africa.nkwadoma.nkwadoma.domain.service.notification;
 
 import africa.nkwadoma.nkwadoma.application.ports.input.notification.*;
 import africa.nkwadoma.nkwadoma.application.ports.input.meedlnotification.MeedlNotificationUsecase;
-import africa.nkwadoma.nkwadoma.application.ports.output.aes.AesOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.notification.email.EmailOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.identity.UserIdentityOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.notification.email.EmailTokenOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.notification.meedlNotification.MeedlNotificationOutputPort;
+import africa.nkwadoma.nkwadoma.domain.enums.constants.MeedlConstants;
 import africa.nkwadoma.nkwadoma.domain.enums.constants.MeedlMessages;
 import africa.nkwadoma.nkwadoma.domain.enums.constants.identity.UserMessages;
 import africa.nkwadoma.nkwadoma.domain.enums.constants.investmentVehicle.FinancierMessages;
@@ -26,7 +26,6 @@ import africa.nkwadoma.nkwadoma.domain.validation.MeedlValidator;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.message.*;
 import lombok.*;
 import lombok.extern.slf4j.*;
-import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.thymeleaf.context.*;
@@ -44,16 +43,19 @@ import static africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.messag
 public class NotificationService implements OrganizationEmployeeEmailUseCase, SendColleagueEmailUseCase ,
         LoaneeEmailUsecase, MeedlNotificationUsecase, FinancierEmailUseCase, UserEmailUseCase {
     private final EmailOutputPort emailOutputPort;
-    private final AesOutputPort tokenUtils;
     private final EmailTokenOutputPort emailTokenManager;
     private final UserIdentityOutputPort userIdentityOutputPort;
     private final MeedlNotificationOutputPort meedlNotificationOutputPort;
-    @Value("${FRONTEND_URL}")
-    private String baseUrl;
+    @Value("${cors-origins}")
+    private String[] frontendBaseUrl;
+
+    private String getFrontendBaseUrl(){
+        return frontendBaseUrl[0];
+    }
 
     @Override
-    public void sendEmail(UserIdentity userIdentity) throws MeedlException {
-        Context context = emailOutputPort.getNameAndLinkContext(getLink(userIdentity), userIdentity.getFirstName());
+    public void sendEmail(UserIdentity userIdentity, String organizationName) throws MeedlException {
+        Context context = emailOutputPort.getOrganizationNameAndUserNameAndLinkContext(getLink(userIdentity), userIdentity.getFirstName(), organizationName);
         Email email = Email.builder()
                 .context(context)
                 .subject(EMAIL_INVITATION_SUBJECT.getMessage())
@@ -67,7 +69,7 @@ public class NotificationService implements OrganizationEmployeeEmailUseCase, Se
 
     @Override
     public void sendForgotPasswordEmail(UserIdentity userIdentity) throws MeedlException {
-        Context context = emailOutputPort.getNameAndLinkContext(getForgotPasswordLink(userIdentity),userIdentity.getFirstName());
+        Context context = emailOutputPort.getUserFirstNameAndLinkContext(getForgotPasswordLink(userIdentity),userIdentity.getFirstName());
         Email email = Email.builder()
                 .context(context)
                 .subject(RESET_PASSWORD.getMessage())
@@ -97,13 +99,21 @@ public class NotificationService implements OrganizationEmployeeEmailUseCase, Se
     @Override
     public void sendColleagueEmail(String organizationName,UserIdentity userIdentity) throws MeedlException {
         Context context = emailOutputPort.getNameAndLinkContextAndIndustryName(getLink(userIdentity),
-                                                                               userIdentity.getFirstName(),
+                                                                                userIdentity,
                                                                                 organizationName);
+        String template = "";
+        log.info("Notification service user role {}", userIdentity.getRole());
+        if (organizationName.equalsIgnoreCase(MeedlConstants.MEEDL)){
+            template = MEEDL_COLLEAGUE_INVITATION_TEMPLATE.getMessage();
+        }else {
+            template = ORGANIZATION_COLLEAGUE_INVITATION_TEMPLATE.getMessage();
+        }
+        log.info("Template for email : {}", template);
         Email email = Email.builder()
                 .context(context)
                 .subject(EMAIL_INVITATION_SUBJECT.getMessage())
                 .to(userIdentity.getEmail())
-                .template(COLLEAGUE_INVITATION_TEMPLATE.getMessage())
+                .template(template)
                 .firstName(userIdentity.getFirstName())
                 .build();
         sendMail(userIdentity, email);
@@ -112,24 +122,24 @@ public class NotificationService implements OrganizationEmployeeEmailUseCase, Se
     private String getForgotPasswordLink(UserIdentity userIdentity) throws MeedlException {
         String token = emailTokenManager.generateToken(userIdentity.getEmail());
         log.info("Generated token {}", token);
-        log.info("url {}", baseUrl + RESET_PASSWORD_URL+ token);
-        return baseUrl + RESET_PASSWORD_URL+ token;
+        log.info("url {}", getFrontendBaseUrl() + RESET_PASSWORD_URL+ token);
+        return getFrontendBaseUrl() + RESET_PASSWORD_URL+ token;
     }
     private String getLink(UserIdentity userIdentity) throws MeedlException {
         String token = emailTokenManager.generateToken(userIdentity.getEmail());
         log.info("Generated token {}", token);
-        return baseUrl + CREATE_PASSWORD_URL + token;
+        return getFrontendBaseUrl() + CREATE_PASSWORD_URL + token;
     }
 
     private String getLoanOfferLink(String loanOfferId) {
         log.info("Loan offer ID: {}", loanOfferId);
-        return baseUrl + UrlConstant.VIEW_LOAN_OFFER_URL + loanOfferId;
+        return getFrontendBaseUrl() + UrlConstant.VIEW_LOAN_OFFER_URL + loanOfferId;
     }
     
 
     private String getLinkForLoanReferral(UserIdentity userIdentity, String loaneeReferralId) throws MeedlException {
         String token = emailTokenManager.generateToken(userIdentity.getEmail(),loaneeReferralId);
-        return baseUrl + LOANEE_OVERVIEW + token ;
+        return getFrontendBaseUrl() + LOANEE_OVERVIEW + token ;
     }
 
     private void sendMail(UserIdentity userIdentity, Email email) {
@@ -142,6 +152,7 @@ public class NotificationService implements OrganizationEmployeeEmailUseCase, Se
 
     @Override
     public void referLoaneeEmail(String loanReferralId,Loanee loanee) throws MeedlException {
+        log.info("Referred by should be an organization : {}", loanee.getReferredBy());
         Context context = emailOutputPort.getNameAndLinkContextAndIndustryNameAndLoanReferralId(getLink(loanee.getUserIdentity()),
                                                             loanReferralId,
                                                             loanee.getUserIdentity().getFirstName(),
@@ -158,6 +169,7 @@ public class NotificationService implements OrganizationEmployeeEmailUseCase, Se
 
     @Override
     public void inviteLoaneeEmail(String cohortLoaneeId, Loanee loanee) throws MeedlException {
+        log.info("Referred by should be an organization, invite loanee email---> : {}", loanee.getReferredBy());
         Context context = emailOutputPort.getNameAndLinkContextAndIndustryNameAndCohortLoaneeId(getLink(loanee.getUserIdentity()),
                 cohortLoaneeId,
                 loanee.getUserIdentity().getFirstName(),
@@ -177,7 +189,7 @@ public class NotificationService implements OrganizationEmployeeEmailUseCase, Se
 
     @Override
     public void sendLoaneeHasBeenReferEmail(UserIdentity userIdentity) throws MeedlException {
-        Context context = emailOutputPort.getNameAndLinkContext(getLink(userIdentity),userIdentity.getFirstName());
+        Context context = emailOutputPort.getUserFirstNameAndLinkContext(getLink(userIdentity),userIdentity.getFirstName());
         Email email = Email.builder()
                 .context(context)
                 .subject(LoaneeMessages.LOANEE_HAS_BEEN_REFERRED.getMessage())
@@ -203,6 +215,20 @@ public class NotificationService implements OrganizationEmployeeEmailUseCase, Se
                 .build();
 
         sendMail(loanRequest.getUserIdentity(), email);
+    }
+
+    @Override
+    public void sendLoaneeLoanStartEmail(Loan savedLoan) throws MeedlException {
+        UserIdentity userIdentity = savedLoan.getLoanee().getUserIdentity();
+        Context context = emailOutputPort.getLoaneeStartLoanContextLink(getLink(userIdentity),savedLoan);
+        Email email = Email.builder()
+                .context(context)
+                .subject(LoaneeMessages.LOAN_HAS_STARTED.getMessage())
+                .to(userIdentity.getEmail())
+                .template(LoaneeMessages.START_LOAN.getMessage())
+                .firstName(userIdentity.getFirstName())
+                .build();
+        sendMail(userIdentity,email);
     }
 
     @Override
@@ -242,8 +268,9 @@ public class NotificationService implements OrganizationEmployeeEmailUseCase, Se
     public MeedlNotification sendNotification(MeedlNotification meedlNotification) throws MeedlException {
         meedlNotification.setTimestamp(LocalDateTime.now());
         meedlNotification.validate();
-        UserIdentity userIdentity = userIdentityOutputPort.findById(meedlNotification.getUser().getId());
-        if (ObjectUtils.isEmpty(userIdentity)) {
+        boolean userExistById = userIdentityOutputPort.existById(meedlNotification.getUser().getId());
+        if (!userExistById) {
+            log.error("User doesn't exist by id {} when trying to send notification", meedlNotification.getUser().getId());
             throw new MeedlNotificationException("Un-Existing user cannot receive notification");
         }
         log.info("is read at the point of sending notification {}",meedlNotification.isRead());
@@ -316,7 +343,7 @@ public class NotificationService implements OrganizationEmployeeEmailUseCase, Se
 
     @Override
     public void inviteIndividualFinancierToPlatform(UserIdentity userIdentity) throws MeedlException {
-        Context context = emailOutputPort.getNameAndLinkContext(getLink(userIdentity),userIdentity.getFirstName());
+        Context context = emailOutputPort.getUserFirstNameAndLinkContext(getLink(userIdentity),userIdentity.getFirstName());
         Email email = buildEmail(userIdentity, context,
                 FinancierMessages.FINANCIER_INVITE_TO_PLATFORM_TITLE.getMessage(),
                 FinancierMessages.INDIVIDUAL_FINANCIER_INVITE_TO_PLATFORM.getMessage());
@@ -357,7 +384,7 @@ public class NotificationService implements OrganizationEmployeeEmailUseCase, Se
     private String getLinkFinancierToVehicle(UserIdentity userIdentity, InvestmentVehicle investmentVehicle) throws MeedlException {
         String token = emailTokenManager.generateToken(userIdentity.getEmail());
         log.info("Generated token for inviting financier to vehicle: {}", token);
-        return baseUrl + CREATE_PASSWORD_URL + token + "?investmentVehicleId=" + investmentVehicle.getId();
+        return getFrontendBaseUrl() + CREATE_PASSWORD_URL + token + "?investmentVehicleId=" + investmentVehicle.getId();
     }
 
     @Override
@@ -392,7 +419,7 @@ public class NotificationService implements OrganizationEmployeeEmailUseCase, Se
     }
     @Override
     public void sendReactivatedUserEmailNotification(UserIdentity userIdentity) {
-        String loginLink = baseUrl + LOGIN_URL;
+        String loginLink = getFrontendBaseUrl() + LOGIN_URL;
         Context context = emailOutputPort.getNameAndReactivationReasonContext(loginLink, userIdentity.getFirstName(), userIdentity.getReactivationReason());
         Email email = buildEmail(userIdentity, context,
                 UserMessages.USER_HAS_BEEN_REACTIVATED.getMessage(),

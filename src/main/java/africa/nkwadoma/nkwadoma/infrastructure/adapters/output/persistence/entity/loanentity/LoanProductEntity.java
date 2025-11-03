@@ -2,12 +2,10 @@ package africa.nkwadoma.nkwadoma.infrastructure.adapters.output.persistence.enti
 
 
 import africa.nkwadoma.nkwadoma.domain.enums.identity.ActivationStatus;
-import africa.nkwadoma.nkwadoma.domain.enums.investmentvehicle.InvestmentVehicleDesignation;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Size;
 import lombok.*;
 import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.annotations.Type;
 import org.hibernate.annotations.UuidGenerator;
 import org.hibernate.type.SqlTypes;
 
@@ -15,7 +13,6 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 
 @ToString
 @Setter
@@ -42,6 +39,8 @@ public class LoanProductEntity {
     private BigDecimal obligorLoanLimit;
     private BigDecimal loanProductSize = BigDecimal.ZERO;
     private BigDecimal totalAmountAvailable = BigDecimal.ZERO;
+    private BigDecimal availableAmountToBeDisbursed = BigDecimal.ZERO;
+    private BigDecimal availableAmountToBeOffered = BigDecimal.ZERO;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     private BigDecimal totalAmountEarned = BigDecimal.ZERO;

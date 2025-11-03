@@ -89,6 +89,7 @@ public class MeedlValidator {
 
     public static void validateBigDecimalDataElement(BigDecimal dataElement, String message) throws MeedlException {
         if (dataElement == null) {
+            log.error("{}", MeedlMessages.EMPTY_INPUT_FIELD_ERROR.getMessage());
             throw new MeedlException(message);
         }
     }
@@ -239,17 +240,21 @@ public class MeedlValidator {
     }
 
     public static void validateNegativeAmount(BigDecimal itemAmount,String message) throws MeedlException {
-        MeedlValidator.validateBigDecimalDataElement(itemAmount);
+        MeedlValidator.validateBigDecimalDataElement(itemAmount, message);
         if (itemAmount.compareTo(BigDecimal.ZERO) < 0) {
             log.info("{} --- {}",LoaneeLoanBreakdownMessages.AMOUNT_CANNOT_BE_LESS_THAN_ZERO.getMessage(),itemAmount);
-            throw new MeedlException(message+" "+LoaneeLoanBreakdownMessages.AMOUNT_CANNOT_BE_LESS_THAN_ZERO.getMessage());
+            throw new MeedlException(message
+                    +" "+LoaneeLoanBreakdownMessages.AMOUNT_CANNOT_BE_LESS_THAN_ZERO.getMessage()
+            );
         }
     }
 
     public static void validateLoanBreakdowns(List<LoanBreakdown> loanBreakdowns) throws MeedlException {
-        MeedlValidator.validateObjectInstance(loanBreakdowns, LoanMessages.LOAN_BREAK_DOWN_CANNOT_BE_EMPTY.getMessage());
-        for(LoanBreakdown loanBreakdown : loanBreakdowns){
-            loanBreakdown.validate();
+        if (!loanBreakdowns.isEmpty()) {
+            MeedlValidator.validateObjectInstance(loanBreakdowns, LoanMessages.LOAN_BREAK_DOWN_CANNOT_BE_EMPTY.getMessage());
+            for (LoanBreakdown loanBreakdown : loanBreakdowns) {
+                loanBreakdown.validate();
+            }
         }
     }
 
@@ -283,6 +288,11 @@ public class MeedlValidator {
         }
         if (bankAccountNumber.length() < 10 || bankAccountNumber.length() > 15){
             throw new MeedlException("Bank account number cannot be less than ten or greater than fifteen");
+        }
+        boolean patternMatches = Pattern.compile(MeedlPatterns.ACCOUNT_NUMBER_PATTERN).matcher(bankAccountNumber).matches();
+        if (!patternMatches) {
+            log.info("Account number doesn't match pattern: {}", bankAccountNumber);
+            throw new MeedlException("Account number doesn't match pattern");
         }
     }
 
@@ -330,6 +340,12 @@ public class MeedlValidator {
     public static void validateActivationSatus(ActivationStatus activationStatus) throws MeedlException {
         if (!activationStatus.equals(ActivationStatus.APPROVED) && !activationStatus.equals(ActivationStatus.DECLINED)){
             throw new MeedlException(IdentityMessages.RESPONSE_FOR_INVITATION_CAN_EITHER_APPROVED_OR_DECLINED.getMessage());
+        }
+    }
+
+    public static void validatePositiveNumber(int number, String message) throws MeedlException {
+        if (number <= 0){
+            throw new MeedlException(message);
         }
     }
 }

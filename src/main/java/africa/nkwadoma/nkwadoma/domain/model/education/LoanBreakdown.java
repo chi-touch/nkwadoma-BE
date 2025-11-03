@@ -23,4 +23,13 @@ public class LoanBreakdown {
         MeedlValidator.validateNegativeAmount(itemAmount,"Item");
         MeedlValidator.validateObjectName(itemName,"Item name cannot be empty","Item");
     }
+
+    public LoanBreakdown toLoanBreakDown() {
+        LoanBreakdown loanBreakdown = new LoanBreakdown();
+        loanBreakdown.setLoanBreakdownId(loanBreakdownId);
+        loanBreakdown.setItemName(itemName);
+        loanBreakdown.setItemAmount(itemAmount);
+        loanBreakdown.setCurrency(currency);
+        return loanBreakdown;
+    }
 }

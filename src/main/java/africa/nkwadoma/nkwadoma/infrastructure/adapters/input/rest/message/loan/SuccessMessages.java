@@ -14,8 +14,15 @@ public class SuccessMessages {
     public static final String LOANEE_DROPOUT = "Loanee has been dropped out";
     public static final String LOANEE_DROPOUT_REQUEST_SENT = "Loanee dropout request sent";
     public static final String ALL_PAYMENT_HISTORY = "Repayment history retrieved successfully";
+    public static final String PAYMENT_HISTORY_FOR_A_LOAN = "Repayment history retrieved for a loan";
     public static final String YEAR_RANGE_RETRIEVED = "Repayment history year range retrieved";
     public static final String LOANEE_DEAILS_IN_A_COHORT = "Loanee details in a cohort";
     public static final String LOANEE_LOAN_DETAIL_VIEW = "Loanee loan details viewed successfully";
     public static final String LOAN_AMOUNT_SUMMARY = "total loan amount";
+    public static final String EMPLOYMENT_STATUS_UPDATED = "Employment status updated successfully";
+    public static final String TRAINING_PERFORMANCE_UPDATED = "Training performance updated successfully";
+    public static final String LOANEE_DETAIL_EDITED = "Loanee details edited successfully";
+    public static final String LOANEE_PROFILE_UPDATED = "Loanee proflie updated successfully";
+    public static final String REPAYMENT_SIMULATION = "Repayment simulation done";
+    public static final String REPAYMENT_SCHEDULE = "Repayment schedule done";
 }

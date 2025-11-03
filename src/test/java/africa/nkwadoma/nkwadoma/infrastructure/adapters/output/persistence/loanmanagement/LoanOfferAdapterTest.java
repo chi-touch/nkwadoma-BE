@@ -8,6 +8,7 @@ import africa.nkwadoma.nkwadoma.application.ports.output.identity.OrganizationEm
 import africa.nkwadoma.nkwadoma.application.ports.output.identity.OrganizationIdentityOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.identity.UserIdentityOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.loanmanagement.*;
+import africa.nkwadoma.nkwadoma.application.ports.output.loanmanagement.loanProduct.LoanProductOutputPort;
 import africa.nkwadoma.nkwadoma.domain.enums.identity.IdentityRole;
 import africa.nkwadoma.nkwadoma.domain.enums.loanenums.LoanReferralStatus;
 import africa.nkwadoma.nkwadoma.domain.exceptions.MeedlException;
@@ -36,8 +37,6 @@ import static org.junit.jupiter.api.Assertions.*;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @Slf4j
 public class LoanOfferAdapterTest {
-    //TOdo Coming back to write proper test
-
     @Autowired
     private CohortLoaneeOutputPort cohortLoaneeOutputPort;
     private CohortLoanee cohortLoanee;
@@ -80,10 +79,6 @@ public class LoanOfferAdapterTest {
     private LoanProduct loanProduct;
     @Autowired
     private LoanProductOutputPort loanProductOutputPort;
-    @Autowired
-    private VendorEntityRepository vendorEntityRepository;
-    @Autowired
-    private LoanProductVendorRepository loanProductVendorRepository;
     private int pageSize = 10;
     private int pageNumber = 0;
 
@@ -253,12 +248,74 @@ public class LoanOfferAdapterTest {
     }
 
 
+    @Order(4)
+    @Test
+    void searchLoanOffer() {
+        loanOffer.setPageNumber(pageNumber);
+        loanOffer.setPageSize(pageSize);
+        loanOffer.setName("john");
+        Page<LoanOffer> loanOffers = Page.empty();
+        try {
+            loanOffers = loanOfferOutputPort.searchLoanOffer(loanOffer);
+        }catch (MeedlException exception){
+            log.info("Failed to search loan Offer {}", exception.getMessage());
+        }
+        assertEquals(1,loanOffers.getTotalElements());
+    }
+
+    @Order(5)
+    @Test
+    void searchLoanOfferByOrganization() {
+        loanOffer.setPageNumber(pageNumber);
+        loanOffer.setPageSize(pageSize);
+        loanOffer.setName("john");
+        loanOffer.setOrganizationId(organizationIdentity.getId());
+        Page<LoanOffer> loanOffers = Page.empty();
+        try {
+            loanOffers = loanOfferOutputPort.searchLoanOffer(loanOffer);
+        }catch (MeedlException exception){
+            log.info("Failed to search loan Offer {}", exception.getMessage());
+        }
+        assertEquals(1,loanOffers.getTotalElements());
+    }
+
+    @Order(6)
+    @Test
+    void searchLoanOfferByOrganizationIdAndProgramId() {
+        loanOffer.setPageNumber(pageNumber);
+        loanOffer.setPageSize(pageSize);
+        loanOffer.setName("john");
+        loanOffer.setOrganizationId(organizationIdentity.getId());
+        loanOffer.setProgramId(program.getId());
+        Page<LoanOffer> loanOffers = Page.empty();
+        try {
+            loanOffers = loanOfferOutputPort.searchLoanOffer(loanOffer);
+        }catch (MeedlException exception){
+            log.info("Failed to search loan Offer {}", exception.getMessage());
+        }
+        assertEquals(1,loanOffers.getTotalElements());
+    }
+
+    @Order(7)
+    @Test
+    void searchLoanOfferByWrongOrganizationId() {
+        loanOffer.setPageNumber(pageNumber);
+        loanOffer.setPageSize(pageSize);
+        loanOffer.setName("john");
+        loanOffer.setOrganizationId(program.getId());
+        Page<LoanOffer> loanOffers = Page.empty();
+        try {
+            loanOffers = loanOfferOutputPort.searchLoanOffer(loanOffer);
+        }catch (MeedlException exception){
+            log.info("Failed to search loan Offer {}", exception.getMessage());
+        }
+        assertEquals(0,loanOffers.getTotalElements());
+    }
+
+
 
     @AfterAll
     void cleanUp() throws MeedlException {
-        VendorEntity foundGemsVendorEntity = vendorEntityRepository.findByVendorName(loanProduct.getVendors().get(0).getVendorName());
-        loanProductVendorRepository.deleteByVendorEntityId((foundGemsVendorEntity.getId()));
-        vendorEntityRepository.deleteById(foundGemsVendorEntity.getId());
         loanOfferOutputPort.deleteLoanOfferById(loanReferralId);
         loanProductOutputPort.deleteById(loanProduct.getId());
 

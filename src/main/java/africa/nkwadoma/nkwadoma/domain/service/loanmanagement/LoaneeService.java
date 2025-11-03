@@ -10,10 +10,12 @@ import africa.nkwadoma.nkwadoma.application.ports.output.identity.OrganizationEm
 import africa.nkwadoma.nkwadoma.application.ports.output.identity.OrganizationIdentityOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.identity.UserIdentityOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.loanmanagement.*;
+import africa.nkwadoma.nkwadoma.application.ports.output.loanmanagement.loanProduct.LoanProductOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.meedlportfolio.PortfolioOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.notification.email.AsynchronousMailingOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.notification.meedlNotification.AsynchronousNotificationOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.notification.meedlNotification.MeedlNotificationOutputPort;
+import africa.nkwadoma.nkwadoma.domain.enums.EmploymentStatus;
 import africa.nkwadoma.nkwadoma.domain.enums.identity.ActivationStatus;
 import africa.nkwadoma.nkwadoma.domain.enums.CohortStatus;
 import africa.nkwadoma.nkwadoma.domain.enums.identity.IdentityRole;
@@ -25,16 +27,16 @@ import africa.nkwadoma.nkwadoma.domain.enums.constants.loan.LoanMessages;
 import africa.nkwadoma.nkwadoma.domain.enums.constants.loan.LoaneeMessages;
 import africa.nkwadoma.nkwadoma.domain.enums.constants.notification.MeedlNotificationMessages;
 import africa.nkwadoma.nkwadoma.domain.enums.loanenums.LoanReferralStatus;
+import africa.nkwadoma.nkwadoma.domain.enums.loanenums.LoanRequestStatus;
 import africa.nkwadoma.nkwadoma.domain.enums.loanenums.LoanStatus;
 import africa.nkwadoma.nkwadoma.domain.enums.loanee.LoaneeStatus;
 import africa.nkwadoma.nkwadoma.domain.enums.loanee.OnboardingMode;
 import africa.nkwadoma.nkwadoma.domain.enums.loanee.UploadedStatus;
+import africa.nkwadoma.nkwadoma.domain.exceptions.IdentityException;
 import africa.nkwadoma.nkwadoma.domain.exceptions.MeedlException;
+import africa.nkwadoma.nkwadoma.domain.exceptions.ResourceNotFoundException;
 import africa.nkwadoma.nkwadoma.domain.exceptions.education.EducationException;
-import africa.nkwadoma.nkwadoma.domain.model.education.Cohort;
-import africa.nkwadoma.nkwadoma.domain.model.education.CohortLoanee;
-import africa.nkwadoma.nkwadoma.domain.model.education.InstituteMetrics;
-import africa.nkwadoma.nkwadoma.domain.model.education.Program;
+import africa.nkwadoma.nkwadoma.domain.model.education.*;
 import africa.nkwadoma.nkwadoma.domain.model.identity.OrganizationEmployeeIdentity;
 import africa.nkwadoma.nkwadoma.domain.model.identity.OrganizationIdentity;
 import africa.nkwadoma.nkwadoma.domain.model.identity.UserIdentity;
@@ -44,6 +46,7 @@ import africa.nkwadoma.nkwadoma.domain.model.notification.MeedlNotification;
 import africa.nkwadoma.nkwadoma.domain.validation.MeedlValidator;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.aes.TokenUtils;
 import africa.nkwadoma.nkwadoma.domain.exceptions.loan.LoanException;
+import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.mapper.identity.UserIdentityMapper;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
@@ -94,6 +97,9 @@ public class LoaneeService implements LoaneeUseCase {
     private final LoaneeLoanAggregateOutputPort loaneeLoanAggregateOutputPort;
     private final InstituteMetricsOutputPort instituteMetricsOutputPort;
     private final PortfolioOutputPort portfolioOutputPort;
+    private final UserIdentityMapper userIdentityMapper;
+    private final LoanBreakdownOutputPort loanBreakdownOutputPort;
+    private final LoanRequestOutputPort loanRequestOutputPort;
 
 
     @Override
@@ -189,6 +195,8 @@ public class LoaneeService implements LoaneeUseCase {
         saveLoaneeLoanBreakdowns(loanee, cohortLoanee);
         updateCohortValues(cohort);
         updateMeedlPortfolio(cohortLoanee.getLoanee());
+        cohortLoanee.getLoanee().setCohortId(cohort.getId());
+        cohortLoanee.getLoanee().setLoaneeLoanDetail(cohortLoanee.getLoaneeLoanDetail());
         return cohortLoanee.getLoanee();
     }
 
@@ -196,7 +204,7 @@ public class LoaneeService implements LoaneeUseCase {
        boolean newLoanee =  cohortLoaneeOutputPort.checkIfLoaneeIsNew(loanee.getId());
        log.info("is this a new loanee = {}", newLoanee);
        if(newLoanee){
-           Portfolio portfolio = Portfolio.builder().portfolioName("Meedl").build();
+           Portfolio portfolio = Portfolio.builder().portfolioName(MeedlConstants.MEEDL).build();
            portfolio = portfolioOutputPort.findPortfolio(portfolio);
            portfolio.setNumberOfLoanees(portfolio.getNumberOfLoanees() + 1);
            portfolioOutputPort.save(portfolio);
@@ -270,6 +278,7 @@ public class LoaneeService implements LoaneeUseCase {
                 .cohort(cohort)
                 .loanee(loanee)
                 .loaneeStatus(LoaneeStatus.ADDED)
+                .employmentStatus(EmploymentStatus.UNEMPLOYED)
                 .build();
         LoaneeLoanDetail loaneeLoanDetail = saveLoaneeLoanDetails(loanee.getLoaneeLoanDetail());
         cohortLoanee.setLoaneeLoanDetail(loaneeLoanDetail);
@@ -277,13 +286,10 @@ public class LoaneeService implements LoaneeUseCase {
     }
 
     private void checkIfLoaneeExistInAnActiveCohortInSameProgram(Loanee loanee, Cohort cohort) throws MeedlException {
-        CohortLoanee cohortLoanee =
-                cohortLoaneeOutputPort.findCohortLoaneeByProgramIdAndLoaneeId(cohort.getProgramId(), loanee.getId());
-        if(ObjectUtils.isNotEmpty(cohortLoanee)){
-        if (cohortLoanee.getCohort().getCohortStatus().equals(CohortStatus.CURRENT)
-                && cohortLoanee.getCohort().getActivationStatus().equals(ActivationStatus.ACTIVE)){
+        boolean isActiveInAnotherCohort   =
+                cohortLoaneeOutputPort.checkIfLoaneeExistInAnActiveCohortInSameProgram(cohort.getProgramId(), loanee.getId());
+        if (isActiveInAnotherCohort){
             throw new EducationException(CohortMessages.LOANEE_STILL_IN_AN_ACTIVE_COHORT.getMessage());
-        }
         }
     }
 
@@ -329,7 +335,6 @@ public class LoaneeService implements LoaneeUseCase {
             }
             loanee = optionalLoanee.get();
         }
-
         return updateLoaneeCreditScore(loanee);
     }
 
@@ -348,24 +353,6 @@ public class LoaneeService implements LoaneeUseCase {
                 loanee = updateCreditScore(loanee);
             }
         }
-
-        log.info("Credit score for loanee with id {} has already been updated within the last month", loanee.getId());
-
-        Cohort cohort = cohortOutputPort.findCohortById(loanee.getCohortId());
-        loanee.setCohortName(cohort.getName());
-        loanee.setCohortStartDate(cohort.getStartDate());
-        Program program = programOutputPort.findProgramById(cohort.getProgramId());
-        loanee.setProgramName(program.getName());
-
-        LoanOffer loanOffer = loanOfferOutputPort.findLoanOfferByLoaneeId(loanee.getId());
-        if (loanOffer != null){
-            loanee.setTenor(loanOffer.getLoanProduct().getTenor());
-            loanee.setTermsAndConditions(loanOffer.getLoanProduct().getTermsAndCondition());
-            loanee.setInterestRate(loanOffer.getLoanProduct().getInterestRate());
-            loanee.setPaymentMoratoriumPeriod(loanOffer.getLoanProduct().getMoratorium());
-        }
-        OrganizationIdentity organizationIdentity = organizationIdentityOutputPort.findById(cohort.getOrganizationId());
-        loanee.setInstitutionName(organizationIdentity.getName());
         return loanee;
     }
 
@@ -375,7 +362,6 @@ public class LoaneeService implements LoaneeUseCase {
         log.info("Encrypted Loanee BVN: {}", loanee.getUserIdentity().getBvn());
         String decryptedBVN = aesOutputPort.decryptAES(loanee.getUserIdentity().getBvn(), "Error processing identity verification");
         log.info("Decrypted Loanee BVN: {}", decryptedBVN);
-
         try {
             int creditScoreWithBvn = creditRegistryOutputPort.getCreditScoreWithBvn(decryptedBVN);
             loanee.setCreditScore(creditScoreWithBvn);
@@ -396,7 +382,13 @@ public class LoaneeService implements LoaneeUseCase {
     @Override
     public Page<CohortLoanee> viewAllLoaneeInCohort(Loanee loanee, int pageSize, int pageNumber) throws MeedlException {
         MeedlValidator.validateUUID(loanee.getCohortId(), CohortMessages.INVALID_COHORT_ID.getMessage());
-        return cohortLoaneeOutputPort.findAllLoaneeInCohort(loanee,pageSize,pageNumber);
+        Page<CohortLoanee> cohortLoanees = cohortLoaneeOutputPort.findAllLoaneeInCohort(loanee,pageSize,pageNumber);
+        for (CohortLoanee cohortLoanee : cohortLoanees) {
+            List<LoaneeLoanBreakdown>  loanBreakdowns =
+                    loaneeLoanBreakDownOutputPort.findAllLoaneeLoanBreakDownByCohortLoaneeId(cohortLoanee.getId());
+            cohortLoanee.setLoanBreakdowns(loanBreakdowns);
+        }
+        return cohortLoanees;
     }
 
     private LoaneeLoanDetail saveLoaneeLoanDetails(LoaneeLoanDetail loaneeLoanDetail) throws MeedlException {
@@ -897,11 +889,16 @@ public class LoaneeService implements LoaneeUseCase {
     public CohortLoanee viewLoaneeDetailInCohort(String cohortId, String loaneeId) throws MeedlException {
         MeedlValidator.validateUUID(loaneeId, LoaneeMessages.INVALID_LOANEE_ID.getMessage());
         MeedlValidator.validateUUID(cohortId,CohortMessages.INVALID_COHORT_ID.getMessage());
-        return cohortLoaneeOutputPort.findCohortLoaneeByLoaneeIdAndCohortId(loaneeId,cohortId);
+        CohortLoanee cohortLoanee =  cohortLoaneeOutputPort.findCohortLoaneeByLoaneeIdAndCohortId(loaneeId,cohortId);
+        List<LoaneeLoanBreakdown> loanBreakdowns =
+                loaneeLoanBreakDownOutputPort.findAllLoaneeLoanBreakDownByCohortLoaneeId(cohortLoanee.getId());
+        log.info("laon break downs size is = {}",loanBreakdowns.size());
+        cohortLoanee.setLoanBreakdowns(loanBreakdowns);
+        return cohortLoanee;
     }
 
     @Override
-    public Page<LoaneeLoanAggregate> viewAllLoanee(String actorId,int pageSize, int pageNumber) throws MeedlException {
+    public Page<LoaneeLoanAggregate> viewAllLoaneeWithLoan(String actorId, int pageSize, int pageNumber) throws MeedlException {
         MeedlValidator.validatePageSize(pageSize);
         MeedlValidator.validatePageNumber(pageNumber);
         UserIdentity userIdentity = userIdentityOutputPort.findById(actorId);
@@ -929,6 +926,221 @@ public class LoaneeService implements LoaneeUseCase {
                             .orElseThrow(() -> new LoanException("Organization Employee identity not found."));
             loanee.setOrganizationId(organizationEmployeeIdentity.getOrganization());
             return loaneeLoanAggregateOutputPort.searchLoanAggregateByOrganizationId(loanee, pageSize, pageNumber);
+        }
+    }
+
+    @Override
+    public CohortLoanee setEmploymentStatus(EmploymentStatus employmentStatus, String cohortId, String loaneeId) throws MeedlException {
+        MeedlValidator.validateUUID(cohortId,CohortMessages.INVALID_COHORT_ID.getMessage());
+        MeedlValidator.validateUUID(loaneeId,LoaneeMessages.INVALID_LOANEE_ID.getMessage());
+        MeedlValidator.validateObjectInstance(employmentStatus,"Employment status cannot be empty");
+        CohortLoanee cohortLoanee = cohortLoaneeOutputPort.findByLoaneeAndCohortId(loaneeId,cohortId);
+        log.info("found cohort loanee === {}",cohortLoanee);
+        if (ObjectUtils.isEmpty(cohortLoanee)) {
+            throw new IdentityException(LoaneeMessages.LOANEE_DOES_NOT_EXIST_IN_COHORT.getMessage());
+        }
+        if (cohortLoanee.getEmploymentStatus().equals(employmentStatus)) {
+            throw new IdentityException("Employment status is already set to "+ employmentStatus.toString().toLowerCase());
+        }
+        cohortLoanee.setEmploymentStatus(employmentStatus);
+        cohortLoanee = cohortLoaneeOutputPort.save(cohortLoanee);
+        log.info("saved cohort loanee employment status === {}",cohortLoanee.getEmploymentStatus());
+        Cohort loaneeCohort = cohortLoanee.getCohort();
+        if (cohortLoanee.getEmploymentStatus().equals(EmploymentStatus.EMPLOYED)) {
+            loaneeCohort.setNumberEmployed(loaneeCohort.getNumberEmployed() + 1);
+            cohortOutputPort.save(loaneeCohort);
+        }else {
+            loaneeCohort.setNumberEmployed(loaneeCohort.getNumberEmployed() - 1);
+            cohortOutputPort.save(loaneeCohort);
+        }
+
+        return cohortLoanee;
+    }
+
+    @Override
+    public String updateTrainingPerformance(String trainingPerformance, String cohortId, String loaneeId) throws MeedlException {
+        MeedlValidator.validateUUID(loaneeId, LoaneeMessages.INVALID_LOANEE_ID.getMessage());
+        MeedlValidator.validateUUID(cohortId,CohortMessages.INVALID_COHORT_ID.getMessage());
+        MeedlValidator.validateObjectInstance(trainingPerformance,"Training performance cannot be empty");
+        CohortLoanee cohortLoanee = cohortLoaneeOutputPort.findByLoaneeAndCohortId(loaneeId,cohortId);
+        cohortLoanee.setTrainingPerformance(trainingPerformance);
+        cohortLoanee = cohortLoaneeOutputPort.save(cohortLoanee);
+        return cohortLoanee.getTrainingPerformance();
+    }
+
+    public Loanee editLoaneeDetail(Loanee loanee) throws MeedlException {
+        MeedlValidator.validateUUID(loanee.getCohortId(), CohortMessages.INVALID_COHORT_ID.getMessage());
+        MeedlValidator.validateUUID(loanee.getId(), LoaneeMessages.INVALID_LOANEE_ID.getMessage());
+
+        validateInitialDepositIfPresent(loanee);
+        validateUserIdentityIfPresent(loanee);
+        validateLoanBreakdownsIfPresent(loanee);
+
+        Cohort cohort = cohortOutputPort.findCohortById(loanee.getCohortId());
+        Loanee foundLoanee = loaneeOutputPort.findLoaneeById(loanee.getId());
+        CohortLoanee loaneeRepresentationInCohort = cohortLoaneeOutputPort.findByLoaneeAndCohortId(foundLoanee.getId(), cohort.getId());
+
+        if (loaneeRepresentationInCohort == null) {
+            throw new ResourceNotFoundException("Loanee does not exist in cohort");
+        }
+
+        BigDecimal initialDeposit = loanee.getLoaneeLoanDetail().getInitialDeposit();
+        if (initialDeposit != null && initialDeposit.compareTo(cohort.getTotalCohortFee()) > 0) {
+            throw new IdentityException("Initial deposit cannot be greater than total cohort fee");
+        }
+
+        LoanRequest loanRequest = loanRequestOutputPort.findByCohortLoaneeId(loaneeRepresentationInCohort.getId());
+        if (loanRequest != null && (loanRequest.getStatus() == LoanRequestStatus.APPROVED ||
+                loanRequest.getStatus() == LoanRequestStatus.DECLINED)) {
+            throw new LoanException("Loanee detail can't be edited because a decision has been made on the loan request");
+        }
+
+        BigDecimal previousInitialDeposit = loaneeRepresentationInCohort.getLoaneeLoanDetail().getInitialDeposit();
+
+        BigDecimal newAmountRequested = calculateNewAmountRequested(loanee, cohort,initialDeposit,
+                previousInitialDeposit,loaneeRepresentationInCohort.getId());
+
+
+        updateUserIdentityIfPresent(loanee, foundLoanee);
+
+        LoaneeLoanDetail updatedLoaneeLoanDetail =
+                updateLoanDetailsIfPresent(loanee, loaneeRepresentationInCohort, newAmountRequested, loanRequest);
+
+        List<LoaneeLoanBreakdown> loaneeLoanBreakdownList  =
+                updateLoanBreakdownsIfPresent(loanee, loaneeRepresentationInCohort, newAmountRequested, loanRequest);
+        foundLoanee.setLoanBreakdowns(loaneeLoanBreakdownList);
+        foundLoanee.setLoaneeLoanDetail(updatedLoaneeLoanDetail);
+        foundLoanee.setCohortId(cohort.getId());
+        return foundLoanee;
+    }
+
+    @Override
+    public String updateLoaneeProfile(Loanee loanee, String loaneeUserID) throws MeedlException {
+        UserIdentity userIdentity = loanee.getUserIdentity();
+        log.info("Updating profile for user == : {} ",userIdentity);
+        UserIdentity foundUserIdentity = userIdentityOutputPort.findById(loaneeUserID);
+        log.info("found user identity =={}", foundUserIdentity);
+        userIdentityMapper.updateUserIdentity(foundUserIdentity, userIdentity);
+        log.info("user after mapping  identity =={}", userIdentity);
+        userIdentityOutputPort.save(foundUserIdentity);
+        log.info("after saving {}", foundUserIdentity);
+        loanee.setUserIdentity(foundUserIdentity);
+        return "Profile updated successfully";
+    }
+
+    private BigDecimal calculateNewAmountRequested(Loanee loanee, Cohort cohort, BigDecimal initialDeposit,
+                                                   BigDecimal previousInitialDeposit,String cohortLoaneeId)
+            throws MeedlException {
+        BigDecimal loanBreakdownTotal = BigDecimal.ZERO;
+        BigDecimal tuitionAmount = cohort.getTuitionAmount();
+        BigDecimal deposit = (initialDeposit != null) ? initialDeposit : previousInitialDeposit;
+
+        if (!ObjectUtils.isEmpty(loanee.getLoanBreakdowns())) {
+            for (LoaneeLoanBreakdown loaneeLoanBreakdown : loanee.getLoanBreakdowns()) {
+                LoanBreakdown loanBreakdown = checkIfLoanBreakdownExistsInCohort(loaneeLoanBreakdown,cohort.getId());
+                checkIfItemAmountIsValid(loaneeLoanBreakdown, loanBreakdown);
+                loanBreakdownTotal = loanBreakdownTotal.add(loaneeLoanBreakdown.getItemAmount());
+            }
+            return loanBreakdownTotal.add(tuitionAmount).subtract(deposit);
+        }else {
+            return tuitionAmount.subtract(deposit);
+        }
+    }
+
+    private void updateUserIdentityIfPresent(Loanee loanee, Loanee foundLoanee) throws MeedlException {
+        if (ObjectUtils.isEmpty(loanee.getUserIdentity())) {
+            return;
+        }
+        UserIdentity newIdentity = loanee.getUserIdentity();
+        UserIdentity existingIdentity = foundLoanee.getUserIdentity();
+        if (ObjectUtils.isNotEmpty(newIdentity.getFirstName())) {
+            existingIdentity.setFirstName(newIdentity.getFirstName().trim());
+        }
+        if (ObjectUtils.isNotEmpty(newIdentity.getLastName())) {
+            existingIdentity.setLastName(newIdentity.getLastName().trim());
+        }
+        if (ObjectUtils.isNotEmpty(newIdentity.getEmail())) {
+            existingIdentity.setEmail(newIdentity.getEmail());
+        }
+        existingIdentity = userIdentityOutputPort.save(existingIdentity);
+        foundLoanee.setUserIdentity(existingIdentity);
+    }
+
+    private LoaneeLoanDetail updateLoanDetailsIfPresent(Loanee loanee, CohortLoanee loaneeRepresentationInCohort,
+                                            BigDecimal newAmountRequested, LoanRequest loanRequest) throws MeedlException {
+        LoaneeLoanDetail loaneeLoanDetail = loaneeRepresentationInCohort.getLoaneeLoanDetail();
+        if (!ObjectUtils.isEmpty(loanee.getLoaneeLoanDetail().getInitialDeposit())) {
+            loaneeLoanDetail.setInitialDeposit(loanee.getLoaneeLoanDetail().getInitialDeposit());
+        }
+        loaneeLoanDetail.setAmountRequested(newAmountRequested);
+        loaneeLoanDetailsOutputPort.save(loaneeLoanDetail);
+        if (loanRequest != null) {
+            loanRequest.setLoanAmountRequested(newAmountRequested);
+            loanRequestOutputPort.save(loanRequest);
+        }
+        return loaneeLoanDetail;
+    }
+
+    private List<LoaneeLoanBreakdown> updateLoanBreakdownsIfPresent(Loanee loanee, CohortLoanee loaneeRepresentationInCohort,
+                                               BigDecimal newAmountRequested, LoanRequest loanRequest) throws MeedlException {
+        if (ObjectUtils.isEmpty(loanee.getLoanBreakdowns())) {
+            loaneeLoanBreakDownOutputPort.deleteByCohortLoaneeid(loaneeRepresentationInCohort.getId());
+            return null;
+        }
+        loaneeLoanBreakDownOutputPort.deleteByCohortLoaneeid(loaneeRepresentationInCohort.getId());
+        List<LoaneeLoanBreakdown> loanBreakdowns = loaneeLoanBreakDownOutputPort.saveAll(loanee.getLoanBreakdowns(), loaneeRepresentationInCohort);
+        if (loanRequest != null) {
+            loanRequest.setLoanAmountRequested(newAmountRequested);
+            loanRequestOutputPort.save(loanRequest);
+        }
+        return loanBreakdowns;
+    }
+
+    private void checkIfItemAmountIsValid(LoaneeLoanBreakdown loaneeLoanBreakdown, LoanBreakdown loanBreakdown) throws IdentityException {
+        if (loaneeLoanBreakdown.getItemAmount().compareTo(loanBreakdown.getItemAmount()) > 0) {
+            throw new IdentityException(String.format("%s amount cannot be greater than the initial amount set for this loan breakdown",
+                    loaneeLoanBreakdown.getItemName()));
+        }
+    }
+
+    private LoanBreakdown checkIfLoanBreakdownExistsInCohort(LoaneeLoanBreakdown loaneeLoanBreakdown,String cohortId) throws MeedlException {
+        LoanBreakdown loanBreakdown = loanBreakdownOutputPort.findByItemNameAndCohortId(loaneeLoanBreakdown.getItemName(),cohortId);
+        if (loanBreakdown == null) {
+            throw new ResourceNotFoundException(String.format("%s isn't part of the loan breakdown in this cohort",
+                    loaneeLoanBreakdown.getItemName()));
+        }
+        return loanBreakdown;
+    }
+
+    private void validateInitialDepositIfPresent(Loanee loanee) throws MeedlException {
+        if (loanee.getLoaneeLoanDetail().getInitialDeposit() != null) {
+            loanee.getLoaneeLoanDetail().validate();
+        }
+    }
+
+    private void validateLoanBreakdownsIfPresent(Loanee loanee) throws MeedlException {
+        if (!ObjectUtils.isEmpty(loanee.getLoanBreakdowns())) {
+            for (LoaneeLoanBreakdown breakdown : loanee.getLoanBreakdowns()) {
+                MeedlValidator.validateUUID(breakdown.getLoaneeLoanBreakdownId(),
+                        "Loanee breakdown Id cannot be empty or invalid");
+                breakdown.validate();
+            }
+        }
+    }
+
+    private void validateUserIdentityIfPresent(Loanee loanee) throws MeedlException {
+        if (ObjectUtils.isEmpty(loanee.getUserIdentity())) {
+            return;
+        }
+        UserIdentity identity = loanee.getUserIdentity();
+        if (ObjectUtils.isNotEmpty(identity.getFirstName())) {
+            MeedlValidator.validateDataElement(identity.getFirstName(), "First name cannot be empty");
+        }
+        if (ObjectUtils.isNotEmpty(identity.getLastName())) {
+            MeedlValidator.validateDataElement(identity.getLastName(), "Last name cannot be empty");
+        }
+        if (ObjectUtils.isNotEmpty(identity.getEmail())) {
+            MeedlValidator.validateEmail(identity.getEmail());
         }
     }
 
@@ -965,5 +1177,6 @@ public class LoaneeService implements LoaneeUseCase {
                 .build();
         meedlNotificationOutputPort.save(meedlNotification);
     }
+
 }
 

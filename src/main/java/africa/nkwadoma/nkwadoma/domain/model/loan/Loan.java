@@ -1,6 +1,5 @@
 package africa.nkwadoma.nkwadoma.domain.model.loan;
 
-import africa.nkwadoma.nkwadoma.domain.enums.constants.*;
 import africa.nkwadoma.nkwadoma.domain.enums.constants.loan.*;
 import africa.nkwadoma.nkwadoma.domain.enums.loanenums.*;
 import africa.nkwadoma.nkwadoma.domain.exceptions.MeedlException;
@@ -8,6 +7,7 @@ import africa.nkwadoma.nkwadoma.domain.model.identity.*;
 import africa.nkwadoma.nkwadoma.domain.validation.MeedlValidator;
 import lombok.*;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ObjectUtils;
 
 import java.math.*;
 import java.time.*;
@@ -23,10 +23,12 @@ import java.util.*;
 public class Loan {
     private String id;
     private Loanee loanee;
+    private String name;
     private String firstName;
     private String lastName;
     private String phoneNumber;
     private String loaneeId;
+    private String disbursementRuleId;
     private String cohortId;
     private String loanOfferId;
     private String loanAccountId;
@@ -46,6 +48,7 @@ public class Loan {
     private UserIdentity userIdentity;
     private String cohortName;
     private String programName;
+    private String programId;
     private String referredBy;
     private String organizationId;
     private String actorId;
@@ -56,10 +59,13 @@ public class Loan {
     private int pageNumber;
     private int pageSize;
     private String organizationName;
+    private String loanTermsAndCondition;
     private LoanDetailSummary loanDetailSummary;
     private BigDecimal repaymentRate;
     private BigDecimal debtPercentage;
     private BigDecimal interestIncurred;
+    private LoanType loanType;
+    private LoaneePerformanceReport loaneePerformanceReport;
 
 
     public void validate() throws MeedlException {
@@ -74,8 +80,14 @@ public class Loan {
         return Loan.builder().loanee(foundLoanee).loanAccountId(loanAccountId).loanOfferId(loanOfferId).
                 startDate(startDate).loanStatus(LoanStatus.PERFORMING).build();
     }
-    public Loan buildLoan(Loanee foundLoanee, String loanAccountId, String loanOfferId) {
+    public Loan buildLoan(Loanee foundLoanee, String loanAccountId, String loanOfferId, LoanOffer loanOffer) {
+        LocalDateTime startDate = LocalDateTime.now();
+
+        if (!ObjectUtils.isEmpty(loanOffer.getStartDate())){
+            log.warn("Cohort start date is provided {}", loanOffer.getStartDate());
+            startDate = loanOffer.getStartDate().atStartOfDay();
+        }
         return Loan.builder().loanee(foundLoanee).loanAccountId(loanAccountId).loanOfferId(loanOfferId).
-                startDate(LocalDateTime.now()).loanStatus(LoanStatus.PERFORMING).build();
+                startDate(startDate).loanStatus(LoanStatus.PERFORMING).build();
     }
 }

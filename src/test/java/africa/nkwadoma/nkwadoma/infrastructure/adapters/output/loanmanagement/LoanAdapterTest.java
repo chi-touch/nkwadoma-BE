@@ -3,13 +3,13 @@ package africa.nkwadoma.nkwadoma.infrastructure.adapters.output.loanmanagement;
 import africa.nkwadoma.nkwadoma.application.ports.output.education.*;
 import africa.nkwadoma.nkwadoma.application.ports.output.identity.*;
 import africa.nkwadoma.nkwadoma.application.ports.output.loanmanagement.*;
+import africa.nkwadoma.nkwadoma.application.ports.output.loanmanagement.loanProduct.LoanProductOutputPort;
 import africa.nkwadoma.nkwadoma.domain.enums.identity.IdentityRole;
 import africa.nkwadoma.nkwadoma.domain.enums.loanenums.*;
 import africa.nkwadoma.nkwadoma.domain.exceptions.MeedlException;
 import africa.nkwadoma.nkwadoma.domain.model.education.*;
 import africa.nkwadoma.nkwadoma.domain.model.identity.*;
 import africa.nkwadoma.nkwadoma.domain.model.loan.*;
-import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.persistence.entity.loanentity.VendorEntity;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.persistence.repository.loan.LoanProductVendorRepository;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.persistence.repository.loan.VendorEntityRepository;
 import africa.nkwadoma.nkwadoma.testUtilities.data.TestData;
@@ -228,9 +228,11 @@ class LoanAdapterTest {
     @Order(4)
     void findAllLoan(){
 
+        loan.setPageNumber(0);
+        loan.setPageSize(10);
         Page<Loan> loans = Page.empty();
         try{
-            loans = loanOutputPort.findAllLoan(pageSize,pageNumber);
+            loans = loanOutputPort.findAllLoan(loan);
         }catch (MeedlException e){
             log.error("Error finding loans : {}", e.getMessage());
         }
@@ -257,7 +259,7 @@ class LoanAdapterTest {
     void findLoanReferralByLoanId() {
         String referBy = "";
         try {
-           referBy = loanOutputPort.findLoanReferal(loanId);
+           referBy = loanOutputPort.findLoanReferral(loanId);
         }catch (MeedlException e){
             log.error("Error finding loan referral : {}", e.getMessage());
         }
@@ -271,7 +273,7 @@ class LoanAdapterTest {
 
         Page<Loan> loans = Page.empty();
         try{
-            loans = loanOutputPort.findAllLoanDisburedToLoanee(userIdentity.getId(), pageSize,pageNumber);
+            loans = loanOutputPort.findAllLoanDisbursedToLoanee(userIdentity.getId(), pageSize,pageNumber);
         }catch (MeedlException e){
             log.error("Error finding loans : {}", e.getMessage());
         }
@@ -285,7 +287,7 @@ class LoanAdapterTest {
 
         Page<Loan> loans = Page.empty();
         try{
-            loans = loanOutputPort.findAllLoanDisburedToLoaneeByLoaneeId(loanee.getId(), pageSize,pageNumber);
+            loans = loanOutputPort.findAllLoanDisbursedToLoaneeByLoaneeId(loanee.getId(), pageSize,pageNumber);
         }catch (MeedlException e){
             log.error("Error finding loans : {}", e.getMessage());
         }
@@ -336,11 +338,76 @@ class LoanAdapterTest {
     }
 
 
+    @Test
+    @Order(11)
+    void searchAllLoanDisbursalByLoaneeName(){
+        Page<Loan> loans = Page.empty();
+        loan.setPageNumber(pageNumber);
+        loan.setPageSize(pageSize);
+        loan.setName("john");
+        try{
+            loans = loanOutputPort.searchLoanByLoaneeName(loan);
+        }catch (MeedlException e){
+            log.error("Error finding loans : {}", e.getMessage());
+        }
+        assertNotNull(loans);
+        assertEquals(1,loans.getContent().size());
+    }
+
+    @Test
+    @Order(12)
+    void searchAllLoanDisbursalByLoaneeNameAndOrganizationId(){
+        Page<Loan> loans = Page.empty();
+        loan.setPageNumber(pageNumber);
+        loan.setPageSize(pageSize);
+        loan.setName("john");
+        loan.setOrganizationId(organizationIdentity.getId());
+        try{
+            loans = loanOutputPort.searchLoanByLoaneeName(loan);
+        }catch (MeedlException e){
+            log.error("Error finding loans : {}", e.getMessage());
+        }
+        assertNotNull(loans);
+        assertEquals(1,loans.getContent().size());
+    }
+
+    @Test
+    @Order(13)
+    void searchAllLoanDisbursalByLoaneeNameAndWrongOrganizationId(){
+        Page<Loan> loans = Page.empty();
+        loan.setPageNumber(pageNumber);
+        loan.setPageSize(pageSize);
+        loan.setName("john");
+        loan.setOrganizationId(UUID.randomUUID().toString());
+        try{
+            loans = loanOutputPort.searchLoanByLoaneeName(loan);
+        }catch (MeedlException e){
+            log.error("Error finding loans : {}", e.getMessage());
+        }
+        assertTrue(loans.isEmpty());
+    }
+
+    @Test
+    @Order(12)
+    void searchAllLoanDisbursalByLoaneeNameAndOrganizationIdAndProgramId(){
+        Page<Loan> loans = Page.empty();
+        loan.setPageNumber(pageNumber);
+        loan.setPageSize(pageSize);
+        loan.setName("john");
+        loan.setOrganizationId(organizationIdentity.getId());
+        loan.setProgramId(program.getId());
+
+        try{
+            loans = loanOutputPort.searchLoanByLoaneeName(loan);
+        }catch (MeedlException e){
+            log.error("Error finding loans : {}", e.getMessage());
+        }
+        assertNotNull(loans);
+        assertEquals(1,loans.getContent().size());
+    }
+
     @AfterAll
     void cleanUp() throws MeedlException {
-        VendorEntity foundGemsVendorEntity = vendorEntityRepository.findByVendorName(loanProduct.getVendors().get(0).getVendorName());
-        loanProductVendorRepository.deleteByVendorEntityId((foundGemsVendorEntity.getId()));
-        vendorEntityRepository.deleteById(foundGemsVendorEntity.getId());
         loanOutputPort.deleteById(loanId);
 
         loanOfferOutputPort.deleteLoanOfferById(loanReferralId);

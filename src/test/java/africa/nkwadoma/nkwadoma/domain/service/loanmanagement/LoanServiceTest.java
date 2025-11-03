@@ -1,12 +1,18 @@
 package africa.nkwadoma.nkwadoma.domain.service.loanmanagement;
 
 import africa.nkwadoma.nkwadoma.application.ports.input.identity.*;
+import africa.nkwadoma.nkwadoma.application.ports.output.aes.AesOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.education.*;
 import africa.nkwadoma.nkwadoma.application.ports.output.identity.*;
 import africa.nkwadoma.nkwadoma.application.ports.output.investmentvehicle.InvestmentVehicleOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.loanmanagement.*;
+import africa.nkwadoma.nkwadoma.application.ports.output.loanmanagement.loanProduct.LoanProductOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.meedlportfolio.PortfolioOutputPort;
+import africa.nkwadoma.nkwadoma.application.ports.output.notification.email.AsynchronousMailingOutputPort;
+import africa.nkwadoma.nkwadoma.application.ports.output.notification.meedlNotification.AsynchronousNotificationOutputPort;
+import africa.nkwadoma.nkwadoma.application.ports.output.wallet.WalletOutputPort;
 import africa.nkwadoma.nkwadoma.domain.enums.*;
+import africa.nkwadoma.nkwadoma.domain.enums.constants.MeedlConstants;
 import africa.nkwadoma.nkwadoma.domain.enums.identity.IdentityRole;
 import africa.nkwadoma.nkwadoma.domain.enums.loanenums.*;
 import africa.nkwadoma.nkwadoma.domain.exceptions.*;
@@ -15,9 +21,11 @@ import africa.nkwadoma.nkwadoma.domain.model.identity.*;
 import africa.nkwadoma.nkwadoma.domain.model.investmentvehicle.InvestmentVehicle;
 import africa.nkwadoma.nkwadoma.domain.model.loan.*;
 import africa.nkwadoma.nkwadoma.domain.model.meedlPortfolio.Portfolio;
+import africa.nkwadoma.nkwadoma.domain.model.wallet.*;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.loanmanagement.*;
-import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.mapper.loan.*;
-import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.persistence.mapper.LoaneeLoanAggregateMapper;
+import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.mapper.loanManagement.*;
+import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.mapper.loanee.LoaneeLoanAggregateMapper;
+import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.mapper.wallet.WalletMapper;
 import africa.nkwadoma.nkwadoma.testUtilities.data.TestData;
 import lombok.extern.slf4j.*;
 import org.apache.commons.lang3.*;
@@ -56,7 +64,9 @@ class LoanServiceTest {
     @Mock
     private LoanRequestOutputPort loanRequestOutputPort;
     @Mock
-    private IdentityVerificationUseCase verificationUseCase;
+    private AsynchronousNotificationOutputPort asynchronousNotificationOutputPort;
+    @Mock
+    private AsynchronousMailingOutputPort asynchronousMailingOutputPort;
     @Mock
     private OrganizationIdentityOutputPort organizationIdentityOutputPort;
     @Mock
@@ -87,6 +97,7 @@ class LoanServiceTest {
     private CohortLoanDetailOutputPort cohortLoanDetailOutputPort;
     private CohortLoanDetail cohortLoanDetail;
     private Cohort cohort;
+    private LoaneeLoanBreakdown loaneeLoanBreakdown;
     @Mock
     private ProgramLoanDetailOutputPort programLoanDetailOutputPort;
     @Mock
@@ -114,6 +125,17 @@ class LoanServiceTest {
     private Portfolio portfolio;
     @Mock
     private CohortLoaneeOutputPort cohortLoaneeOutputPort;
+    @Mock
+    private WalletOutputPort walletOutputPort;
+    @Mock
+    private AesOutputPort aesOutputPort;
+    private ProviderResponse providerResponse;
+    private Wallet wallet;
+    private WalletSubAccount walletSubAccount;
+    private RecitalCustomer recitalCustomer;
+    private SubAccountResponse subAccountResponse;
+    @Mock
+    private WalletMapper walletMapper;
 
     @BeforeEach
     void setUp() {
@@ -135,7 +157,8 @@ class LoanServiceTest {
         LoanProduct loanProduct = TestData.buildTestLoanProduct();
 
 
-
+        loaneeLoanBreakdown = TestData.createTestLoaneeLoanBreakdown
+                ("1886df42-1f75-4d17-bdef-e0b016707885");
         loanMetrics = LoanMetrics.builder()
                 .organizationId(organizationIdentity.getId())
                 .loanRequestCount(1)
@@ -178,9 +201,19 @@ class LoanServiceTest {
         loaneeLoanAggregate = TestData.buildLoaneeLoanAggregate(loanee);
         organizationEmployeeIdentity = TestData.createOrganizationEmployeeIdentityTestData(userIdentity);
         loanOffer = TestData.buildLoanOffer(loanRequest);
-        portfolio = Portfolio.builder().portfolioName("Meedl").build();
+        portfolio = Portfolio.builder().portfolioName(MeedlConstants.MEEDL).build();
         portfolio.setDisbursedLoanAmount(BigDecimal.ZERO);
         portfolio.setHistoricalDebt(BigDecimal.ZERO);
+
+        wallet = TestData.buildWallet(testId,WalletCreatedFor.LOANEE);
+
+        Provider provider = Provider.builder().providerId("003").build();
+        providerResponse = ProviderResponse.builder()
+                .data(List.of(provider))
+                .build();
+        recitalCustomer = RecitalCustomer.builder().build();
+        walletSubAccount = WalletSubAccount.builder().customer(recitalCustomer).build();
+        subAccountResponse = SubAccountResponse.builder().build();
     }
 
     @Test
@@ -394,9 +427,11 @@ class LoanServiceTest {
         loanOffer.setOrganizationId(testId);
         loanOffer.setCohortId(testId);
         loanOffer.setLoanOfferStatus(LoanOfferStatus.OFFERED);
+        loanee.getUserIdentity().setBvn("jdjhuiuhj3uijhnc");
         try {
             loanOffer.setLoaneeId(loanee.getId());
             when(loaneeOutputPort.findLoaneeById(anyString())).thenReturn(loanee);
+            when(userIdentityOutputPort.findById(anyString())).thenReturn(userIdentity);
             when(loanOfferOutputPort.findLoanOfferById(loan.getLoanOfferId())).
                     thenReturn(loanOffer);
             when(loaneeLoanAccountOutputPort.findByLoaneeId(anyString())).thenReturn(loaneeLoanAccount);
@@ -424,15 +459,100 @@ class LoanServiceTest {
                     .thenReturn(Optional.of(loanMetrics));
             when(loanMetricsOutputPort.save(loanMetrics)).thenReturn(loanMetrics);
             LoanProduct loanProduct = TestData.buildTestLoanProduct();
+            loanProduct.setTotalAmountDisbursed(BigDecimal.ZERO);
             loanProduct.setTotalOutstandingLoan(BigDecimal.ZERO);
             when(loanProductOutputPort.save(loanProduct)).thenReturn(loanProduct);
             when(cohortLoaneeOutputPort.findCohortLoaneeByLoanId(any())).thenReturn(cohortLoanee);
             when(portfolioOutputPort.findPortfolio(any(Portfolio.class))).thenReturn(portfolio);
             when(portfolioOutputPort.save(any(Portfolio.class))).thenReturn(portfolio);
+            doNothing().when(asynchronousNotificationOutputPort).sendNotificationsOnLoanStart(any(Loan.class));
+            doNothing().when(asynchronousMailingOutputPort).sendLoaneeLoanStartEmail(any(Loan.class));
             when(loanProductOutputPort.findLoanProductByLoanOfferId(anyString())).thenReturn(loanProduct);
             when(investmentVehicleOutputPort.findInvestmentVehicleByLoanOfferId(startedLoan.getLoanOfferId()))
                     .thenReturn(investmentVehicle);
             when(investmentVehicleOutputPort.save(investmentVehicle)).thenReturn(investmentVehicle);
+            when(loanOutputPort.checkIfThisIsLoaneeFirstLoan(loanee.getId())).thenReturn(true);
+            when(walletOutputPort.getProviders()).thenReturn(providerResponse);
+            when(walletOutputPort.createWallet(any(Wallet.class))).thenReturn(wallet);
+            when(walletOutputPort.save(wallet)).thenReturn(wallet);
+            loanee.getUserIdentity().setBvn("d0gqD8rbY+PdwOeYibhl3w==");
+            when(aesOutputPort.decryptAES(loanee.getUserIdentity().getBvn()," ")).thenReturn(any());
+            when(walletOutputPort.createSubWallet(walletSubAccount)).thenReturn(subAccountResponse);
+            when(walletOutputPort.save(wallet)).thenReturn(wallet);
+            startedLoan = loanService.startLoan(loan);
+        } catch (MeedlException e) {
+            log.error("Failed to start loan", e);
+        }
+
+        assertNotNull(startedLoan);
+        assertEquals(LoanStatus.PERFORMING, startedLoan.getLoanStatus());
+        assertEquals(loaneeLoanAccount.getId(), startedLoan.getLoanAccountId());
+        assertEquals(loanee.getId(), startedLoan.getLoaneeId());
+    }
+
+
+    @Test
+    void startAnotherLoanButNoWalletIsCreated() {
+        Loan startedLoan = Loan.builder().
+                loanStatus(LoanStatus.PERFORMING).
+                loanAccountId(loaneeLoanAccount.getId()).
+                loanOfferId(testId).
+                loaneeId(loanee.getId())
+                .loanAmountOutstanding(BigDecimal.ZERO)
+                .build();
+
+        LoanOffer loanOffer = new LoanOffer();
+        loanOffer.setId(testId);
+        loanOffer.setLoaneeResponse(LoanDecision.ACCEPTED);
+        loanOffer.setAmountApproved(BigDecimal.valueOf(9000));
+        loanOffer.setOrganizationId(testId);
+        loanOffer.setCohortId(testId);
+        loanOffer.setLoanOfferStatus(LoanOfferStatus.OFFERED);
+        loanee.getUserIdentity().setBvn("jdjhuiuhj3uijhnc");
+        try {
+            loanOffer.setLoaneeId(loanee.getId());
+            when(loaneeOutputPort.findLoaneeById(anyString())).thenReturn(loanee);
+            when(userIdentityOutputPort.findById(anyString())).thenReturn(userIdentity);
+            when(loanOfferOutputPort.findLoanOfferById(loan.getLoanOfferId())).
+                    thenReturn(loanOffer);
+            when(loaneeLoanAccountOutputPort.findByLoaneeId(anyString())).thenReturn(loaneeLoanAccount);
+            when(loanOutputPort.save(any())).thenReturn(startedLoan);
+            cohort.setId(testId);
+
+            when(loaneeLoanAggregateOutputPort.findByLoaneeId(loanee.getId())).thenReturn(loaneeLoanAggregate);
+            when(loaneeLoanAggregateOutputPort.save(loaneeLoanAggregate)).thenReturn(loaneeLoanAggregate);
+
+
+            when(loaneeLoanDetailsOutputPort.findByCohortLoaneeId(loanOffer.getCohortLoaneeId()))
+                    .thenReturn(loaneeLoanDetail);
+            when(loaneeLoanDetailsOutputPort.save(loaneeLoanDetail)).thenReturn(loaneeLoanDetail);
+            when(cohortLoanDetailOutputPort.findByCohortId(loanOffer.getCohortId())).thenReturn(cohortLoanDetail);
+            when(cohortLoanDetailOutputPort.save(cohortLoanDetail)).thenReturn(cohortLoanDetail);
+            when(cohortOutputPort.findCohortById(loanOffer.getCohortId())).thenReturn(cohort);
+            when(programLoanDetailOutputPort.findByProgramId(cohort.getProgramId())).thenReturn(programLoanDetail);
+            when(programLoanDetailOutputPort.save(programLoanDetail)).thenReturn(programLoanDetail);
+            when(organizationLoanDetailOutputPort.findByOrganizationId(cohort.getOrganizationId())).thenReturn(organizationLoanDetail);
+            when(organizationLoanDetailOutputPort.save(organizationLoanDetail)).thenReturn(organizationLoanDetail);
+
+            when(organizationIdentityOutputPort.findOrganizationByName(loanee.getReferredBy()))
+                    .thenReturn(Optional.ofNullable(organizationIdentity));
+            when(loanMetricsOutputPort.findByOrganizationId(organizationIdentity.getId()))
+                    .thenReturn(Optional.of(loanMetrics));
+            when(loanMetricsOutputPort.save(loanMetrics)).thenReturn(loanMetrics);
+            LoanProduct loanProduct = TestData.buildTestLoanProduct();
+            loanProduct.setTotalAmountDisbursed(BigDecimal.ZERO);
+            loanProduct.setTotalOutstandingLoan(BigDecimal.ZERO);
+            when(loanProductOutputPort.save(loanProduct)).thenReturn(loanProduct);
+            when(cohortLoaneeOutputPort.findCohortLoaneeByLoanId(any())).thenReturn(cohortLoanee);
+            when(portfolioOutputPort.findPortfolio(any(Portfolio.class))).thenReturn(portfolio);
+            when(portfolioOutputPort.save(any(Portfolio.class))).thenReturn(portfolio);
+            doNothing().when(asynchronousNotificationOutputPort).sendNotificationsOnLoanStart(any(Loan.class));
+            doNothing().when(asynchronousMailingOutputPort).sendLoaneeLoanStartEmail(any(Loan.class));
+            when(loanProductOutputPort.findLoanProductByLoanOfferId(anyString())).thenReturn(loanProduct);
+            when(investmentVehicleOutputPort.findInvestmentVehicleByLoanOfferId(startedLoan.getLoanOfferId()))
+                    .thenReturn(investmentVehicle);
+            when(investmentVehicleOutputPort.save(investmentVehicle)).thenReturn(investmentVehicle);
+            when(loanOutputPort.checkIfThisIsLoaneeFirstLoan(loanee.getId())).thenReturn(false);
             startedLoan = loanService.startLoan(loan);
         } catch (MeedlException e) {
             log.error("Failed to start loan", e);
@@ -467,13 +587,13 @@ class LoanServiceTest {
         loan.setOrganizationId(testId);
         loan.setPageNumber(pageNumber);
         loan.setPageSize(pageSize);
+        loan.setLoaneeId(null);
         Page<Loan> loans = Page.empty();
 
         try {
             userIdentity.setRole(IdentityRole.PORTFOLIO_MANAGER);
             when(userIdentityOutputPort.findById(loan.getActorId())).thenReturn(userIdentity);
-            when(loanOutputPort.findAllByOrganizationId(anyString(), anyInt(), anyInt()))
-                    .thenReturn(new PageImpl<>(List.of(loan)));
+            when(loanOutputPort.findAllLoan(loan)).thenReturn(new PageImpl<>(List.of(loan)));
             loans = loanService.viewAllLoans(loan);
         } catch (MeedlException e) {
             log.error("Error viewing all loans: ", e);
@@ -495,7 +615,7 @@ class LoanServiceTest {
             loan.setLoaneeId(null);
             userIdentity.setRole(IdentityRole.PORTFOLIO_MANAGER);
             when(userIdentityOutputPort.findById(loan.getActorId())).thenReturn(userIdentity);
-            when(loanOutputPort.findAllLoan(pageSize,pageNumber))
+            when(loanOutputPort.findAllLoan(loan))
                     .thenReturn(new PageImpl<>(List.of(loan)));
             loans = loanService.viewAllLoans(loan);
         }catch (MeedlException e){
@@ -516,7 +636,7 @@ class LoanServiceTest {
             loan.setLoaneeId(loanee.getId());
             userIdentity.setRole(IdentityRole.PORTFOLIO_MANAGER);
             when(userIdentityOutputPort.findById(loan.getActorId())).thenReturn(userIdentity);
-            when(loanOutputPort.findAllLoanDisburedToLoaneeByLoaneeId(loan.getLoaneeId(),loan.getPageSize(),pageNumber))
+            when(loanOutputPort.findAllLoanDisbursedToLoaneeByLoaneeId(loan.getLoaneeId(),loan.getPageSize(),pageNumber))
                     .thenReturn(new PageImpl<>(List.of(loan)));
             loans = loanService.viewAllLoans(loan);
         }catch (MeedlException e){
@@ -536,7 +656,7 @@ class LoanServiceTest {
         userIdentity.setRole(IdentityRole.LOANEE);
         try{
             when(userIdentityOutputPort.findById(loan.getActorId())).thenReturn(userIdentity);
-            when(loanOutputPort.findAllLoanDisburedToLoanee(userIdentity.getId(),pageNumber,pageSize))
+            when(loanOutputPort.findAllLoanDisbursedToLoanee(userIdentity.getId(),pageNumber,pageSize))
                     .thenReturn(new PageImpl<>(List.of(loan)));
             loans = loanService.viewAllLoans(loan);
         }catch (MeedlException e){
@@ -597,6 +717,29 @@ class LoanServiceTest {
         log.error(exception.getMessage(), exception);
     }
         assertNotNull(loanDetailSummary);
+    }
+
+
+    @Test
+    void viewAParticularLoaneeLoanDetailsTotalByByOrganizationStaff(){
+        try {
+            userIdentity.setRole(IdentityRole.ORGANIZATION_SUPER_ADMIN);
+        when(userIdentityOutputPort.findById(testId)).thenReturn(userIdentity);
+        when(organizationEmployeeIdentityOutputPort.findByMeedlUserId(anyString())).thenReturn(Optional.ofNullable(organizationEmployeeIdentity));
+        when(loaneeLoanDetailsOutputPort.getLoaneeLoanSummaryInOrganization(organizationEmployeeIdentity.getOrganization(),testId)).thenReturn(loanDetailSummary);
+        loanDetailSummary = loanService.viewLoanTotal(testId,testId);
+    }catch (MeedlException exception){
+        log.error(exception.getMessage(), exception);
+    }
+        assertNotNull(loanDetailSummary);
+    }
+
+    @Test
+    void viewAParticularLoaneeLoanDetailsTotalByByOrganizationStaffWithInvalidoanId() throws MeedlException {
+        userIdentity.setRole(IdentityRole.ORGANIZATION_SUPER_ADMIN);
+        when(userIdentityOutputPort.findById(testId)).thenReturn(userIdentity);
+        when(organizationEmployeeIdentityOutputPort.findByMeedlUserId(anyString())).thenReturn(Optional.ofNullable(organizationEmployeeIdentity));
+        assertThrows(MeedlException.class, ()-> loanService.viewLoanTotal(testId, "in-valid"));
     }
 
 
@@ -727,6 +870,29 @@ class LoanServiceTest {
         when(loanOfferOutputPort.findLoanOfferById(loan.getLoanOfferId())).thenReturn(loanOffer);
         assertThrows(MeedlException.class, () -> loanService.startLoan(loan));
     }
+    @Test
+    void viewLoanDetailsWithValidId(){
+        loan = new Loan();
+        loan.setId("4dced61b-acff-4487-87f7-587977fd146a");
 
+        loan.setLoanee(loanee);
+        try {
+            when(loanOutputPort.viewLoanById(anyString())).thenReturn(Optional.ofNullable(loan));
+
+            when(loaneeLoanBreakDownOutputPort.findAllLoaneeLoanBreakDownByCohortLoaneeId(any())).thenReturn(List.of(loaneeLoanBreakdown));
+            Loan foundLoan = loanService.viewLoanDetails(loan.getId());
+
+            assertNotNull(foundLoan.getId());
+            verify(loanOutputPort, times(1)).viewLoanById(loan.getId());
+        } catch (MeedlException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {StringUtils.EMPTY, StringUtils.EMPTY})
+    void viewLoanDetailsWithInvalidId(String loanId){
+        assertThrows(MeedlException.class,()-> loanService.viewLoanDetails(loanId));
+    }
 
 }

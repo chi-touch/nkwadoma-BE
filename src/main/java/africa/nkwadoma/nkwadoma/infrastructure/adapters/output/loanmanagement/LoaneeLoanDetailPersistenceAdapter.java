@@ -11,7 +11,7 @@ import africa.nkwadoma.nkwadoma.domain.model.loan.LoanDetailSummary;
 import africa.nkwadoma.nkwadoma.domain.model.loan.LoaneeLoanDetail;
 import africa.nkwadoma.nkwadoma.domain.validation.*;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.persistence.entity.loanentity.LoaneeLoanDetailEntity;
-import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.persistence.mapper.LoaneeLoanDetailMapper;
+import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.mapper.loanee.LoaneeLoanDetailMapper;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.persistence.repository.loan.LoanSummaryProjection;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.persistence.repository.loan.LoaneeLoanDetailRepository;
 import lombok.RequiredArgsConstructor;
@@ -91,6 +91,15 @@ public class LoaneeLoanDetailPersistenceAdapter implements LoaneeLoanDetailsOutp
     public LoanDetailSummary getOrganizationLoanSummary(String organizationId) throws MeedlException {
         MeedlValidator.validateUUID(organizationId, OrganizationMessages.INVALID_ORGANIZATION_ID.getMessage());
         LoanSummaryProjection loanSummaryProjection = loaneeLoanDetailRepository.getOrganizationLoanSummary(organizationId);
+        return loaneeLoanDetailMapper.mapLoanSummaryProjectionToLOanSummary(loanSummaryProjection);
+    }
+
+    @Override
+    public LoanDetailSummary getLoaneeLoanSummaryInOrganization(String organization, String loaneeId) throws MeedlException {
+        MeedlValidator.validateUUID(organization, OrganizationMessages.INVALID_ORGANIZATION_ID.getMessage());
+        MeedlValidator.validateUUID(loaneeId, LoaneeMessages.INVALID_LOANEE_ID.getMessage());
+        LoanSummaryProjection loanSummaryProjection = loaneeLoanDetailRepository.getLoaneeLoanSummaryInOrganization
+                (organization,loaneeId);
         return loaneeLoanDetailMapper.mapLoanSummaryProjectionToLOanSummary(loanSummaryProjection);
     }
 }

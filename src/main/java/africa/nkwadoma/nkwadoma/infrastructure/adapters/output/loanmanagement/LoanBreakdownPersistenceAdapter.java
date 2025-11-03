@@ -7,11 +7,12 @@ import africa.nkwadoma.nkwadoma.domain.exceptions.MeedlException;
 import africa.nkwadoma.nkwadoma.domain.model.education.LoanBreakdown;
 import africa.nkwadoma.nkwadoma.domain.validation.MeedlValidator;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.persistence.entity.loanentity.LoanBreakdownEntity;
-import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.persistence.mapper.LoanBreakdownMapper;
+import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.mapper.loanManagement.LoanBreakdownMapper;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.persistence.repository.loan.LoanBreakdownRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @RequiredArgsConstructor
@@ -48,6 +49,34 @@ public class LoanBreakdownPersistenceAdapter implements LoanBreakdownOutputPort 
     public void deleteAllBreakDownAssociateWithProgram(String id) throws MeedlException {
         MeedlValidator.validateUUID(id, ProgramMessages.INVALID_PROGRAM_ID.getMessage());
         loanBreakdownRepository.deleteAllLoanBreakdownByProgramId(id);
+    }
+
+    @Override
+    public LoanBreakdown findByItemNameAndCohortId(String itemName,String cohortId) throws MeedlException {
+        MeedlValidator.validateObjectInstance(itemName,"Item name cannot be empty");
+        MeedlValidator.validateUUID(cohortId,"Cohort id cannot be empty");
+        LoanBreakdownEntity loanBreakdownEntity = loanBreakdownRepository.findByItemNameIgnoreCaseAndCohortId(itemName,cohortId);
+        return loanBreakdownMapper.toLoanBreakDown(loanBreakdownEntity);
+    }
+
+    @Override
+    public List<LoanBreakdown> findAllByCohortIds(List<String> cohortIds) {
+        List<LoanBreakdownEntity> loanBreakdownEntities = loanBreakdownRepository.findAllByCohortIds(cohortIds);
+        return loanBreakdownMapper.toLoanBreakdownList(loanBreakdownEntities);
+    }
+
+    @Override
+    public LoanBreakdown findById(String loanBreakdownId) throws MeedlException {
+        MeedlValidator.validateUUID(loanBreakdownId,"Loan breakdown id cannot be empty or invalid");
+        LoanBreakdownEntity loanBreakdownEntity = loanBreakdownRepository.findById(loanBreakdownId).orElse(null);
+        return loanBreakdownMapper.toLoanBreakDown(loanBreakdownEntity);
+    }
+
+    @Override
+    @Transactional
+    public void deleteAllLoaneBreakDownAttachedToCohort(String id) throws MeedlException {
+        MeedlValidator.validateUUID(id,"Cohort id cannot be empty or invalid");
+        loanBreakdownRepository.deleteAllByCohortId(id);
     }
 
 

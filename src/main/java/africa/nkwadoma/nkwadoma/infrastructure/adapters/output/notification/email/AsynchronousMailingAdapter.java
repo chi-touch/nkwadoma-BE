@@ -15,6 +15,7 @@ import africa.nkwadoma.nkwadoma.domain.model.identity.OrganizationIdentity;
 import africa.nkwadoma.nkwadoma.domain.model.identity.UserIdentity;
 import africa.nkwadoma.nkwadoma.domain.model.financier.Financier;
 import africa.nkwadoma.nkwadoma.domain.model.investmentvehicle.InvestmentVehicle;
+import africa.nkwadoma.nkwadoma.domain.model.loan.Loan;
 import africa.nkwadoma.nkwadoma.domain.model.loan.LoanRequest;
 import africa.nkwadoma.nkwadoma.domain.model.loan.LoanReferral;
 import africa.nkwadoma.nkwadoma.domain.model.loan.Loanee;
@@ -34,7 +35,6 @@ import java.util.stream.Collectors;
 @Service
 @AllArgsConstructor
 public class AsynchronousMailingAdapter implements AsynchronousMailingOutputPort {
-    private final UserIdentityOutputPort userIdentityOutputPort;
     private final LoaneeEmailUsecase loaneeEmailUsecase;
     private final UserEmailUseCase userEmailUseCase;
     private final FinancierEmailUseCase financierEmailUseCase;
@@ -46,16 +46,18 @@ public class AsynchronousMailingAdapter implements AsynchronousMailingOutputPort
 
     @Async
     @Override
-    public void notifyLoanReferralActors(List<LoanReferral> loanReferrals,List<Loanee> loanees, UserIdentity userIdentity){
+    public void notifyLoanReferralActors(List<LoanReferral> loanReferrals, List<Loanee> loanees, UserIdentity userIdentity, OrganizationIdentity organizationIdentity){
         for (int loaneeCount = 0; loaneeCount < loanees.size(); loaneeCount++) {
             try {
+                Loanee loanee = loanees.get(loaneeCount);
+                loanee.setReferredBy(organizationIdentity.getName());
                 boolean previouslyReferred = cohortLoaneeOutputPort.checkIfLoaneeHasBeenPreviouslyReferred(
-                        loanees.get(loaneeCount).getId());
+                        loanee.getId());
                 log.info("previosly referred: {}", previouslyReferred);
                 if (previouslyReferred){
-                    sendNotification(loanReferrals.get(loaneeCount).getId(),userIdentity, loanees.get(loaneeCount));
+                    sendNotification(loanReferrals.get(loaneeCount).getId(),userIdentity, loanee);
                 }else {
-                    refer(loanReferrals.get(loaneeCount).getId(),loanees.get(loaneeCount));
+                    refer(loanReferrals.get(loaneeCount).getId(),loanee);
                 }
             } catch (MeedlException e) {
                 log.warn("Error sending actor email on loan referral {}", e.getMessage());
@@ -159,6 +161,25 @@ public class AsynchronousMailingAdapter implements AsynchronousMailingOutputPort
         }
     }
 
+    @Override
+    public void sendFinancierInviteEmail(Financier financier, InvestmentVehicle investmentVehicle) {
+        if (ObjectUtils.isNotEmpty(investmentVehicle)){
+            try {
+                emailInviteNonExistingFinancierToVehicle(financier, investmentVehicle);
+            } catch (MeedlException e) {
+                log.error("", e);
+                throw new RuntimeException(e);
+            }
+
+        }else {
+            try {
+                emailInviteNonExistingFinancierToPlatform(financier);
+            } catch (MeedlException e) {
+                throw new RuntimeException(e);
+            }
+        }
+    }
+
     private static void addOrganizationNameToFinancierForEmailing(List<Financier> financiersToMail) {
         log.info("Size is  {}", financiersToMail.size());
         if (financiersToMail.size() == 2){
@@ -180,8 +201,8 @@ public class AsynchronousMailingAdapter implements AsynchronousMailingOutputPort
 
     @Async
     @Override
-    public void sendEmailToInvitedOrganization(UserIdentity userIdentity) throws MeedlException {
-        sendOrganizationEmployeeEmailUseCase.sendEmail(userIdentity);
+    public void sendEmailToInvitedOrganization(UserIdentity userIdentity, String organizationName) throws MeedlException {
+        sendOrganizationEmployeeEmailUseCase.sendEmail(userIdentity, organizationName);
     }
 
     @Override
@@ -214,6 +235,11 @@ public class AsynchronousMailingAdapter implements AsynchronousMailingOutputPort
                         .sendReactivatedUserEmailNotification(employee.getMeedlUser()));
         asynchronousNotificationOutputPort
                 .notifyAllBackOfficeAdminForReactivatedAccount(organization);
+    }
+
+    @Override
+    public void sendLoaneeLoanStartEmail(Loan savedLoan) throws MeedlException {
+        loaneeEmailUsecase.sendLoaneeLoanStartEmail(savedLoan);
     }
 
     private void emailInviteNonExistingFinancierToVehicle(Financier financier, InvestmentVehicle investmentVehicle) throws MeedlException {

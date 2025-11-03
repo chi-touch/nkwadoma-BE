@@ -6,6 +6,7 @@ import africa.nkwadoma.nkwadoma.application.ports.output.identity.OrganizationId
 import africa.nkwadoma.nkwadoma.application.ports.output.identity.UserIdentityOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.loanmanagement.LoanBreakdownOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.loanmanagement.LoanOfferOutputPort;
+import africa.nkwadoma.nkwadoma.application.ports.output.loanmanagement.LoaneeLoanDetailsOutputPort;
 import africa.nkwadoma.nkwadoma.domain.enums.*;
 import africa.nkwadoma.nkwadoma.domain.enums.identity.ActivationStatus;
 import africa.nkwadoma.nkwadoma.domain.enums.identity.IdentityRole;
@@ -16,7 +17,8 @@ import africa.nkwadoma.nkwadoma.domain.model.identity.OrganizationEmployeeIdenti
 import africa.nkwadoma.nkwadoma.domain.model.identity.OrganizationIdentity;
 import africa.nkwadoma.nkwadoma.domain.model.identity.UserIdentity;
 import africa.nkwadoma.nkwadoma.domain.model.loan.Loanee;
-import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.persistence.mapper.CohortMapper;
+import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.mapper.education.CohortMapper;
+import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.mapper.loanManagement.LoanBreakdownMapper;
 import africa.nkwadoma.nkwadoma.testUtilities.data.TestData;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -78,7 +80,12 @@ class CohortServiceTest {
     @Mock
     private InstituteMetricsOutputPort instituteMetricsOutputPort;
     private InstituteMetrics instituteMetrics;
-
+    @Mock
+    private CohortLoaneeOutputPort cohortLoaneeOutputPort;
+    @Mock
+    private LoaneeLoanDetailsOutputPort loaneeLoanDetailsOutputPort;
+    @Mock
+    private LoanBreakdownMapper loanBreakdownMapper;
 
     @BeforeEach
     void setUp() {
@@ -367,23 +374,84 @@ class CohortServiceTest {
     }
 
     @Test
-    void cohortWithoutLoanDetailsCanBeEdited() {
-        try {
-            elites.setId(mockId);
-            elites.setName("edited cohort");
-            elites.setUpdatedBy(mockId);
-            when(programOutputPort.findProgramById(mockId)).thenReturn(program);
-            when(cohortOutputPort.findCohortById(elites.getId())).thenReturn(elites);
-            when(cohortOutputPort.checkIfCohortExistWithName(elites.getName())).thenReturn(elites);
-            when(loanBreakdownOutputPort.findAllByCohortId(elites.getId())).thenReturn(List.of(loanBreakdown));
-            when(cohortOutputPort.save(elites)).thenReturn(elites);
-            Cohort editedCohort = cohortService.editCohort(elites);
-            assertEquals("edited cohort", editedCohort.getName());
-        }catch (MeedlException e){
-            log.error("{}", e.getMessage());
-        }
+    void editCohortSuccessfullyNoTuitionChangeNoLoanBreakdowns() throws MeedlException {
+        Cohort foundCohort = elites;
 
+        elites.setLoanBreakdowns(new ArrayList<>());
+        elites.setUpdatedBy(mockId);
+
+        when(cohortOutputPort.findCohortById(elites.getId())).thenReturn(foundCohort);
+        when(programOutputPort.findProgramById(mockId)).thenReturn(program);
+
+        Cohort result = cohortService.editCohort(elites);
+
+        assertNotNull(result);
+        verify(cohortOutputPort).save(foundCohort);
+        verify(cohortMapper).updateCohort(foundCohort, elites);
+        verifyNoInteractions(cohortLoaneeOutputPort, loaneeLoanDetailsOutputPort);
     }
+
+
+    @Test
+    void cannotEditCohortThatHasReferredLoanees() throws MeedlException {
+        Cohort foundCohort = elites;
+        elites.setUpdatedBy(mockId);
+
+        foundCohort.setNumberOfReferredLoanee(2);
+
+        when(cohortOutputPort.findCohortById(elites.getId())).thenReturn(foundCohort);
+        when(programOutputPort.findProgramById(mockId)).thenReturn(program);
+        when(cohortOutputPort.checkIfCohortExistWithName("x-man")).thenReturn(null);
+        EducationException exception = assertThrows(EducationException.class,
+                () -> cohortService.editCohort(elites));
+
+        assertEquals("Cohort with referred loanee cannot be edited", exception.getMessage());
+        verifyNoMoreInteractions(cohortOutputPort, programOutputPort);
+    }
+
+    @Test
+    void editCohortSuccessfullyWithLoanBreakdowns() throws MeedlException {
+        Cohort foundCohort = elites;
+        elites.setUpdatedBy(mockId);
+        foundCohort.setTuitionAmount(BigDecimal.valueOf(10000));
+
+        LoanBreakdown loanBreakdown = LoanBreakdown.builder().itemAmount(BigDecimal.valueOf(2000))
+                .itemName("JULA").loanBreakdownId(mockId).currency("USD").build();
+
+        elites.setLoanBreakdowns(List.of(loanBreakdown));
+
+        when(cohortOutputPort.findCohortById(elites.getId())).thenReturn(foundCohort);
+        when(programOutputPort.findProgramById(mockId)).thenReturn(program);
+        when(cohortOutputPort.checkIfCohortExistWithName("x-man")).thenReturn(null);
+        when(loanBreakdownOutputPort.findById(mockId)).thenReturn(loanBreakdown);
+
+        Cohort result = cohortService.editCohort(elites);
+
+        assertEquals(BigDecimal.valueOf(12000), result.getTotalCohortFee());
+        verify(loanBreakdownOutputPort).saveAllLoanBreakDown(argThat(list -> list.size() == 1));
+        verify(loanBreakdownMapper).updateLoanBreakDown(any(), any());
+    }
+
+
+
+    @Test
+    void editCohortWithNoLoanBreakDownPassedInRemoveAllLoanBreakdowns() throws MeedlException {
+        Cohort foundCohort = elites;
+        elites.setUpdatedBy(mockId);
+        foundCohort.setTuitionAmount(BigDecimal.valueOf(10000));
+
+
+        when(cohortOutputPort.findCohortById(elites.getId())).thenReturn(foundCohort);
+        when(programOutputPort.findProgramById(mockId)).thenReturn(program);
+        when(cohortOutputPort.checkIfCohortExistWithName("x-man")).thenReturn(null);
+
+        Cohort result = cohortService.editCohort(elites);
+
+        verify(loanBreakdownOutputPort).deleteAllLoaneBreakDownAttachedToCohort(foundCohort.getId());
+        assertTrue(result.getLoanBreakdowns().isEmpty());
+    }
+
+
 
     private static LoanDetail getLoanDetail() {
         LoanDetail loanDetail = new LoanDetail();

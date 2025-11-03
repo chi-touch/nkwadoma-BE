@@ -7,12 +7,10 @@ import org.springframework.stereotype.Component;
 @Profile("prod")
 @Component
 public class ProdPatterns implements AllowedHost{
-    @Value("${prod}")
-    private String allowedHost;
+    @Value("${cors-origins}")
+    private String[] allowedOrigins;
     @Override
     public String[] getPatterns() {
-        return new String[]{
-                allowedHost
-        };
+        return allowedOrigins;
     }
 }
