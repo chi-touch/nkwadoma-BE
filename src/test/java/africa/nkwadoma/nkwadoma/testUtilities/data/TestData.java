@@ -1,7 +1,7 @@
 package africa.nkwadoma.nkwadoma.testUtilities.data;
 
 import africa.nkwadoma.nkwadoma.domain.enums.*;
-import africa.nkwadoma.nkwadoma.domain.enums.constants.MeedlConstants;
+import africa.nkwadoma.nkwadoma.domain.enums.constants.loan.disbursement.DisbursementRuleStatus;
 import africa.nkwadoma.nkwadoma.domain.enums.identity.*;
 import africa.nkwadoma.nkwadoma.domain.enums.identity.ActivationStatus;
 import africa.nkwadoma.nkwadoma.domain.enums.investmentvehicle.*;
@@ -17,10 +17,16 @@ import africa.nkwadoma.nkwadoma.domain.model.identity.*;
 import africa.nkwadoma.nkwadoma.domain.model.investmentvehicle.*;
 import africa.nkwadoma.nkwadoma.domain.model.loan.*;
 import africa.nkwadoma.nkwadoma.domain.model.loan.LoanDetail;
+import africa.nkwadoma.nkwadoma.domain.model.loan.disbursement.DisbursementRule;
 import africa.nkwadoma.nkwadoma.domain.model.loan.loanBook.*;
 import africa.nkwadoma.nkwadoma.domain.model.meedlPortfolio.Demography;
+import africa.nkwadoma.nkwadoma.domain.model.meedlPortfolio.PlatformRequest;
 import africa.nkwadoma.nkwadoma.domain.model.meedlPortfolio.Portfolio;
 import africa.nkwadoma.nkwadoma.domain.model.notification.MeedlNotification;
+import africa.nkwadoma.nkwadoma.domain.model.wallet.RecitalCustomer;
+import africa.nkwadoma.nkwadoma.domain.model.wallet.Wallet;
+import africa.nkwadoma.nkwadoma.domain.model.wallet.WalletBankDetail;
+import africa.nkwadoma.nkwadoma.domain.model.wallet.WalletSubAccount;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.data.response.premblyresponses.*;
 import africa.nkwadoma.nkwadoma.testUtilities.TestUtils;
 import lombok.extern.slf4j.Slf4j;
@@ -44,6 +50,18 @@ public class TestData {
         UserIdentity userIdentity = createTestUserIdentity(email);
         userIdentity.setId(testId);
         return userIdentity;
+    }
+    public static DisbursementRule buildDisbursementRule() {
+        return  DisbursementRule.builder()
+                .percentageDistribution(List.of(100.00))
+                .distributionDates(List.of(LocalDateTime.now()))
+                .interval(DisbursementInterval.MONTHLY)
+                .disbursementRuleStatus(DisbursementRuleStatus.APPROVED)
+                .name(TestUtils.generateName(5))
+                .disbursementRuleStatuses(Set.of(DisbursementRuleStatus.APPROVED))
+                .pageNumber(0)
+                .pageSize(10)
+                .build();
     }
     public static UserIdentity createTestUserIdentity(String email){
         return UserIdentity.builder()
@@ -104,6 +122,16 @@ public class TestData {
                 .imageUrl("https://res.cloudinary.com/drhrd1xkn/image/upload/v1732027769/.jpg")
                 .build();
     }
+    public static PlatformRequest buildPlatformRequest() {
+        return PlatformRequest.builder()
+                .createdBy(UUID.randomUUID().toString())
+                .obligorLoanLimit(BigDecimal.TEN)
+                .requestTime(LocalDateTime.now())
+                .pageNumber(0)
+                .pageSize(10)
+                .build();
+    }
+
 
     public static Loanee createTestLoanee(UserIdentity userIdentity, LoaneeLoanDetail loaneeLoanDetail){
         return Loanee.builder()
@@ -198,6 +226,11 @@ public class TestData {
                 .build();
 
     }
+    public static LoanProduct buildTestLoanProduct(String name) {
+        LoanProduct loanProduct = buildTestLoanProduct();
+        loanProduct.setName(name);
+        return loanProduct;
+    }
     public static LoanProduct buildTestLoanProduct() {
         Vendor vendor = TestData.createTestVendor(TestUtils.generateName(6));
         LoanProduct loanProduct = new LoanProduct();
@@ -211,17 +244,28 @@ public class TestData {
         loanProduct.setObligorLoanLimit(new BigDecimal("100.00"));
         loanProduct.setTermsAndCondition("Test: A new loan for test and terms and conditions");
         loanProduct.setLoanProductSize(new BigDecimal("1000000"));
+        loanProduct.setAvailableAmountToBeDisbursed(new BigDecimal("1000000"));
+        loanProduct.setTotalAmountAvailable(new BigDecimal("1000000"));
+        loanProduct.setAvailableAmountToBeOffered(new BigDecimal("1000000"));
         loanProduct.setPageSize(pageSize);
         loanProduct.setPageNumber(pageNumber);
         loanProduct.setVendors(List.of(vendor));
         loanProduct.setSponsors(List.of(Financier.builder().id(UUID.randomUUID().toString()).name("ifnf").build()));
         return loanProduct;
     }
+    public static Vendor createTestVendor(String name, Set<String> providerServices) {
+        Vendor vendor = createTestVendor(name);
+        vendor.setProviderServices(providerServices);
+        return vendor;
+    }
     public static Vendor createTestVendor(String name) {
         Vendor vendor = new Vendor();
         vendor.setVendorName(name);
+        vendor.setPageSize(10);
+        vendor.setPageNumber(0);
+        vendor.setCostOfService(new BigDecimal(9));
+        vendor.setProviderServices(Set.of(TestUtils.generateName(9)));
         vendor.setTermsAndConditions("Test: A new vendor for test with terms and condition imaginary");
-        vendor.setProduct(Product.ACCOMMODATION);
         return vendor;
     }
 
@@ -344,6 +388,7 @@ public class TestData {
         return Financier.builder()
                 .investmentVehicleDesignation(investmentVehicleDesignations)
                 .accreditationStatus(AccreditationStatus.UNVERIFIED)
+                .activationStatuses(List.of(ActivationStatus.INVITED, ActivationStatus.ACTIVE))
                 .activationStatus(ActivationStatus.INVITED)
                 .pageNumber(pageNumber)
                 .pageSize(pageSize)
@@ -550,6 +595,7 @@ public class TestData {
                 .totalNumberOfInstitutionalFinancier(2)
                 .totalNumberOfIndividualFinancier(2)
                 .totalNumberOfLoans(33)
+                .obligorLoanLimit(new BigDecimal("0.1"))
                 .loanReferralPercentage(27.2727)
                 .loanRequestPercentage(18.1818)
                 .loanDisbursalPercentage(15.1515)
@@ -809,6 +855,43 @@ public class TestData {
                 .oLevelCount(3)
                 .tertiaryCount(2)
                 .name("Demo")
+                .build();
+    }
+
+    public static Wallet buildWallet(String identity, WalletCreatedFor walletCreatedFor) {
+        return Wallet.builder()
+                .identity(identity)
+                .walletId(testId)
+                .accountId(testId)
+                .accountNumber("9079367823")
+                .bankName("Test bank")
+                .createdFor(walletCreatedFor)
+                .customerId(testId)
+                .build();
+    }
+
+    public static WalletSubAccount buildWalletSubAccount(String walletId, boolean createVirtualAccount) {
+        return WalletSubAccount.builder()
+                .walletID(walletId)
+                .createVirtualAccount(createVirtualAccount)
+                .customer(RecitalCustomer.builder()
+                        .phone("09087977648")
+                        .city("gbagada")
+                        .psuId("8799763873")
+                        .psuIdType("BVN")
+                        .address("41 ladilak ")
+                        .state("Lagos State")
+                        .postcode("898378")
+                        .name("Alao Sherifu")
+                        .build())
+                .build();
+    }
+
+    public static WalletBankDetail buildWalletBankDetail(Wallet wallet, BankDetail bankDetail) {
+        return WalletBankDetail.builder()
+                .wallet(wallet)
+                .bankDetail(bankDetail)
+                .dateLinked(LocalDateTime.now())
                 .build();
     }
 

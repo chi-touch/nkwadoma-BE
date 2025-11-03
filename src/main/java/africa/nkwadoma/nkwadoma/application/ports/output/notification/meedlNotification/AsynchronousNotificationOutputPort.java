@@ -9,9 +9,12 @@ import africa.nkwadoma.nkwadoma.domain.model.identity.OrganizationEmployeeIdenti
 import africa.nkwadoma.nkwadoma.domain.model.identity.OrganizationIdentity;
 import africa.nkwadoma.nkwadoma.domain.model.identity.UserIdentity;
 import africa.nkwadoma.nkwadoma.domain.model.investmentvehicle.InvestmentVehicle;
+import africa.nkwadoma.nkwadoma.domain.model.loan.Loan;
+import africa.nkwadoma.nkwadoma.domain.model.loan.disbursement.DisbursementRule;
 import africa.nkwadoma.nkwadoma.domain.model.loan.LoanOffer;
 import africa.nkwadoma.nkwadoma.domain.model.loan.Loanee;
 import africa.nkwadoma.nkwadoma.domain.model.loan.loanBook.LoanBook;
+import africa.nkwadoma.nkwadoma.domain.model.meedlPortfolio.PlatformRequest;
 import org.springframework.scheduling.annotation.Async;
 
 import java.util.List;
@@ -75,9 +78,23 @@ public interface AsynchronousNotificationOutputPort {
     @Async
     void sendNotificationToCooperateSuperAdmin(CooperateFinancier inviter, CooperateFinancier newCooperateFinancier, CooperateFinancier superAdminFinancier) throws MeedlException;
 
+    void sendFinancierApprovalOrDeclineNotification(Financier financier,UserIdentity actor, UserIdentity inviter) throws MeedlException;
+
     @Async
-    void sendFinancierInvitationNotificationToSuperAdmin(List<Financier> financiersToMail, UserIdentity actor,UserIdentity meedlSuperAdmin) throws MeedlException;
+    void sendFinancierInvitationApprovalNotificationToSuperAdmin(List<Financier> financiersToMail, UserIdentity actor, UserIdentity meedlSuperAdmin) throws MeedlException;
 
     @Async
     void notifyCooperateSuperAdminToApproveBankDetail(BankDetail bankDetail, Financier financier) throws MeedlException;
+
+    @Async
+    void notifyAdminOfDisbursementRuleApproval(DisbursementRule disbursementRule) throws MeedlException;
+
+    @Async
+    void notifySuperAdminOfMeedlObligorLoanLimitChange(UserIdentity actor, PlatformRequest platformRequest) throws MeedlException;
+
+    @Async
+    void notifyMeedlAdminOfApplyDisbursementRuleOnStartLoanFailure(String message, Loan savedLoan) throws MeedlException;
+
+    @Async
+    void sendNotificationsOnLoanStart(Loan savedLoan);
 }

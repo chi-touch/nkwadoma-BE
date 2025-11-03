@@ -1,32 +1,4 @@
 FROM maven:3.8.7
-
-WORKDIR /home/appuser
-
+WORKDIR /app
 COPY pom.xml .
 COPY src ./src
-
-# ENV MAVEN_CONFIG=/home/appuser/.m2
-# FROM maven:3.8.7
-#     # Example in Dockerfile
-# ARG USER_UID=${UID:-1001} # Replace with actual UID from GitHub Actions runner
-# ARG USER_GID=${GID:-1001} # Replace with actual GID from GitHub Actions runner
-
-# RUN if ! getent group ${USER_GID} > /dev/null 2>&1; then \
-#       addgroup --gid ${USER_GID} appgroup; \
-#     fi
-
-# RUN if ! id -u ${USER_UID} > /dev/null 2>&1; then \
-#       adduser --uid ${USER_UID} --gid ${USER_GID} appuser; \
-#     fi
-
-# # RUN addgroup --system appgroup && adduser --system --ingroup appgroup appuser
-# RUN mkdir -p /home/appuser/.m2
-# RUN chown -R ${USER_UID}:${USER_GID} /home/appuser
-
-# WORKDIR /home/appuser
-
-# COPY --chown=${USER_UID}:${USER_GID} pom.xml .
-# COPY --chown=${USER_UID}:${USER_GID} src ./src
-# USER ${USER_UID}:${USER_GID}
-
-# ENV MAVEN_CONFIG=/home/appuser/.m2

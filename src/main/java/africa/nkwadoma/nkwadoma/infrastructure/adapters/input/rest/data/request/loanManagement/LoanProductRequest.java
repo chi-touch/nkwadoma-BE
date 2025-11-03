@@ -7,7 +7,6 @@ import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.message.Error
 import jakarta.validation.constraints.*;
 import lombok.Getter;
 import lombok.Setter;
-import lombok.ToString;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
@@ -51,7 +50,6 @@ public class LoanProductRequest {
     @Max(value = 999, message = "Tenor cannot exceed three digits.")
     private BigInteger tenor;
     private BigDecimal minRepaymentAmount;
-
     @NotBlank(message = LOAN_PRODUCT_TERMS_AND_CONDITIONS_REQUIRED)
     private String termsAndCondition;
     private List<Vendor> vendors;

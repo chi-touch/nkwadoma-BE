@@ -2,16 +2,22 @@ package africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.mapper.loanM
 
 import africa.nkwadoma.nkwadoma.domain.model.education.CohortLoanee;
 import africa.nkwadoma.nkwadoma.domain.model.loan.*;
+import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.request.education.EditLoaneeDetailRequest;
+import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.request.identity.UpdateLoaneeProfileRequest;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.request.loanManagement.DeferProgramRequest;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.request.loanManagement.LoaneeLoanBreakdownRequest;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.request.loanManagement.LoaneeRequest;
+import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.response.education.EditLoaneeDetailResponse;
+import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.response.education.EmploymentStatusResponse;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.response.loanManagement.CohortLoaneeResponse;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.response.loanManagement.LoanBeneficiaryResponse;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.response.loanManagement.LoanBreakdownResponse;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.response.loanManagement.LoaneeLoanAggregateResponse;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.response.loanManagement.loanee.LoaneeLoanDetailResponse;
+import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.response.loanManagement.loanee.LoaneeProfileResponse;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.response.loanManagement.loanee.LoaneeReferralResponse;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.response.loanManagement.loanee.LoaneeResponse;
+import jakarta.validation.Valid;
 import org.mapstruct.Context;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -85,10 +91,15 @@ public interface LoaneeRestMapper {
     @Mapping(target = "activationStatus", source = "loanee.activationStatus")
     @Mapping(target = "cohortId", source = "cohort.id")
     @Mapping(target = "id", source = "loanee.id")
+    @Mapping(target = "loaneeLoanDetail.loanBreakdown", source = "loanBreakdowns")
+    @Mapping(target = "loaneeLoanDetail.tuitionAmount", source = "loaneeLoanDetail.tuitionAmount")
+    @Mapping(target = "loaneeLoanDetail.initialDeposit", source = "loaneeLoanDetail.initialDeposit")
     LoaneeResponse mapToLoaneeResponse(CohortLoanee cohortLoanee);
 
     @Mapping(target = "firstName", source = "loanee.userIdentity.firstName")
     @Mapping(target = "lastName", source = "loanee.userIdentity.lastName")
+    @Mapping(target = "email", source = "loanee.userIdentity.email")
+    @Mapping(target = "loaneeId", source = "loanee.id")
     @Mapping(target = "gender", source = "loanee.userIdentity.gender")
     @Mapping(target = "dateOfBirth", source = "loanee.userIdentity.dateOfBirth")
     @Mapping(target = "stateOfOrigin", source = "loanee.userIdentity.stateOfOrigin")
@@ -107,14 +118,50 @@ public interface LoaneeRestMapper {
     @Mapping(target = "amountReceived", source = "loanee.loaneeLoanDetail.amountReceived")
     @Mapping(target = "amountRepaid", source = "loanee.loaneeLoanDetail.amountRepaid")
     @Mapping(target = "amountOutstanding", source = "loanee.loaneeLoanDetail.amountOutstanding")
+    @Mapping(target = "initialDeposit", source = "loanee.loaneeLoanDetail.initialDeposit")
     @Mapping(target = "debtPercentage", source = "debtPercentage")
     @Mapping(target = "interestRate", source = "interestRate")
     @Mapping(target = "repaymentPercentage", source = "repaymentPercentage")
     @Mapping(target = "cohortName", source = "cohort.name")
+    @Mapping(target = "cohortId", source = "cohort.id")
+    @Mapping(target = "tuitionAmount", source = "cohort.tuitionAmount")
     @Mapping(target = "interestIncurred", source = "interestIncurred")
+    @Mapping(target = "loanBreakdownResponses", source = "loanBreakdowns")
     CohortLoaneeResponse toCohortLoaneeResponse(CohortLoanee cohortLoanee);
 
     LoaneeLoanDetailResponse toLoaneeLoanDetail(LoaneeLoanDetail loaneeLoanDetail);
 
     LoaneeLoanAggregateResponse toLoaneeLoanAggregateResponse(LoaneeLoanAggregate loaneeLoanAggregate);
+
+
+    @Mapping(target = "cohortId", source = "cohort.id")
+    @Mapping(target = "loaneeId", source = "loanee.id")
+    EmploymentStatusResponse mapToEmploymentStatusResponse(CohortLoanee cohortLoanee);
+
+
+    @Mapping(target = "loanBreakdowns"  , source = "loanBreakdown")
+    @Mapping(target = "id"  , source = "loaneeId")
+    @Mapping(target = "userIdentity.firstName"  , source = "firstName")
+    @Mapping(target = "userIdentity.lastName"  , source = "lastName")
+    @Mapping(target = "userIdentity.email"  , source = "email")
+    @Mapping(target = "loaneeLoanDetail.initialDeposit"  , source = "initialDeposit")
+    Loanee mapToCohortLoanee(@Valid EditLoaneeDetailRequest editLoaneeDetailRequest);
+
+
+    @Mapping(target = "loanBreakdowns"  , source = "loanBreakdowns")
+    @Mapping(target = "initialDeposit" , source = "loaneeLoanDetail.initialDeposit")
+    @Mapping(target = "loaneeId"  , source = "id")
+    @Mapping(target = "firstName"  , source = "userIdentity.firstName")
+    @Mapping(target = "lastName"  , source = "userIdentity.lastName")
+    @Mapping(target = "email"  , source = "userIdentity.email")
+    EditLoaneeDetailResponse maptToEditLoaneeDetailResponse(Loanee loanee);
+
+    @Mapping(target = "userIdentity.stateOfResidence", source = "stateOfResidence")
+    @Mapping(target = "userIdentity.levelOfEduction", source = "levelOfEducation")
+    Loanee mapUpdateLoaneeProfileToLoanee(@Valid UpdateLoaneeProfileRequest updateLoaneeProfileRequest);
+
+    @Mapping(target = "firstName"  , source = "userIdentity.firstName")
+    @Mapping(target = "lastName"  , source = "userIdentity.lastName")
+    @Mapping(target = "email"  , source = "userIdentity.email")
+    LoaneeProfileResponse toLoaneeProfileResponse(Loanee loanee);
 }

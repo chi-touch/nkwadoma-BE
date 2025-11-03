@@ -12,23 +12,29 @@ import africa.nkwadoma.nkwadoma.application.ports.output.loanmanagement.*;
 import africa.nkwadoma.nkwadoma.application.ports.output.identity.OrganizationEmployeeIdentityOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.identity.OrganizationIdentityOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.loanmanagement.LoanReferralOutputPort;
+import africa.nkwadoma.nkwadoma.application.ports.output.loanmanagement.loanProduct.LoanProductOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.notification.meedlNotification.AsynchronousNotificationOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.notification.meedlNotification.MeedlNotificationOutputPort;
 import africa.nkwadoma.nkwadoma.domain.enums.*;
+import africa.nkwadoma.nkwadoma.domain.enums.constants.MeedlConstants;
 import africa.nkwadoma.nkwadoma.domain.enums.identity.ActivationStatus;
 import africa.nkwadoma.nkwadoma.domain.enums.identity.IdentityRole;
 import africa.nkwadoma.nkwadoma.domain.enums.loanee.UploadedStatus;
+import africa.nkwadoma.nkwadoma.domain.enums.loanenums.LoanRequestStatus;
 import africa.nkwadoma.nkwadoma.domain.enums.loanenums.LoanStatus;
 import africa.nkwadoma.nkwadoma.domain.enums.loanee.LoaneeStatus;
 import africa.nkwadoma.nkwadoma.domain.enums.loanenums.LoanReferralStatus;
 import africa.nkwadoma.nkwadoma.domain.enums.loanee.OnboardingMode;
 import africa.nkwadoma.nkwadoma.domain.exceptions.MeedlException;
+import africa.nkwadoma.nkwadoma.domain.exceptions.ResourceNotFoundException;
+import africa.nkwadoma.nkwadoma.domain.exceptions.loan.LoanException;
 import africa.nkwadoma.nkwadoma.domain.model.education.*;
 import africa.nkwadoma.nkwadoma.domain.model.identity.UserIdentity;
 import africa.nkwadoma.nkwadoma.domain.model.loan.Loanee;
 import africa.nkwadoma.nkwadoma.domain.model.loan.LoaneeLoanDetail;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.input.rest.data.request.loanManagement.DeferProgramRequest;
 import africa.nkwadoma.nkwadoma.domain.model.notification.MeedlNotification;
+import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.mapper.identity.UserIdentityMapper;
 import africa.nkwadoma.nkwadoma.testUtilities.data.TestData;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -133,6 +139,16 @@ class LoaneeServiceTest {
     @Mock
     private LoaneeLoanAggregateOutputPort loaneeLoanAggregateOutputPort;
     private LoaneeLoanAggregate loaneeLoanAggregate;
+    @Mock
+    private LoanRequestOutputPort loanRequestOutputPort;
+    @Mock
+    private LoanBreakdownOutputPort loanBreakdownOutputPort;
+    private LoanRequest loanRequest;
+    private LoanBreakdown cohortLoanBreakdown;
+    @Mock
+    private UserIdentityMapper userIdentityMapper;
+
+
     @BeforeEach
     void setUpLoanee() {
         userIdentity = UserIdentity.builder()
@@ -168,7 +184,7 @@ class LoaneeServiceTest {
         firstLoanee.setLoaneeLoanDetail(loaneeLoanDetails);
         firstLoanee.setCreatedAt(LocalDateTime.now());
         firstLoanee.setLoanBreakdowns(List.of(loanBreakdown));
-        firstLoanee.setInstitutionName("Meedl");
+        firstLoanee.setInstitutionName(MeedlConstants.MEEDL);
 
         elites = new Cohort();
         elites.setId(mockId);
@@ -221,6 +237,12 @@ class LoaneeServiceTest {
         loaneeLoanAggregate = TestData.buildLoaneeLoanAggregate(firstLoanee);
 
         instituteMetrics = TestData.createInstituteMetrics(organizationIdentity);
+
+        cohortLoanBreakdown = TestData.createLoanBreakDown();
+        cohortLoanBreakdown.setItemName("juno");
+
+        loanRequest = TestData.buildLoanRequest(mockId);
+
     }
 
     @Test
@@ -289,7 +311,7 @@ class LoaneeServiceTest {
 
 
     @Test
-    void viewAllLoaneeInCohort() throws MeedlException {
+    void viewAllLoaneeWithLoanInCohort() throws MeedlException {
         when(cohortLoaneeOutputPort.findAllLoaneeInCohort(cohortLoanee,pageSize,pageNumber)).
                 thenReturn(new PageImpl<>(List.of(loaneeCohort)));
         Page<CohortLoanee> loanees = loaneeService.viewAllLoaneeInCohort(cohortLoanee,pageSize,pageNumber);
@@ -297,21 +319,21 @@ class LoaneeServiceTest {
     }
 
     @Test
-    void viewAllLoaneeInCohortWithNullId() {
+    void viewAllLoaneeWithLoanInCohortWithNullId() {
         cohortLoanee.setCohortId(null);
         assertThrows(MeedlException.class, ()-> loaneeService.viewAllLoaneeInCohort(cohortLoanee,pageSize,pageNumber));
     }
 
     @ParameterizedTest
     @ValueSource(strings = {StringUtils.EMPTY,StringUtils.SPACE})
-    void viewAllLoaneeInCohortWithEmptyId(String cohortId) {
+    void viewAllLoaneeWithLoanInCohortWithEmptyId(String cohortId) {
         cohortLoanee.setCohortId(cohortId);
         assertThrows(MeedlException.class, ()-> loaneeService.viewAllLoaneeInCohort(cohortLoanee,pageSize,pageNumber));
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"invalid-id"})
-    void viewAllLoaneeInCohortWithInvalidId(String cohortId) {
+    void viewAllLoaneeWithLoanInCohortWithInvalidId(String cohortId) {
         cohortLoanee.setCohortId(cohortId);
         assertThrows(MeedlException.class, ()-> loaneeService.viewAllLoaneeInCohort(cohortLoanee,pageSize,pageNumber));
     }
@@ -403,14 +425,6 @@ class LoaneeServiceTest {
         try{
             when(loaneeOutputPort.findByUserId(mockId)).thenReturn(Optional.of(firstLoanee));
             when(userIdentityOutputPort.findById(mockId)).thenReturn(firstLoanee.getUserIdentity());
-//            when(creditRegistryOutputPort.getCreditScoreWithBvn(any())).thenReturn(10);
-//            when(aesOutputPort.decryptAES(anyString(), anyString())).thenReturn("decrypted-bvn");
-//            when(loaneeOutputPort.save(any(Loanee.class))).thenReturn(firstLoanee);
-            when(cohortOutputPort.findCohortById(mockId)).thenReturn(elites);
-            when(programOutputPort.findProgramById(mockId)).thenReturn(atlasProgram);
-            when(loanOfferOutputPort.findLoanOfferByLoaneeId(mockId)).thenReturn(loanOffer);
-            when(organizationIdentityOutputPort.findById(anyString())).thenReturn(organizationIdentity);
-
             loanee = loaneeService.viewLoaneeDetails(null, firstLoanee.getUserIdentity().getId());
         } catch (MeedlException exception) {
             log.error("Error: {}", exception.getMessage());
@@ -446,11 +460,7 @@ class LoaneeServiceTest {
             when(userIdentityOutputPort.findById(mockId)).thenReturn(firstLoanee.getUserIdentity());
             when(creditRegistryOutputPort.getCreditScoreWithBvn(any())).thenReturn(10);
             when(loaneeOutputPort.save(any(Loanee.class))).thenReturn(firstLoanee);
-            when(cohortOutputPort.findCohortById(mockId)).thenReturn(elites);
-            when(programOutputPort.findProgramById(mockId)).thenReturn(atlasProgram);
-            when(loanOfferOutputPort.findLoanOfferByLoaneeId(mockId)).thenReturn(loanOffer);
-            when(organizationIdentityOutputPort.findById(anyString()))
-                    .thenReturn(organizationIdentity);
+
 
             loanee = loaneeService.viewLoaneeDetails(null, firstLoanee.getUserIdentity().getId());
         } catch (MeedlException exception) {
@@ -469,10 +479,6 @@ class LoaneeServiceTest {
         firstLoanee.getUserIdentity().setBvn("12345678910");
         when(loaneeOutputPort.findByUserId(mockId)).thenReturn(Optional.ofNullable(firstLoanee));
         when(userIdentityOutputPort.findById(mockId)).thenReturn(userIdentity);
-        when(cohortOutputPort.findCohortById(mockId)).thenReturn(elites);
-        when(programOutputPort.findProgramById(mockId)).thenReturn(atlasProgram);
-        when(loanOfferOutputPort.findLoanOfferByLoaneeId(mockId)).thenReturn(loanOffer);
-        when(organizationIdentityOutputPort.findById(mockId)).thenReturn(organizationIdentity);
         Loanee result = loaneeService.viewLoaneeDetails(null, mockId);
 
         assertNotNull(result);
@@ -490,11 +496,6 @@ class LoaneeServiceTest {
             when(loaneeOutputPort.findByUserId(mockId)).thenReturn(Optional.ofNullable(firstLoanee));
             when(loaneeOutputPort.findByUserId(mockId)).thenReturn(Optional.of(firstLoanee));
             when(userIdentityOutputPort.findById(mockId)).thenReturn(firstLoanee.getUserIdentity());
-            when(cohortOutputPort.findCohortById(mockId)).thenReturn(elites);
-            when(programOutputPort.findProgramById(mockId)).thenReturn(atlasProgram);
-            when(loanOfferOutputPort.findLoanOfferByLoaneeId(mockId)).thenReturn(loanOffer);
-
-            when(organizationIdentityOutputPort.findById(mockId)).thenReturn(organizationIdentity);
             loanee = loaneeService.viewLoaneeDetails(null, firstLoanee.getUserIdentity().getId());
         } catch (MeedlException exception) {
             log.info("Error: {}", exception.getMessage());
@@ -922,7 +923,7 @@ class LoaneeServiceTest {
     }
 
     @Test
-    void viewAllLoaneeInCohortWithUploadedStatusAdded() throws MeedlException {
+    void viewAllLoaneeWithLoanInCohortWithUploadedStatusAdded() throws MeedlException {
         loaneeCohort.setUploadedStatus(UploadedStatus.ADDED);
         Page<CohortLoanee> expectedPage = new PageImpl<>(List.of(loaneeCohort));
         when(cohortLoaneeOutputPort.findAllLoaneeInCohort(cohortLoanee,pageSize,pageNumber)).
@@ -958,7 +959,7 @@ class LoaneeServiceTest {
 
 
     @Test
-    void viewAllLoaneeInCohortWithUploadedInvited() throws MeedlException {
+    void viewAllLoaneeWithLoanInCohortWithUploadedInvited() throws MeedlException {
         loaneeCohort.setUploadedStatus(UploadedStatus.INVITED);
         Page<CohortLoanee> expectedPage = new PageImpl<>(List.of(loaneeCohort));
         when(cohortLoaneeOutputPort.findAllLoaneeInCohort(cohortLoanee,pageSize,pageNumber)).
@@ -1022,7 +1023,7 @@ class LoaneeServiceTest {
             when(userIdentityOutputPort.findById(any())).thenReturn(userIdentity);
             when(loaneeLoanAggregateOutputPort.findAllLoanAggregate(pageSize,pageNumber))
                     .thenReturn(loanAggregatePage);
-            loanAggregatePage = loaneeService.viewAllLoanee(mockId,pageSize,pageNumber);
+            loanAggregatePage = loaneeService.viewAllLoaneeWithLoan(mockId,pageSize,pageNumber);
         }catch (MeedlException exception){
             log.error(exception.getMessage());
         }
@@ -1039,11 +1040,113 @@ class LoaneeServiceTest {
             when(organizationEmployeeIdentityOutputPort.findByMeedlUserId(userIdentity.getId())).thenReturn(Optional.ofNullable(organizationEmployeeIdentity));
             when(loaneeLoanAggregateOutputPort.findAllLoanAggregateByOrganizationId(organizationEmployeeIdentity.getOrganization(),pageSize,pageNumber))
                     .thenReturn(loanAggregatePage);
-            loanAggregatePage = loaneeService.viewAllLoanee(mockId,pageSize,pageNumber);
+            loanAggregatePage = loaneeService.viewAllLoaneeWithLoan(mockId,pageSize,pageNumber);
         }catch (MeedlException exception){
             log.error(exception.getMessage());
         }
         assertNotNull(loanAggregatePage);
     }
 
+    @Test
+    void setEmploymentStatus(){
+        try {
+            loaneeCohort.setEmploymentStatus(EmploymentStatus.UNEMPLOYED);
+            when(cohortLoaneeOutputPort.findByLoaneeAndCohortId(mockId, mockId)).thenReturn(loaneeCohort);
+            when(cohortLoaneeOutputPort.save(loaneeCohort)).thenReturn(loaneeCohort);
+            when(cohortOutputPort.save(any(Cohort.class))).thenReturn(loaneeCohort.getCohort());
+            loaneeCohort = loaneeService.setEmploymentStatus(EmploymentStatus.EMPLOYED,mockId,mockId);
+        }catch (MeedlException meedlException){
+            log.error(meedlException.getMessage());
+        }
+        assertEquals(EmploymentStatus.EMPLOYED, loaneeCohort.getEmploymentStatus());
+    }
+
+    @Test
+    void setTrainingPerformance(){
+        String trainingPerformance = "training perfomance link";
+        String response = "";
+        try{
+            when(cohortLoaneeOutputPort.findByLoaneeAndCohortId(mockId, mockId)).thenReturn(loaneeCohort);
+            when(cohortLoaneeOutputPort.save(loaneeCohort)).thenReturn(loaneeCohort);
+            response = loaneeService.updateTrainingPerformance(trainingPerformance,mockId,mockId);
+        }catch (MeedlException meedlException){
+            log.error(meedlException.getMessage());
+        }
+        assertEquals(trainingPerformance, response);
+    }
+
+    @Test
+    void testEditLoaneeDetail_Success() throws MeedlException {
+        when(cohortOutputPort.findCohortById(mockId)).thenReturn(elites);
+        when(loaneeOutputPort.findLoaneeById(mockId)).thenReturn(firstLoanee);
+        when(cohortLoaneeOutputPort.findByLoaneeAndCohortId(mockId, mockId)).thenReturn(loaneeCohort);
+        loaneeCohort.setId(mockId);
+        when(loanRequestOutputPort.findByCohortLoaneeId(mockId)).thenReturn(loanRequest);
+        when(loanBreakdownOutputPort.findByItemNameAndCohortId("juno",mockId)).thenReturn(cohortLoanBreakdown);
+        when(userIdentityOutputPort.save(any(UserIdentity.class))).thenReturn(userIdentity);
+        when(loaneeLoanDetailsOutputPort.save(any(LoaneeLoanDetail.class))).thenReturn(loaneeLoanDetails);
+        when(loaneeLoanBreakDownOutputPort.saveAll(anyList(), any(CohortLoanee.class))).thenReturn(firstLoanee.getLoanBreakdowns());
+        when(loanRequestOutputPort.save(any(LoanRequest.class))).thenReturn(loanRequest);
+
+        Loanee result = loaneeService.editLoaneeDetail(firstLoanee);
+
+        assertNotNull(result);
+        assertEquals(mockId, result.getId());
+        assertEquals(mockId, result.getCohortId());
+        assertEquals("qudus", result.getUserIdentity().getFirstName());
+        assertEquals("lekan", result.getUserIdentity().getLastName());
+        assertEquals(1, result.getLoanBreakdowns().size());
+        verify(loaneeLoanBreakDownOutputPort).deleteByCohortLoaneeid(mockId);
+    }
+
+
+    @Test
+    void testEditLoaneeDetail_InvalidCohortId_ThrowsException() {
+        firstLoanee.setCohortId("invalid-uuid");
+        assertThrows(MeedlException.class, () -> loaneeService.editLoaneeDetail(firstLoanee));
+    }
+
+
+    @Test
+    void testEditLoaneeDetail_LoanRequestApproved_ThrowsLoanException() throws MeedlException {
+
+        loaneeCohort.setId(mockId);
+        loanRequest.setStatus(LoanRequestStatus.APPROVED);
+        when(cohortOutputPort.findCohortById(mockId)).thenReturn(elites);
+        when(loaneeOutputPort.findLoaneeById(mockId)).thenReturn(firstLoanee);
+        when(cohortLoaneeOutputPort.findByLoaneeAndCohortId(mockId, mockId)).thenReturn(loaneeCohort);
+        when(loanRequestOutputPort.findByCohortLoaneeId(mockId)).thenReturn(loanRequest);
+
+        assertThrows(LoanException.class, () -> loaneeService.editLoaneeDetail(firstLoanee));
+    }
+
+
+    @Test
+    void testEditLoaneeDetail_InvalidLoanBreakdownItem_ThrowsResourceNotFoundException() throws MeedlException {
+        loaneeCohort.setId(mockId);
+        loanBreakdown.setItemName("NonExistentItem");
+        when(cohortOutputPort.findCohortById(mockId)).thenReturn(elites);
+        when(loaneeOutputPort.findLoaneeById(mockId)).thenReturn(firstLoanee);
+        when(cohortLoaneeOutputPort.findByLoaneeAndCohortId(mockId, mockId)).thenReturn(loaneeCohort);
+        when(loanRequestOutputPort.findByCohortLoaneeId(mockId)).thenReturn(loanRequest);
+        when(loanBreakdownOutputPort.findByItemNameAndCohortId("NonExistentItem",mockId)).thenReturn(null);
+        assertThrows(ResourceNotFoundException.class, () -> loaneeService.editLoaneeDetail(firstLoanee));
+    }
+
+
+    @Test
+    void updateLoaneeeProfile(){
+        UserIdentity newUserIdentity = UserIdentity.builder().stateOfResidence("Lagos").levelOfEduction("HND").build();
+        Loanee loanee = Loanee.builder().userIdentity(newUserIdentity).build();
+        String response;
+        try {
+            when(userIdentityOutputPort.findById(mockId)).thenReturn(userIdentity);
+            when(userIdentityOutputPort.save(any(UserIdentity.class))).thenReturn(userIdentity);
+            response = loaneeService.updateLoaneeProfile(loanee,mockId);
+        } catch (MeedlException e) {
+            throw new RuntimeException(e);
+        }
+        assertNotNull(response);
+        assertEquals("Profile updated successfully",response);
+    }
 }

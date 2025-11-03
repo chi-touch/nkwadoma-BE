@@ -38,4 +38,5 @@ public interface CohortProjection {
     Integer getNumberEmployed();
     Integer getNumberOfPendingLoanOffers();
     Integer getNumberOfLoanRequest();
+    String getLoanBreakdownsJson();
 }

@@ -28,4 +28,8 @@ public interface RepaymentHistoryOutputPort {
     List<RepaymentHistory> saveAllRepaymentHistory(List<RepaymentHistory> currentRepaymentHistories);
 
     boolean checkIfLoaneeHasMadeAnyRepayment(String id, String cohortId) throws MeedlException;
+
+    Page<RepaymentHistory> findAllRepaymentHistoryByLoanId(RepaymentHistory repaymentHistory, int pageSize, int pageNumber) throws MeedlException;
+
+    RepaymentHistory getFirstAndLastYearOfLoanRepayment(String loanId) throws MeedlException;
 }

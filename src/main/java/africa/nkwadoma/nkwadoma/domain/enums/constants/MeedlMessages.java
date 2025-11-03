@@ -4,7 +4,7 @@ import lombok.*;
 
 @Getter
 public enum MeedlMessages {
-    EMPTY_INPUT_FIELD_ERROR("Field cannot be empty"),
+    EMPTY_INPUT_FIELD_ERROR("Money field is required"),
     TOKEN_REQUIRED("User validation mechanism in form of token is required"),
     INVALID_EMAIL_ADDRESS("Email address is not valid"),
     USER_ID_CANNOT_BE_EMPTY("User id cannot be empty"),
@@ -14,7 +14,8 @@ public enum MeedlMessages {
     EMAIL_INVITATION_SUBJECT("Invitation to Meedl"),
     RESET_PASSWORD("Reset Password"),
     ORGANIZATION_INVITATION_TEMPLATE("organization-invitation"),
-    COLLEAGUE_INVITATION_TEMPLATE("colleague-invitation"),
+    ORGANIZATION_COLLEAGUE_INVITATION_TEMPLATE("organization-colleague-invitation"),
+    MEEDL_COLLEAGUE_INVITATION_TEMPLATE("meedl-colleague-invitation"),
     DOMAIN_EMAIL_DOES_NOT_MATCH("Domain email does not match"),
     EMAIL_INDEX("@"),
     INVALID_OBJECT("Object not found"),
@@ -26,7 +27,6 @@ public enum MeedlMessages {
     PAGE_SIZE_CANNOT_BE_LESS_THAN_ONE("Page size must not be less than one"),
     FORGOT_PASSWORD_TEMPLATE("forget-password"),
     LOANEE_REFERRAL_SUBJECT("Loan referral"),
-    LOANEE_REFERRAL("loan-referral"),
     LOANEE_HAS_REFERRED("Loanee has been referred"),
     LOANEE_REFERRAL_INVITATION_SENT("loanee-referral-invitation-sent"),
     INVALID_TIN("Tax identity number must contain 9 - 15 characters and can only have a hyphen special character."),

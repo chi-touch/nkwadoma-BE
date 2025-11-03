@@ -1,6 +1,7 @@
 package africa.nkwadoma.nkwadoma.domain.model.education;
 
 
+import africa.nkwadoma.nkwadoma.domain.enums.EmploymentStatus;
 import africa.nkwadoma.nkwadoma.domain.enums.constants.CohortMessages;
 import africa.nkwadoma.nkwadoma.domain.enums.constants.loan.LoaneeMessages;
 import africa.nkwadoma.nkwadoma.domain.enums.loanee.LoaneeStatus;
@@ -8,6 +9,7 @@ import africa.nkwadoma.nkwadoma.domain.enums.loanee.OnboardingMode;
 import africa.nkwadoma.nkwadoma.domain.enums.loanee.UploadedStatus;
 import africa.nkwadoma.nkwadoma.domain.exceptions.MeedlException;
 import africa.nkwadoma.nkwadoma.domain.model.loan.Loanee;
+import africa.nkwadoma.nkwadoma.domain.model.loan.LoaneeLoanBreakdown;
 import africa.nkwadoma.nkwadoma.domain.model.loan.LoaneeLoanDetail;
 import africa.nkwadoma.nkwadoma.domain.validation.MeedlValidator;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.persistence.entity.education.CohortEntity;
@@ -25,6 +27,7 @@ import org.hibernate.annotations.UuidGenerator;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Setter
 @Getter
@@ -42,6 +45,8 @@ public class CohortLoanee {
     private LoaneeStatus loaneeStatus;
     private OnboardingMode onboardingMode;
     private UploadedStatus uploadedStatus;
+    private EmploymentStatus employmentStatus;
+    private String trainingPerformance;
     private LocalDateTime referralDateTime;
     private String referredBy;
     private String reasonForDropout;
@@ -54,10 +59,14 @@ public class CohortLoanee {
     private double interestRate;
     private double debtPercentage;
     private double repaymentPercentage;
+    private String loanTermsAndCondition;
     private String highestLevelOfEducation;
     private String programName;
     private String organizationName;
     private String interestIncurred;
+    private String loanId;
+    private List<LoaneeLoanBreakdown> loanBreakdowns;
+
 
     public void validate() throws MeedlException {
         MeedlValidator.validateObjectInstance(cohort, CohortMessages.COHORT_CANNOT_BE_EMPTY.getMessage());

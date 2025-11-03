@@ -1,10 +1,10 @@
-name: CI Build and Test
+name: ci
 
 on: [push]
 
-permissions:
-  contents: read
-  pull-requests: write
+# permissions:
+#   contents: read
+#   pull-requests: write
 
 env:
   ### VARS 
@@ -120,13 +120,15 @@ env:
   AES_SECRET_KEY: ${{ secrets.AES_SECRET_KEY }}
   CREDIT_REGISTRY_PASSWORD: ${{ secrets.CREDIT_REGISTRY_PASSWORD }}
 
+  SSH_PRIVATE_KEY: ${{ secrets.DOCKER_DEPLOY_SSH_KEY }}
+
   ### ENV
 
 
 
 jobs:
   test:
-    name: CI Test
+    name: test
     runs-on: ubuntu-22.04
     permissions:
       contents: write
@@ -139,9 +141,9 @@ jobs:
 
       - name: Set client secret in realm export
         run: |
-          grep '"secret"' ./infra/keycloak/conf/meedl-realm-export.json
-          sed -i "s/\[\[CLIENT_SECRET\]\]/${KEYCLOAK_CLIENT_SECRET}/g" ./infra/keycloak/conf/meedl-realm-export.json
-          grep '"secret"' ./infra/keycloak/conf/meedl-realm-export.json
+          grep '"secret"' ./deploy/infra/keycloak/conf/meedl-realm-export.json
+          sed -i "s/\[\[CLIENT_SECRET\]\]/${KEYCLOAK_CLIENT_SECRET}/g" ./deploy/infra/keycloak/conf/meedl-realm-export.json
+          grep '"secret"' ./deploy/infra/keycloak/conf/meedl-realm-export.json
 
       - name: Set APP_DB_URL
         run: |
@@ -152,13 +154,6 @@ jobs:
             echo "Nothing to set in APP_DB_URL..."
           fi
 
-      - name: Get UID and GID
-        run: |
-          echo "UID=$(id -u)" >> ${GITHUB_ENV}
-          echo "GID=$(id -u)" >> ${GITHUB_ENV}
-
-      - name: Set up Docker Compose
-        uses: docker/setup-compose-action@v1.2.0
 
       - name: Run compose config
         run: docker compose -f docker-compose-ci.yml config 
@@ -168,15 +163,25 @@ jobs:
         with:
           registry: ghcr.io
           username: ${{ vars.GHCR_USER }}
-          password: ${{ secrets.GHCR_PAT }}
+          password: ${{ secrets.GHCR_PULL_TOKEN }}
 
-      - name: Build and start services
-        run: |
-          docker compose -f docker-compose-ci.yml up --build --force-recreate --renew-anon-volumes --abort-on-container-exit -V
+      - name: Cache local maven repository
+        uses: actions/cache@v3
+        with:
+          path: ./.m2
+          key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
+          restore-keys: ${{ runner.os }}-m2
+
+      - name: Run tests
+        run: |            
+          docker compose -f docker-compose-ci.yml up \
+          --build --force-recreate --renew-anon-volumes \
+          --abort-on-container-exit -V 
 
       - name: Stop and remove services (cleanup)
         if: always() # Ensures cleanup even if tests fail
         run: docker compose -f docker-compose-ci.yml down -v 
+
 
   lint:
     name: Code Quality Check

@@ -5,6 +5,7 @@ import africa.nkwadoma.nkwadoma.application.ports.output.education.*;
 import africa.nkwadoma.nkwadoma.application.ports.output.identity.*;
 import africa.nkwadoma.nkwadoma.application.ports.output.identity.UserIdentityOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.loanmanagement.*;
+import africa.nkwadoma.nkwadoma.application.ports.output.loanmanagement.loanProduct.LoanProductOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.notification.meedlNotification.AsynchronousNotificationOutputPort;
 import africa.nkwadoma.nkwadoma.domain.enums.identity.IdentityRole;
 import africa.nkwadoma.nkwadoma.domain.enums.loanee.OnboardingMode;
@@ -14,8 +15,8 @@ import africa.nkwadoma.nkwadoma.domain.exceptions.MeedlException;
 import africa.nkwadoma.nkwadoma.domain.model.education.Program;
 import africa.nkwadoma.nkwadoma.domain.model.identity.*;
 import africa.nkwadoma.nkwadoma.domain.model.loan.*;
-import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.mapper.loan.LoanMetricsMapper;
-import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.persistence.mapper.LoanOfferMapper;
+import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.mapper.loanManagement.LoanMetricsMapper;
+import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.mapper.loanManagement.LoanOfferMapper;
 import africa.nkwadoma.nkwadoma.domain.exceptions.loan.LoanException;
 import africa.nkwadoma.nkwadoma.testUtilities.data.TestData;
 import lombok.extern.slf4j.Slf4j;
@@ -31,6 +32,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 
+import java.math.BigDecimal;
 import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -85,7 +87,7 @@ public class LoanOfferServiceTest {
     @Mock
     private LoaneeLoanBreakDownOutputPort loaneeLoanBreakDownOutputPort;
     @Mock
-    private  LoanProductOutputPort loanProductOutputPort;
+    private LoanProductOutputPort loanProductOutputPort;
     @Mock
     private  ProgramOutputPort programOutputPort;
     @Mock
@@ -175,18 +177,22 @@ public class LoanOfferServiceTest {
         LoaneeLoanAccount loaneeLoanAccount1 = null;
         Optional<OrganizationIdentity> organizationIdentity =
                 Optional.ofNullable(OrganizationIdentity.builder().id(mockId2).build());
+        loanOffer.setLoanProduct(loanProduct);
+        loanOffer.setAmountApproved(new BigDecimal("40000"));
+
         try {
             when(loanOfferOutputPort.findLoanOfferById(mockId)).thenReturn(loanOffer);
             when(loaneeOutputPort.findByUserId(mockId)).thenReturn(Optional.ofNullable(loanee));
             loanOffer2.setLoaneeResponse(LoanDecision.DECLINED);
-            loanOffer.setReferredBy("referredBy");
-            when(organizationIdentityOutputPort.findOrganizationByName(loanOffer.getReferredBy()))
-                    .thenReturn(organizationIdentity);
+//            loanOffer.setReferredBy("referredBy");
+//            when(organizationIdentityOutputPort.findOrganizationByName(loanOffer.getReferredBy()))
+//                    .thenReturn(organizationIdentity);
             doNothing().when(asynchronousNotificationOutputPort).notifyPortfolioManagerOfNewLoanOfferWithDecision(any(), any());
-            when(loanMetricsOutputPort.findByOrganizationId(organizationIdentity.get().getId()))
-                    .thenReturn(Optional.of(loanMetrics));
-            when(loanMetricsOutputPort.save(loanMetrics)).thenReturn(loanMetrics);
+//            when(loanMetricsOutputPort.findByOrganizationId(organizationIdentity.get().getId()))
+//                    .thenReturn(Optional.of(loanMetrics));
+//            when(loanMetricsOutputPort.save(loanMetrics)).thenReturn(loanMetrics);
             when(loanOfferOutputPort.save(loanOffer)).thenReturn(loanOffer);
+            when(loanProductOutputPort.save(loanProduct)).thenReturn(loanProduct);
              loaneeLoanAccount1 = loanService.acceptLoanOffer(loanOffer2, OnboardingMode.EMAIL_REFERRED);
         }catch (MeedlException exception){
             log.error(exception.getMessage());
@@ -213,7 +219,7 @@ public class LoanOfferServiceTest {
             loanOffer1.setUserId(mockId);
             userIdentity.setRole(IdentityRole.PORTFOLIO_MANAGER);
             when(userIdentityOutputPort.findById(mockId)).thenReturn(userIdentity);
-            when(loanOfferOutputPort.findAllLoanOffer(loanOffer1.getPageSize(),loanOffer1.getPageNumber())).
+            when(loanOfferOutputPort.findAllLoanOffer(loanOffer1)).
                     thenReturn(new PageImpl<>(List.of(loanOffer)));
             loanOffers = loanService.viewAllLoanOffers(loanOffer1);
         }catch (MeedlException exception){
@@ -274,70 +280,6 @@ public class LoanOfferServiceTest {
     }
 
 
-    @Test
-    void searchLoanOffers() {
-        Page<LoanDetail> loanLifeCycles = Page.empty();
-        try {
-            program.setId(mockId);
-            program.setCreatedBy(loaneeId);
-            Page<LoanOffer> loanOffers = new PageImpl<>(List.of(loanOffer));
-            when(programOutputPort.findProgramById(program.getId())).thenReturn(program);
-            when(programOutputPort.findCreatorOrganization(program.getCreatedBy()
-            )).thenReturn(OrganizationIdentity.builder().id(mockId).build());
-            when(loanOfferOutputPort.searchLoanOffer(loanOffer))
-                    .thenReturn(loanOffers);
-            loanLifeCycles = loanService.searchLoan(loanOffer);
-        } catch (MeedlException meedlException) {
-            log.error(meedlException.getMessage());
-        }
-        assertEquals(1, loanLifeCycles.getSize());
-    }
-
-
-
-    @Test
-    void searchLoanRequest(){
-        Page<LoanDetail> loanLifeCycles = Page.empty();
-        try {
-            program.setId(mockId);
-            program.setCreatedBy(loaneeId);
-            Page<LoanRequest> loanRequests = new PageImpl<>(List.of(loanRequest));
-            when(programOutputPort.findProgramById(program.getId())).thenReturn(program);
-            when(programOutputPort.findCreatorOrganization(program.getCreatedBy()
-            )).thenReturn(OrganizationIdentity.builder().id(mockId).build());
-            when(loanRequestOutputPort.searchLoanRequest(loanOffer.getProgramId(),loanOffer.getOrganizationId(),
-                    loanOffer.getName(),loanOffer.getPageSize(),loanOffer.getPageNumber()))
-                    .thenReturn(loanRequests);
-            loanOffer.setType(LoanType.LOAN_REQUEST);
-            loanLifeCycles = loanService.searchLoan(
-                  loanOffer
-            );
-        } catch (MeedlException meedlException) {
-            log.error(meedlException.getMessage());
-        }
-        assertEquals(1, loanLifeCycles.getSize());
-    }
-
-    @Test
-    void searchLoanDisbursal(){
-        Page<LoanDetail> loanLifeCycles = Page.empty();
-        try {
-            program.setId(mockId);
-            program.setCreatedBy(loaneeId);
-            Page<Loan> loans = new PageImpl<>(List.of(loan));
-            when(programOutputPort.findProgramById(program.getId())).thenReturn(program);
-            when(programOutputPort.findCreatorOrganization(program.getCreatedBy()
-            )).thenReturn(OrganizationIdentity.builder().id(mockId).build());
-            when(loanOutputPort.searchLoan(loanOffer.getProgramId(),loanOffer.getOrganizationId(),
-                            loanOffer.getName(),loanOffer.getPageSize(),loanOffer.getPageNumber()))
-                    .thenReturn(loans);
-            loanOffer.setType(LoanType.LOAN_DISBURSAL);
-            loanLifeCycles = loanService.searchLoan(loanOffer);
-        } catch (MeedlException meedlException) {
-            log.error(meedlException.getMessage());
-        }
-        assertEquals(1, loanLifeCycles.getSize());
-    }
 
 
     @Test

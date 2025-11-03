@@ -31,4 +31,6 @@ public interface UserIdentityOutputPort {
     Optional<UserIdentity> findFinancierSuperAdminByFinancierId(String financierId) throws MeedlException;
 
     void changeUserRole(String userId, IdentityRole identityRole) throws MeedlException;
+
+    boolean existById(String userId) throws MeedlException;
 }

@@ -1,5 +1,6 @@
 package africa.nkwadoma.nkwadoma.domain.model.loan;
 
+import africa.nkwadoma.nkwadoma.domain.enums.constants.loan.LoanProductMessage;
 import africa.nkwadoma.nkwadoma.domain.enums.identity.ActivationStatus;
 import africa.nkwadoma.nkwadoma.domain.enums.constants.loan.LoanMessages;
 import africa.nkwadoma.nkwadoma.domain.exceptions.InvalidInputException;
@@ -37,6 +38,8 @@ public class LoanProduct {
     private BigDecimal obligorLoanLimit;
     private BigDecimal loanProductSize;
     private BigDecimal totalAmountAvailable;
+    private BigDecimal availableAmountToBeDisbursed;
+    private BigDecimal availableAmountToBeOffered;
     private BigDecimal totalOutstandingLoan;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
@@ -68,7 +71,11 @@ public class LoanProduct {
 
     public void validateLoanProductDetails() throws MeedlException {
         log.info("Started loan product validation");
-        MeedlValidator.validateObjectName(name,"Loan product name cannot be empty","Loan product");
+        MeedlValidator.validateObjectName(name,"Loan product name is required","Loan product");
+        if (name.length()>255){
+            log.error("Name length cannot be greater than 255 characters. Current size {}", name.length());
+            throw new MeedlException("Name length cannot be greater than 225 characters");
+        }
         MeedlValidator.validateDataElement(termsAndCondition, "Loan product terms and conditions required.");
         MeedlValidator.validateDataElement(mandate, "Mandate terms required.");
         MeedlValidator.validateUUID(investmentVehicleId,"Investment vehicle ID must be valid and cannot also be empty");
@@ -80,6 +87,7 @@ public class LoanProduct {
 
         log.info("Ended loan product validation successfully... ");
     }
+
 
     private void validateMoratorium() throws InvalidInputException {
         if (moratorium < BigInteger.ONE.intValue()) {
@@ -107,14 +115,15 @@ public class LoanProduct {
     private void validateObligorLimit() throws MeedlException {
         MeedlValidator.validateObjectInstance(obligorLoanLimit, LoanMessages.OBLIGOR_LOAN_LIMIT_REQUIRED.getMessage());
         if (obligorLoanLimit.compareTo(BigDecimal.ZERO) <= BigDecimal.ZERO.intValue()){
-            throw new LoanException(LoanMessages.INVALID_OBLIGOR_LIMIT.getMessage());
+            log.error("{} ... obligor limit is {}", LoanProductMessage.INVALID_OBLIGOR_LIMIT.getMessage(), obligorLoanLimit);
+            throw new LoanException(LoanProductMessage.INVALID_OBLIGOR_LIMIT.getMessage());
         }
     }
 
     private void validateLoanProductSize() throws MeedlException {
-        MeedlValidator.validateObjectInstance(loanProductSize, LoanMessages.LOAN_PRODUCT_SIZE_REQUIRED.getMessage());
+        MeedlValidator.validateObjectInstance(loanProductSize, LoanProductMessage.LOAN_PRODUCT_SIZE_REQUIRED.getMessage());
         if (loanProductSize.compareTo(BigDecimal.ZERO) <= BigDecimal.ZERO.intValue()){
-            throw new LoanException(LoanMessages.INVALID_LOAN_PRODUCT_SIZE.getMessage());
+            throw new LoanException(LoanProductMessage.INVALID_LOAN_PRODUCT_SIZE.getMessage());
         }
     }
 
@@ -152,5 +161,13 @@ public class LoanProduct {
 
     public void addInvestmentVehicleValues(InvestmentVehicle investmentVehicle){
         setInvestmentVehicleName(investmentVehicle.getName());
+    }
+
+    public void validateProviderServices() throws MeedlException {
+        log.info("Started validation of provider services");
+        for (Vendor vendor : vendors) {
+            vendor.validate();
+        }
+        log.info("Done validating vendors");
     }
 }

@@ -7,7 +7,7 @@ import africa.nkwadoma.nkwadoma.domain.enums.constants.loan.*;
 import africa.nkwadoma.nkwadoma.domain.exceptions.*;
 import africa.nkwadoma.nkwadoma.domain.model.loan.*;
 import africa.nkwadoma.nkwadoma.domain.validation.*;
-import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.mapper.loan.*;
+import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.mapper.loanManagement.*;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.persistence.entity.loanentity.*;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.persistence.repository.loan.*;
 import lombok.*;
@@ -64,11 +64,15 @@ public class LoanRequestAdapter implements LoanRequestOutputPort {
     }
 
     @Override
-    public Page<LoanRequest> viewAll(int pageNumber, int pageSize) throws MeedlException {
-        MeedlValidator.validatePageNumber(pageNumber);
-        MeedlValidator.validatePageSize(pageSize);
-        Page<LoanRequestProjection> loanRequests = loanRequestRepository.findAllLoanRequests(
-                PageRequest.of(pageNumber, pageSize, Sort.by(Sort.Order.desc("createdDate"))));
+    public Page<LoanRequest> viewAllLoanRequest(LoanRequest loanRequest) throws MeedlException {
+        MeedlValidator.validatePageNumber(loanRequest.getPageNumber());
+        MeedlValidator.validatePageSize(loanRequest.getPageSize());
+        log.info("Request that got into adapter organizationId == {} programID == {} pageNumber == {} pageSize == {}",
+                loanRequest.getOrganizationId(),loanRequest.getProgramId(),
+                loanRequest.getPageNumber(),loanRequest.getPageSize());
+        Pageable pageRequest = PageRequest.of(loanRequest.getPageNumber(), loanRequest.getPageSize(),Sort.by(Sort.Order.desc("createdDate")));
+        Page<LoanRequestProjection> loanRequests = loanRequestRepository.findAllLoanRequests(loanRequest.getOrganizationId(),
+                loanRequest.getProgramId(),pageRequest);
         log.info("Loan requests retrieved from DB: {}", loanRequests.getContent());
         return loanRequests.map(loanRequestMapper::mapProjectionToLoanRequest);
     }
@@ -85,25 +89,23 @@ public class LoanRequestAdapter implements LoanRequestOutputPort {
     }
 
     @Override
-    public Page<LoanRequest> viewAll(String organizationId, int pageNumber, int pageSize) throws MeedlException {
-        MeedlValidator.validateUUID(organizationId, OrganizationMessages.INVALID_ORGANIZATION_ID.getMessage());
-        MeedlValidator.validatePageNumber(pageNumber);
-        MeedlValidator.validatePageSize(pageSize);
-        Page<LoanRequestProjection> loanRequests = loanRequestRepository.findAllLoanRequestsByOrganizationId
-                (PageRequest.of(pageNumber, pageSize, Sort.by(Sort.Order.desc("createdDate"))), organizationId);
-        log.info("Loan requests retrieved: {}", loanRequests.getContent());
-        return loanRequests.map(loanRequestMapper::mapProjectionToLoanRequest);
+    public LoanRequest findByCohortLoaneeId(String id) throws MeedlException {
+        MeedlValidator.validateUUID(id, LoanMessages.LOAN_REQUEST_ID_CANNOT_BE_EMPTY.getMessage());
+        LoanRequestEntity loanRequestEntity = loanRequestRepository.findByCohortLoaneeId(id);
+        return loanRequestMapper.toLoanRequest(loanRequestEntity);
     }
 
+
     @Override
-    public Page<LoanRequest> searchLoanRequest(String programId, String organizationId, String name, int pageSize,int pageNumber) throws MeedlException {
-        MeedlValidator.validateUUID(organizationId, OrganizationMessages.INVALID_ORGANIZATION_ID.getMessage());
-        MeedlValidator.validateUUID(programId, ProgramMessages.INVALID_PROGRAM_ID.getMessage());
-        MeedlValidator.validatePageSize(pageSize);
-        MeedlValidator.validatePageNumber(pageNumber);
-        Pageable pageRequest = PageRequest.of(pageNumber,pageSize);
+    public Page<LoanRequest> searchLoanRequest(LoanRequest loanRequest) throws MeedlException {
+        MeedlValidator.validatePageSize(loanRequest.getPageSize());
+        MeedlValidator.validatePageNumber(loanRequest.getPageNumber());
+        Pageable pageRequest = PageRequest.of(loanRequest.getPageNumber(), loanRequest.getPageSize());
+        log.info("request that got into adapter {}", loanRequest.getName());
         Page<LoanRequestProjection> loanRequestProjections =
-                loanRequestRepository.findAllLoanRequestByLoaneeNameInOrganizationAndProgram(programId,organizationId,name,pageRequest);
+                loanRequestRepository.findAllLoanRequestByLoaneeNameInOrganizationAndProgram(loanRequest.getProgramId(),
+                        loanRequest.getOrganizationId(),loanRequest.getName(),pageRequest);
+        log.info("Loan requests retrieved from DB: {}", loanRequestProjections.getContent());
         return loanRequestProjections.map(loanRequestMapper::mapProjectionToLoanRequest);
     }
 

@@ -9,6 +9,7 @@ import africa.nkwadoma.nkwadoma.application.ports.output.education.LoaneeOutputP
 import africa.nkwadoma.nkwadoma.application.ports.output.identity.OrganizationIdentityOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.identity.UserIdentityOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.loanmanagement.*;
+import africa.nkwadoma.nkwadoma.application.ports.output.loanmanagement.loanProduct.LoanProductOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.notification.email.AsynchronousMailingOutputPort;
 import africa.nkwadoma.nkwadoma.domain.enums.identity.IdentityRole;
 import africa.nkwadoma.nkwadoma.domain.enums.loanenums.*;
@@ -21,7 +22,7 @@ import africa.nkwadoma.nkwadoma.domain.model.education.LoanBreakdown;
 import africa.nkwadoma.nkwadoma.domain.model.notification.MeedlNotification;
 import africa.nkwadoma.nkwadoma.domain.model.identity.*;
 import africa.nkwadoma.nkwadoma.domain.model.loan.*;
-import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.mapper.loan.*;
+import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.mapper.loanManagement.*;
 import africa.nkwadoma.nkwadoma.testUtilities.data.*;
 import lombok.extern.slf4j.*;
 import org.junit.jupiter.api.*;
@@ -88,7 +89,8 @@ class LoanRequestServiceTest {
     private CohortOutputPort cohortOutputPort;
     private CohortLoanDetail cohortLoanDetail;
     private Cohort cohort;
-
+    int pageSize = 10;
+    int pageNumber = 0;
 
     @BeforeEach
     void setUp() {
@@ -155,18 +157,69 @@ class LoanRequestServiceTest {
 
     @Test
     void viewAllLoanRequests() {
+        loanRequest.setPageNumber(pageNumber);
+        loanRequest.setPageSize(pageSize);
         try {
-            when(loanRequestOutputPort.viewAll(0, 10)).
+            when(loanRequestOutputPort.viewAllLoanRequest(loanRequest)).
                     thenReturn(new PageImpl<>(List.of(loanRequest)));
             when(userIdentityOutputPort.findById(testId)).thenReturn(UserIdentity.builder().id(testId).role(IdentityRole.PORTFOLIO_MANAGER).isIdentityVerified(true).build());
             Page<LoanRequest> loanRequests = loanRequestService.viewAllLoanRequests(loanRequest, testId);
 
-            verify(loanRequestOutputPort, times(1)).viewAll(0, 10);
+            verify(loanRequestOutputPort, times(1)).viewAllLoanRequest(loanRequest);
             assertNotNull(loanRequests.getContent());
         } catch (MeedlException e) {
             log.error(e.getMessage(), e);
         }
     }
+
+
+    @Test
+    void searchLoanRequests(){
+        loanRequest.setPageNumber(0);
+        loanRequest.setPageSize(10);
+        loanRequest.setName("qudus");
+        Page<LoanRequest> loanRequests = new PageImpl<>(List.of(loanRequest));
+        try {
+            when(loanRequestOutputPort.searchLoanRequest(loanRequest)).thenReturn(loanRequests);
+            loanRequests =  loanRequestService.searchLoanRequest(loanRequest);
+        }catch (MeedlException e){
+            log.error(e.getMessage(), e);
+        }
+        assertEquals(1,loanRequests.getTotalElements());
+    }
+
+    @Test
+    void searchLoanRequestByProgramId(){
+        loanRequest.setPageNumber(0);
+        loanRequest.setPageSize(10);
+        loanRequest.setName("qudus");
+        loanRequest.setProgramId(testId);
+        Page<LoanRequest> loanRequests = new PageImpl<>(List.of(loanRequest));
+        try {
+            when(loanRequestOutputPort.searchLoanRequest(loanRequest)).thenReturn(loanRequests);
+            loanRequests =  loanRequestService.searchLoanRequest(loanRequest);
+        }catch (MeedlException e){
+            log.error(e.getMessage(), e);
+        }
+        assertEquals(1,loanRequests.getTotalElements());
+    }
+
+    @Test
+    void searchLoanRequestByOrganizationId(){
+        loanRequest.setPageNumber(0);
+        loanRequest.setPageSize(10);
+        loanRequest.setName("qudus");
+        loanRequest.setOrganizationId(testId);
+        Page<LoanRequest> loanRequests = new PageImpl<>(List.of(loanRequest));
+        try {
+            when(loanRequestOutputPort.searchLoanRequest(loanRequest)).thenReturn(loanRequests);
+            loanRequests =  loanRequestService.searchLoanRequest(loanRequest);
+        }catch (MeedlException e){
+            log.error(e.getMessage(), e);
+        }
+        assertEquals(1,loanRequests.getTotalElements());
+    }
+
 
     @Test
     void viewAllLoanRequestsForLoanee() {
@@ -184,16 +237,18 @@ class LoanRequestServiceTest {
 
     @Test
     void viewAllLoanRequestsByOrganizationId() {
+        loanRequest.setPageNumber(pageNumber);
+        loanRequest.setPageSize(pageSize);
         Page<LoanRequest> loanRequests = Page.empty();
         try {
             loanRequest.setOrganizationId("b95805d1-2e2d-47f8-a037-7bcd264914fc");
             when(userIdentityOutputPort.findById(testId)).thenReturn(UserIdentity.builder().id(testId).role(IdentityRole.PORTFOLIO_MANAGER).isIdentityVerified(true).build());
-            when(loanRequestOutputPort.viewAll(loanRequest.getOrganizationId(), 0, 10)).
+            when(loanRequestOutputPort.viewAllLoanRequest(loanRequest)).
                     thenReturn(new PageImpl<>(List.of(loanRequest)));
             loanRequests = loanRequestService.viewAllLoanRequests(loanRequest, testId);
 
         verify(loanRequestOutputPort, times(1)).
-                viewAll(loanRequest.getOrganizationId(),0, 10);
+                viewAllLoanRequest(loanRequest);
         } catch (MeedlException e) {
             log.error(e.getMessage(), e);
         }
@@ -204,6 +259,8 @@ class LoanRequestServiceTest {
 
     @Test
     void approveLoanRequest() {
+        loanOffer.setAmountApproved(new BigDecimal("40000"));
+        loanOffer.setLoanProduct(loanProduct);
         try {
             Loanee loanee = Loanee.builder().onboardingMode(OnboardingMode.EMAIL_REFERRED).userIdentity(UserIdentity.builder().build()).build();
             // Setup stubs
@@ -217,6 +274,7 @@ class LoanRequestServiceTest {
             when(loanProductOutputPort.findById(loanRequestBuilt.getLoanProductId())).thenReturn(loanProduct);
             when(loanProductOutputPort.save(any())).thenReturn(loanProduct);
             when(loanOfferUseCase.createLoanOffer(any())).thenReturn(loanOffer);
+            when(loanProductOutputPort.save(loanProduct)).thenReturn(loanProduct);
             when(loanRequestMapper.updateLoanRequest(any(), any())).thenReturn(loanRequestBuilt);
             when(loanRequestOutputPort.save(any())).thenReturn(loanRequestBuilt);
             when(loaneeLoanDetailsOutputPort.findByLoanRequestId(loanRequestBuilt.getId())).thenReturn(new LoaneeLoanDetail());

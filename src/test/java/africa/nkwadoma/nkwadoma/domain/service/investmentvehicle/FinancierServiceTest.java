@@ -96,15 +96,16 @@ public class FinancierServiceTest {
     private FinancierPoliticallyExposedPersonOutputPort financierPoliticallyExposedPersonOutputPort;
     @Autowired
     private OrganizationIdentityOutputPort organizationIdentityOutputPort;
+    private UserIdentity actor;
 
 
     @BeforeAll
     void setUp(){
         bankDetail = TestData.buildBankDetail();
-        UserIdentity actor = TestData.createTestUserIdentity(String.format("userforcreatedbyoractor%s7@mail.com", TestUtils.generateName(3)), actorId);
+        actor = TestData.createTestUserIdentity(String.format("userforcreatedbyoractor%s7@mail.com", TestUtils.generateName(3)), actorId);
         actor.setRole(IdentityRole.PORTFOLIO_MANAGER);
         try {
-            userIdentityOutputPort.save(actor);
+           actor = userIdentityOutputPort.save(actor);
         } catch (MeedlException e) {
             log.error("Error saving actor (pm) for invite financier.",e);
             throw new RuntimeException(e);
@@ -170,11 +171,11 @@ public class FinancierServiceTest {
     @Test
     @Order(1)
     public void inviteIndividualFinancierThatDoesNotExistOnThePlatformToInvestmentVehicle() {
-        String response;
+        FinancierInviteResponse financierInviteResponse;
         Financier foundFinancier;
         try {
             assertThrows(MeedlException.class, ()-> userIdentityOutputPort.findByEmail(individualUserIdentity.getEmail()));
-            response = financierUseCase.inviteFinancier(individualFinancierList, privateInvestmentVehicleId);
+            financierInviteResponse = financierUseCase.inviteFinancier(individualFinancierList, privateInvestmentVehicleId);
             log.info("the email in invite to platform test {}", individualUserIdentity.getEmail());
             individualUserIdentity = userIdentityOutputPort.findByEmail(individualUserIdentity.getEmail());
             individualUserIdentityId = individualUserIdentity.getId();
@@ -186,9 +187,10 @@ public class FinancierServiceTest {
             log.info("Error occurred in financier service test --invite use case ", e);
             throw new RuntimeException(e);
         }
-        assertNotNull(response);
-        assertEquals("Financier has been added to an investment vehicle", response);
-        assertEquals(ActivationStatus.INVITED, foundFinancier.getActivationStatus());
+        assertNotNull(financierInviteResponse);
+        assertNotNull(financierInviteResponse.getInviteMessage());
+        assertEquals("Financier has been added to an investment vehicle", financierInviteResponse.getInviteMessage());
+        assertEquals(ActivationStatus.PENDING_APPROVAL, foundFinancier.getActivationStatus());
         foundFinancier.setActivationStatus(ActivationStatus.ACTIVE);
         Page<Financier> financiers;
         try {
@@ -339,6 +341,8 @@ public class FinancierServiceTest {
             investmentVehicle = createInvestmentVehicle(publicInvestmentVehicle);
             publicInvestmentVehicleId = investmentVehicle.getId();
             individualFinancier.setInvestmentVehicleId(investmentVehicle.getId());
+            individualFinancier.setActivationStatus(ActivationStatus.ACTIVE);
+            financierOutputPort.save(individualFinancier);
             BigDecimal initialAmount = investmentVehicle.getTotalAvailableAmount();
             assertEquals(new BigDecimal("0.00"), initialAmount);
             if (investmentVehicle.getTotalAvailableAmount() == null) {
@@ -709,7 +713,7 @@ public class FinancierServiceTest {
     void viewAllActiveFinancier(){
         Page<Financier> financiersPage = null;
         try{
-            individualFinancier.setActivationStatus(ActivationStatus.ACTIVE);
+            individualFinancier.setActivationStatuses(List.of(ActivationStatus.ACTIVE));
             financiersPage = financierUseCase.viewAllFinancier(individualFinancier);
         } catch (MeedlException e) {
             throw new RuntimeException(e);
@@ -726,7 +730,7 @@ public class FinancierServiceTest {
             individualFinancier.setActivationStatus(ActivationStatus.INVITED);
             Financier foundFinancier = financierOutputPort.findById(individualFinancierId);
             assertNotNull(foundFinancier);
-            foundFinancier.setActivationStatus(ActivationStatus.INVITED);
+            foundFinancier.setActivationStatuses(List.of(ActivationStatus.INVITED));
             financierOutputPort.save(foundFinancier);
             financiersPage = financierOutputPort.viewAllFinancier(individualFinancier);
         } catch (MeedlException e) {
@@ -741,7 +745,7 @@ public class FinancierServiceTest {
     void viewAllInactiveFinancier(){
         Page<Financier> financiersPage = null;
         try{
-            individualFinancier.setActivationStatus(ActivationStatus.INACTIVE);
+            individualFinancier.setActivationStatuses(List.of(ActivationStatus.INACTIVE));
             Financier foundFinancier = financierOutputPort.findById(individualFinancierId);
             assertNotNull(foundFinancier);
             foundFinancier.setActivationStatus(ActivationStatus.INACTIVE);
@@ -759,7 +763,7 @@ public class FinancierServiceTest {
     void viewAllDeactivatedFinancier(){
         Page<Financier> financiersPage = null;
         try{
-            individualFinancier.setActivationStatus(ActivationStatus.DEACTIVATED);
+            individualFinancier.setActivationStatuses(List.of(ActivationStatus.DEACTIVATED));
             Financier foundFinancier = financierOutputPort.findById(individualFinancierId);
             assertNotNull(foundFinancier);
             foundFinancier.setActivationStatus(ActivationStatus.DEACTIVATED);
@@ -846,7 +850,7 @@ public class FinancierServiceTest {
     @ParameterizedTest
     @ValueSource(strings = {StringUtils.EMPTY, StringUtils.SPACE, "ervkdldd"})
     void viewAllFinancierInVehicleWithStatusAndInvalidVehicleId(String invalidId) {
-        assertThrows(MeedlException.class, ()-> investmentVehicleFinancierOutputPort.viewAllFinancierInAnInvestmentVehicle(invalidId, ActivationStatus.INVITED, pageRequest));
+        assertThrows(MeedlException.class, ()-> investmentVehicleFinancierOutputPort.viewAllFinancierInAnInvestmentVehicle(invalidId, List.of(ActivationStatus.INVITED), pageRequest));
     }
 //    @Test
 //    @Order(17)
@@ -1059,11 +1063,11 @@ public class FinancierServiceTest {
     @Order(25)
     public void inviteCooperateFinancierToPlatform() {
         Financier foundFinancier;
-        String inviteResponse;
+        FinancierInviteResponse financierInviteResponse;
         try {
             cooperateFinancier.setInvestmentVehicleId(null);
-            inviteResponse = financierUseCase.inviteFinancier(cooperateFinancierList, null);
-            log.info("Saved cooperate financier: {}", inviteResponse);
+            financierInviteResponse = financierUseCase.inviteFinancier(cooperateFinancierList, null);
+            log.info("Saved cooperate financier: {}", financierInviteResponse);
             cooperateUserIdentity = userIdentityOutputPort.findByEmail(cooperateFinancierEmail);
             cooperateUserIdentityId = cooperateUserIdentity.getId();
             foundFinancier = financierOutputPort.findFinancierByCooperateStaffUserId(cooperateUserIdentityId);
@@ -1194,6 +1198,7 @@ public class FinancierServiceTest {
         deleteFinancierData(individualFinancierId);
         identityManagerOutputPort.deleteUser(individualUserIdentity);
         userIdentityOutputPort.deleteUserById(individualUserIdentityId);
+        userIdentityOutputPort.deleteUserById(actor.getId());
         deleteNotification(portfolioManagerId);
         userIdentityOutputPort.deleteUserById(portfolioManagerId);
 

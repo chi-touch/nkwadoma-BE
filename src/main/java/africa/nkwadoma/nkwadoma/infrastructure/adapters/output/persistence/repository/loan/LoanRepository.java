@@ -22,7 +22,8 @@ public interface LoanRepository extends JpaRepository<LoanEntity, String> {
                  l.userIdentity.dateOfBirth as dateOfBirth, l.userIdentity.residentialAddress as residentialAddress, l.userIdentity.nationality as nationality,
                  l.userIdentity.stateOfOrigin as stateOfOrigin, l.userIdentity.stateOfResidence as stateOfResidence,
                  cle.id as cohortLoaneeId,loe.amountApproved as loanAmountApproved,lld.amountOutstanding as amountOutstanding,
-                 lld.amountRepaid as amountRepaid ,lp.interestRate as interestRate, lld.interestIncurred as interestIncurred
+                 lld.amountRepaid as amountRepaid ,lp.interestRate as interestRate, lld.interestIncurred as interestIncurred , lp.termsAndCondition as loanTermsAndCondition,
+                 lo.id as loanOfferId
 
           from LoanEntity le
           join LoanOfferEntity lo on lo.id = le.loanOfferId
@@ -72,29 +73,31 @@ public interface LoanRepository extends JpaRepository<LoanEntity, String> {
 
 
     @Query("""
-    SELECT le.id AS id,
-           le.startDate as startDate,
-           u.firstName AS firstName,
-           u.lastName AS lastName,
-           lof.dateTimeOffered AS offerDate,
-           cle.loaneeLoanDetail.amountRequested AS loanAmountRequested,
-           cle.loaneeLoanDetail.initialDeposit AS initialDeposit,
-           cle.cohort.name AS cohortName,
-           p.name AS programName
+       select le.id as id,
+          le.startDate as startDate,
+          u.firstName as firstName,
+          u.lastName as lastName,
+          cle.loaneeLoanDetail.initialDeposit as initialDeposit,
+          lr.createdDate as createdDate,
+          lr.loanAmountRequested as loanAmountRequested,
+          c.name as cohortName, c.startDate as cohortStartDate, lo.dateTimeOffered as offerDate,
+          p.name as programName,lr.loanAmountApproved as loanAmountApproved,c.tuitionAmount as tuitionAmount,
+          l.id as loaneeId , c.id as cohortId, lo.id as loanOfferId
     
     FROM LoanEntity le
-    join LoanOfferEntity lo on lo.id = le.id
-    join LoanReferralEntity lfe on lfe.id = lo.id
+    join LoanOfferEntity lo on lo.id = le.loanOfferId
+    join LoanRequestEntity lr on lr.id = lo.id
+    join LoanReferralEntity lfe on lfe.id = lr.id
     join CohortLoaneeEntity cle on cle.id = lfe.cohortLoanee.id
     join LoaneeEntity l on l.id = cle.loanee.id
-    JOIN l.userIdentity u
-    JOIN ProgramEntity p ON p.id = cle.cohort.programId
-    JOIN LoanOfferEntity lof ON lof.id = le.loanOfferId
-    WHERE 
-        (LOWER(u.firstName) LIKE LOWER(CONCAT('%', :name, '%'))
-         OR LOWER(u.lastName) LIKE LOWER(CONCAT('%', :name, '%')))
-        AND cle.cohort.programId = :programId
-        AND p.organizationIdentity.id = :organizationId
+    join CohortEntity c on c.id = cle.cohort.id
+    JOIN UserEntity u on u.id = l.userIdentity.id
+    JOIN ProgramEntity p ON p.id = c.programId
+    JOIN OrganizationEntity o on o.id = p.organizationIdentity.id
+    WHERE
+        LOWER(CONCAT(u.firstName, ' ', u.lastName)) LIKE LOWER(CONCAT('%', :name, '%'))
+        and (:programId IS NULL OR p.id = :programId)
+        AND (:organizationId IS NULL OR o.id = :organizationId)
     """)
     Page<LoanProjection> findAllLoanOfferByLoaneeNameInOrganizationAndProgram( @Param("programId") String programId,
                                                                                @Param("organizationId") String organizationId,
@@ -111,7 +114,7 @@ public interface LoanRepository extends JpaRepository<LoanEntity, String> {
           lr.loanAmountRequested as loanAmountRequested,
           c.name as cohortName, c.startDate as cohortStartDate, loe.dateTimeOffered as offerDate,
           p.name as programName,lr.loanAmountApproved as loanAmountApproved,c.tuitionAmount as tuitionAmount,
-          l.id as loaneeId , c.id as cohortId
+          l.id as loaneeId , c.id as cohortId,loe.id as loanOfferId
 
 
           from LoanEntity le
@@ -124,9 +127,12 @@ public interface LoanRepository extends JpaRepository<LoanEntity, String> {
           join ProgramEntity p on p.id = c.programId
           join UserEntity u on u.id = l.userIdentity.id
           join OrganizationEntity o on o.id = p.organizationIdentity.id
+          where (:programId IS NULL OR p.id = :programId)
+          AND (:organizationId IS NULL OR o.id = :organizationId)
           order by le.startDate desc
     """)
-    Page<LoanProjection> findAllLoan(Pageable pageRequest);
+    Page<LoanProjection> findAllLoan(@Param("organizationId") String organizationId,
+                                     @Param("programId") String programId,Pageable pageRequest);
 
     @Query("""
           select
@@ -141,7 +147,7 @@ public interface LoanRepository extends JpaRepository<LoanEntity, String> {
           lr.loanAmountApproved as loanAmountApproved,
           c.tuitionAmount as tuitionAmount,
           o.name as referredBy,
-          l.id as loaneeId , c.id as cohortId
+          l.id as loaneeId , c.id as cohortId,  loe.id as loanOfferId
 
           from LoanEntity le
           join LoanOfferEntity loe on loe.id = le.loanOfferId
@@ -216,9 +222,9 @@ public interface LoanRepository extends JpaRepository<LoanEntity, String> {
           lld.amountOutstanding as amountOutstanding,
           lld.amountRepaid as amountRepaid,
           lp.interestRate as interestRate,
-          l.id as loaneeId , c.id as cohortId
+          l.id as loaneeId , c.id as cohortId , loe.id as loanOfferId
    
-              
+    
             from LoanEntity le
           join LoanOfferEntity loe on loe.id = le.loanOfferId
            join LoanProductEntity lp on lp.id = loe.loanProduct.id
@@ -265,7 +271,7 @@ public interface LoanRepository extends JpaRepository<LoanEntity, String> {
           lld.amountOutstanding as amountOutstanding,
           lld.amountRepaid as amountRepaid,
           lp.interestRate as interestRate,
-          l.id as loaneeId , c.id as cohortId
+          l.id as loaneeId , c.id as cohortId , loe.id as loanOfferId
         
             from LoanEntity le
           join LoanOfferEntity loe on loe.id = le.loanOfferId
@@ -299,7 +305,7 @@ public interface LoanRepository extends JpaRepository<LoanEntity, String> {
           lld.amountOutstanding as amountOutstanding,
           lld.amountRepaid as amountRepaid,
           lp.interestRate as interestRate,
-          l.id as loaneeId , c.id as cohortId
+          l.id as loaneeId , c.id as cohortId, loe.id as loanOfferId
 
           
               
@@ -338,7 +344,7 @@ public interface LoanRepository extends JpaRepository<LoanEntity, String> {
           lld.amountOutstanding as amountOutstanding,
           lld.amountRepaid as amountRepaid,
           lp.interestRate as interestRate,
-          l.id as loaneeId , c.id as cohortId
+          l.id as loaneeId , c.id as cohortId , loe.id as loanOfferId
                   
           
               
@@ -370,4 +376,114 @@ public interface LoanRepository extends JpaRepository<LoanEntity, String> {
     THEN true ELSE false END
    """)
     boolean checkIfLoanHasStartedForLoanOffer(@Param("id") String id);
+
+
+
+    @Query("""
+         select
+          loanRequest.loanAmountApproved as loanAmountApproved,
+          organization.name as referredBy,
+          loaneeLoanDetail.amountOutstanding as amountOutstanding,
+          loaneeLoanDetail.amountRepaid as amountRepaid,
+          loanOffer.id as loanOfferId,
+              case
+                 when loan is null then "LOAN_OFFER"
+                 when loan is not null then "LOAN_DISBURSAL"
+              end as loanType
+                  
+           from LoaneeEntity loanee
+           join CohortLoaneeEntity cohortLoanee ON cohortLoanee.loanee.id = loanee.id
+           join LoaneeLoanDetailEntity loaneeLoanDetail ON loaneeLoanDetail.id = cohortLoanee.loaneeLoanDetail.id  
+           join CohortEntity cohort ON cohort.id = cohortLoanee.cohort.id
+           join ProgramEntity program ON program.id = cohort.programId
+           join OrganizationEntity organization ON organization.id = program.organizationIdentity.id
+           join LoanReferralEntity loanReferral ON loanReferral.cohortLoanee.id = cohortLoanee.id
+           join LoanRequestEntity loanRequest ON loanRequest.id = loanReferral.id
+           join LoanOfferEntity loanOffer on loanOffer.id = loanRequest.id
+           join LoanProductEntity loanProductEntity ON loanProductEntity.id = loanOffer.loanProduct.id  
+           left join LoanEntity loan on loan.loanOfferId = loanOffer.id  
+               
+           where loanee.id = :id   
+    """)
+    Page<LoanProjection> findAllLoanProgress(@Param("id") String id, Pageable pageRequest);
+
+    @Query("""
+         select
+          loanRequest.loanAmountApproved as loanAmountApproved,
+          organization.name as referredBy,
+          loaneeLoanDetail.amountOutstanding as amountOutstanding,
+          loaneeLoanDetail.amountRepaid as amountRepaid,
+          loanOffer.id as loanOfferId,
+              case
+                 when loan is null then "LOAN_OFFER"
+                 when loan is not null then "LOAN_DISBURSAL"
+              end as loanType
+                  
+           from LoaneeEntity loanee
+           join CohortLoaneeEntity cohortLoanee ON cohortLoanee.loanee.id = loanee.id
+           join LoaneeLoanDetailEntity loaneeLoanDetail ON loaneeLoanDetail.id = cohortLoanee.loaneeLoanDetail.id  
+           join CohortEntity cohort ON cohort.id = cohortLoanee.cohort.id
+           join ProgramEntity program ON program.id = cohort.programId
+           join OrganizationEntity organization ON organization.id = program.organizationIdentity.id
+           join LoanReferralEntity loanReferral ON loanReferral.cohortLoanee.id = cohortLoanee.id
+           join LoanRequestEntity loanRequest ON loanRequest.id = loanReferral.id
+           join LoanOfferEntity loanOffer on loanOffer.id = loanRequest.id
+           join LoanProductEntity loanProductEntity ON loanProductEntity.id = loanOffer.loanProduct.id  
+           left join LoanEntity loan on loan.loanOfferId = loanOffer.id
+            WHERE loanee.id = :loaneeId
+                   AND (:organizationName IS NOT NULL AND :organizationName != ''
+                   AND lower(organization.name) LIKE lower(concat('%', :organizationName, '%')))    """)
+    Page<LoanProjection> searchLoanProgressByOrganizationName(@Param("loaneeId")String loaneeId,@Param("organizationName")
+    String organizationName, Pageable pageRequest);
+
+
+    @Query("""
+      select
+                 loan.id as id, l.id as loaneeId, l.userIdentity.firstName as firstName, l.userIdentity.lastName as lastName, l.userIdentity.email as email,
+                 l.userIdentity.phoneNumber as phoneNumber, l.userIdentity.alternateContactAddress as alternateContactAddress,
+                 l.userIdentity.alternateEmail as alternateEmail, l.userIdentity.alternatePhoneNumber as alternatePhoneNumber, o.name as referredBy,
+                 cle.loaneeLoanDetail.initialDeposit as initialDeposit, c.startDate as cohortStartDate, c.tuitionAmount as tuitionAmount, c.name as cohortName, l.userIdentity.image as loaneeImage,
+                 p.name as programName, n.id as nextOfKinId, n.firstName as nextOfKinFirstName, n.lastName as nextOfKinLastName, n.contactAddress as nextOfKinContactAddress,
+                 n.email as nextOfKinEmail, n.phoneNumber as nextOfKinPhoneNumber, n.nextOfKinRelationship as nextOfKinRelationship,
+                 cle.loaneeLoanDetail.amountRequested as loanAmountRequested, lr.createdDate as createdDate, lr.status as status,
+                 l.userIdentity.gender as gender, l.userIdentity.maritalStatus as maritalStatus,
+                 l.userIdentity.dateOfBirth as dateOfBirth, l.userIdentity.residentialAddress as residentialAddress, l.userIdentity.nationality as nationality,
+                 l.userIdentity.stateOfOrigin as stateOfOrigin, l.userIdentity.stateOfResidence as stateOfResidence,
+                 cle.id as cohortLoaneeId,loe.amountApproved as loanAmountApproved,lld.amountOutstanding as amountOutstanding,
+                 lld.amountRepaid as amountRepaid ,lp.interestRate as interestRate, lld.interestIncurred as interestIncurred , lp.termsAndCondition as loanTermsAndCondition,
+                 lo.id as loanOfferId,
+                     case
+                        when loan is null then "LOAN_OFFER"
+                        when loan is not null then "LOAN_DISBURSAL"
+                    end as loanType
+
+          from LoaneeEntity l
+          join CohortLoaneeEntity cle on cle.loanee.id = l.id
+          join LoanReferralEntity lfe on lfe.cohortLoanee.id = cle.id
+          join LoaneeLoanDetailEntity lld on lld.id = cle.loaneeLoanDetail.id
+          join UserEntity  u on u.id = l.userIdentity.id
+          join LoanRequestEntity lr on lr.id = lfe.id
+          join LoanOfferEntity loe on loe.id = lr.id
+          join LoanProductEntity lp on lp.id = loe.loanProduct.id
+          join CohortEntity c on c.id = cle.cohort.id
+          join ProgramEntity p on p.id = c.programId
+          left join NextOfKinEntity n on n.id = u.nextOfKinEntity.id
+          join OrganizationEntity o on o.id = p.organizationIdentity.id
+          join LoanOfferEntity lo on lo.id = lr.id
+          left join LoanEntity loan on loan.loanOfferId = lo.id     
+          where loe.id = :loanProgressId
+    """)
+    LoanProjection findLoanProgress(@Param("loanProgressId") String loanProgressId);
+
+    @Query("""
+    SELECT CASE WHEN COUNT(loan) = 1 THEN true ELSE false END
+        FROM LoanEntity loan
+        JOIN LoanOfferEntity loanOffer on loanOffer.id = loan.loanOfferId
+        JOIN LoanRequestEntity loanRequestEntity on loanRequestEntity.id = loanOffer.id 
+        JOIN LoanReferralEntity loanReferral on loanReferral.id = loanRequestEntity.id
+        JOIN CohortLoaneeEntity cohortLoanee on cohortLoanee.id = loanReferral.cohortLoanee.id
+        JOIN LoaneeEntity loanee on loanee.id = cohortLoanee.loanee.id      
+        WHERE loanee.id = :id
+   """)
+    boolean checkIfThisIsLoaneeFirstLoan(@Param("id") String id);
 }

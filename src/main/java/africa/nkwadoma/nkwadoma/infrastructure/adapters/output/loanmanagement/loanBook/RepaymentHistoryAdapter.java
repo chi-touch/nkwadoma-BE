@@ -8,7 +8,7 @@ import africa.nkwadoma.nkwadoma.domain.exceptions.MeedlException;
 import africa.nkwadoma.nkwadoma.domain.exceptions.loan.RepaymentHIstoryException;
 import africa.nkwadoma.nkwadoma.domain.model.loan.loanBook.RepaymentHistory;
 import africa.nkwadoma.nkwadoma.domain.validation.MeedlValidator;
-import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.mapper.loan.loanBook.RepaymentHistoryMapper;
+import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.mapper.loanManagement.loanBook.RepaymentHistoryMapper;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.persistence.entity.loanentity.RepaymentHistoryEntity;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.persistence.repository.loan.loanBook.RepaymentHistoryProjection;
 import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.persistence.repository.loan.loanBook.RepaymentHistoryRepository;
@@ -159,6 +159,29 @@ public class RepaymentHistoryAdapter implements RepaymentHistoryOutputPort {
         MeedlValidator.validateUUID(id, LoaneeMessages.INVALID_LOANEE_ID.getMessage());
         MeedlValidator.validateUUID(cohortId, CohortMessages.INVALID_COHORT_ID.getMessage());
         return repaymentHistoryRepository.checkIfLoaneeHaveAnyRepayment(id,cohortId);
+    }
+
+    @Override
+    public Page<RepaymentHistory> findAllRepaymentHistoryByLoanId(RepaymentHistory repaymentHistory, int pageSize, int pageNumber) throws MeedlException {
+        MeedlValidator.validateUUID(repaymentHistory.getLoanId(),"Loan id cannot be empty");
+        MeedlValidator.validatePageNumber(pageNumber);
+        MeedlValidator.validatePageSize(pageSize);
+
+        Pageable pageable = PageRequest.of(pageNumber, pageSize, Sort.by("paymentDateTime").descending());
+
+        Page<RepaymentHistoryEntity> repaymentHistoryEntities =
+                repaymentHistoryRepository.findAllByLoanId(repaymentHistory.getLoanId(),
+                        repaymentHistory.getMonth(),repaymentHistory.getYear(),pageable);
+
+        return repaymentHistoryEntities.map(repaymentHistoryMapper::map);
+    }
+
+    @Override
+    public RepaymentHistory getFirstAndLastYearOfLoanRepayment(String loanId) throws MeedlException {
+        MeedlValidator.validateUUID(loanId,"Loan Id cannot be empty or invalid");
+        Map<String, Integer> years = repaymentHistoryRepository.getFirstAndLastYearForLoanRepayment(loanId);
+        log.info("Retrieved years: firstYear = {}, lastYear = {}", years.get("firstYear"), years.get("lastYear"));
+        return RepaymentHistory.builder().firstYear(years.get("firstYear")).lastYear(years.get("lastYear")).build();
     }
 
 }

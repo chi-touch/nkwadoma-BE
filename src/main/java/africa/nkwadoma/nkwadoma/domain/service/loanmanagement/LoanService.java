@@ -1,16 +1,18 @@
 package africa.nkwadoma.nkwadoma.domain.service.loanmanagement;
 
-import africa.nkwadoma.nkwadoma.application.ports.input.identity.*;
 import africa.nkwadoma.nkwadoma.application.ports.input.loanmanagement.*;
 import africa.nkwadoma.nkwadoma.application.ports.input.loanmanagement.loanbook.LoanUseCase;
+import africa.nkwadoma.nkwadoma.application.ports.output.aes.AesOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.education.*;
-import africa.nkwadoma.nkwadoma.application.ports.output.financier.FinancierOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.identity.*;
-import africa.nkwadoma.nkwadoma.application.ports.output.investmentvehicle.InvestmentVehicleFinancierOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.investmentvehicle.InvestmentVehicleOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.loanmanagement.*;
+import africa.nkwadoma.nkwadoma.application.ports.output.loanmanagement.loanProduct.LoanProductOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.meedlportfolio.PortfolioOutputPort;
+import africa.nkwadoma.nkwadoma.application.ports.output.notification.email.AsynchronousMailingOutputPort;
 import africa.nkwadoma.nkwadoma.application.ports.output.notification.meedlNotification.AsynchronousNotificationOutputPort;
+import africa.nkwadoma.nkwadoma.application.ports.output.wallet.WalletOutputPort;
+import africa.nkwadoma.nkwadoma.domain.enums.WalletCreatedFor;
 import africa.nkwadoma.nkwadoma.domain.enums.identity.IdentityRole;
 import africa.nkwadoma.nkwadoma.domain.enums.constants.*;
 import africa.nkwadoma.nkwadoma.domain.enums.constants.identity.UserMessages;
@@ -20,19 +22,19 @@ import africa.nkwadoma.nkwadoma.domain.enums.loanenums.*;
 import africa.nkwadoma.nkwadoma.domain.exceptions.IdentityException;
 import africa.nkwadoma.nkwadoma.domain.exceptions.ResourceNotFoundException;
 import africa.nkwadoma.nkwadoma.domain.model.education.*;
-import africa.nkwadoma.nkwadoma.domain.model.financier.Financier;
 import africa.nkwadoma.nkwadoma.domain.model.identity.*;
 import africa.nkwadoma.nkwadoma.domain.exceptions.MeedlException;
 import africa.nkwadoma.nkwadoma.domain.model.investmentvehicle.InvestmentVehicle;
-import africa.nkwadoma.nkwadoma.domain.model.investmentvehicle.InvestmentVehicleFinancier;
 import africa.nkwadoma.nkwadoma.domain.model.loan.*;
 import africa.nkwadoma.nkwadoma.domain.model.loan.LoanDetail;
 import africa.nkwadoma.nkwadoma.domain.model.meedlPortfolio.Portfolio;
+import africa.nkwadoma.nkwadoma.domain.model.wallet.*;
 import africa.nkwadoma.nkwadoma.domain.validation.*;
-import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.mapper.loan.*;
-import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.persistence.mapper.LoanOfferMapper;
+import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.mapper.loanManagement.*;
+import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.mapper.loanManagement.LoanOfferMapper;
 import africa.nkwadoma.nkwadoma.domain.exceptions.loan.LoanException;
-import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.persistence.mapper.LoaneeLoanAggregateMapper;
+import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.mapper.loanee.LoaneeLoanAggregateMapper;
+import africa.nkwadoma.nkwadoma.infrastructure.adapters.output.mapper.wallet.WalletMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
@@ -43,26 +45,23 @@ import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
-import java.math.BigInteger;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
-import static africa.nkwadoma.nkwadoma.domain.enums.constants.loan.LoanMessages.LOAN_DECISION;
+import static africa.nkwadoma.nkwadoma.domain.enums.constants.loan.LoanMessages.LOAN_DECISION_NOT_MADE;
 
 @RequiredArgsConstructor
 @Slf4j
 @EnableAsync
 @Service
-public class LoanService implements CreateLoanProductUseCase, ViewLoanProductUseCase, ViewLoanReferralsUseCase,
+public class LoanService implements  ViewLoanReferralsUseCase,
         RespondToLoanReferralUseCase, LoanOfferUseCase, LoanUseCase {
     private final LoanProductOutputPort loanProductOutputPort;
     private final LoaneeOutputPort loaneeOutputPort;
-    private final LoanProductMapper loanProductMapper;
     private final LoanRequestMapper loanRequestMapper;
     private final LoanRequestOutputPort loanRequestOutputPort;
-    private final IdentityManagerOutputPort identityManagerOutPutPort;
     private final UserIdentityOutputPort userIdentityOutputPort;
     private final LoanReferralOutputPort loanReferralOutputPort;
     private final LoanOfferOutputPort loanOfferOutputPort;
@@ -84,119 +83,21 @@ public class LoanService implements CreateLoanProductUseCase, ViewLoanProductUse
     private final LoaneeLoanDetailsOutputPort loaneeLoanDetailsOutputPort;
     private final LoaneeLoanAggregateOutputPort loaneeLoanAggregateOutputPort;
     private final LoaneeLoanAggregateMapper loaneeLoanAggregateMapper;
-    private final InvestmentVehicleFinancierOutputPort investmentVehicleFinancierOutputPort;
     private final PortfolioOutputPort portfolioOutputPort;
     private final CohortLoaneeOutputPort cohortLoaneeOutputPort;
-    private final FinancierOutputPort financierOutputPort;
-
-    @Override
-    public LoanProduct createLoanProduct(LoanProduct loanProduct) throws MeedlException {
-        MeedlValidator.validateObjectInstance(loanProduct, LoanMessages.INVALID_LOAN_PRODUCT_REQUEST_DETAILS.getMessage());
-        loanProduct.validateLoanProductDetails();
-        validateSponsors(loanProduct);
-        UserIdentity foundUser = userIdentityOutputPort.findById(loanProduct.getCreatedBy());
-        identityManagerOutPutPort.verifyUserExistsAndIsEnabled(foundUser);
-        log.info("The user with {} email has been verified ", foundUser.getEmail());
-        if (loanProductOutputPort.existsByNameIgnoreCase(loanProduct.getName())){
-            log.error("Loan product {} already exists", loanProduct.getName() );
-            throw new LoanException("Loan product " + loanProduct.getName() + " already exists");
-        }
-        log.info("Searching for investment vehicle with id {} ", loanProduct.getInvestmentVehicleId());
-        InvestmentVehicle investmentVehicle = checkProductSizeNotMoreThanAvailableInvestmentAmount(loanProduct);
-        verifyFinanciersExistInVehicle(loanProduct, investmentVehicle);
-        investmentVehicle.setTotalAvailableAmount(investmentVehicle.getTotalAvailableAmount().subtract(loanProduct.getLoanProductSize()));
-        loanProduct.addInvestmentVehicleValues(investmentVehicle);
-        loanProduct.setTotalAmountAvailable(loanProduct.getLoanProductSize());
-        if (ObjectUtils.isEmpty(loanProduct.getTotalOutstandingLoan())) {
-            loanProduct.setTotalOutstandingLoan(BigDecimal.ZERO);
-        }
-        log.info("Loan product to be saved in create loan product service method {}", loanProduct);
-        investmentVehicleOutputPort.save(investmentVehicle);
-        loanProduct = loanProductOutputPort.save(loanProduct);
-        updateNumberOfLoanProductOnMeedlPortfolio();
-        return loanProduct;
-    }
-
-    private void validateSponsors(LoanProduct loanProduct) throws MeedlException {
-        if (MeedlValidator.isEmptyCollection(loanProduct.getSponsors())){
-            log.error("Sponsors is empty when creating loan product {}", loanProduct.getSponsors());
-            throw new MeedlException("Sponsors for this loan product is required");
-        }
-    }
-
-    private void updateNumberOfLoanProductOnMeedlPortfolio() throws MeedlException {
-        Portfolio portfolio = Portfolio.builder().portfolioName("Meedl").build();
-        portfolio = portfolioOutputPort.findPortfolio(portfolio);
-        portfolio.setNumberOfLoanProducts(portfolio.getNumberOfLoanProducts() + 1);
-        portfolioOutputPort.save(portfolio);
-    }
-
-    private void verifyFinanciersExistInVehicle(LoanProduct loanProduct, InvestmentVehicle investmentVehicle) throws MeedlException {
-        List<String> sponsorsIds = new ArrayList<>();
-        for (Financier financier : loanProduct.getSponsors()){
-            int count = investmentVehicleFinancierOutputPort.checkIfFinancierExistInVehicle(financier.getId(), investmentVehicle.getId());
-            if (count == 0){
-                log.error("Investment vehicle financier not found for financier with id {} and vehicle with id {}", financier.getId(), investmentVehicle.getId());
-                throw new MeedlException("Apparently financier with name %s is not part of %s".formatted( financier.getName(),  investmentVehicle.getName()));
-            }
-            sponsorsIds.add(financier.getId());
-        }
-        loanProduct.setSponsorIds(sponsorsIds);
-        log.info("Done verifying if financiers are part of the select vehicle {}", investmentVehicle.getId());
-    }
-
-    private InvestmentVehicle checkProductSizeNotMoreThanAvailableInvestmentAmount(LoanProduct loanProduct) throws MeedlException {
-        InvestmentVehicle investmentVehicle =
-                investmentVehicleOutputPort.findById(loanProduct.getInvestmentVehicleId());
-        log.info("Loan product size is : {}", loanProduct.getLoanProductSize());
-        log.info("Investment vehicle available balance is : {}", investmentVehicle.getTotalAvailableAmount());
-//        if (loanProduct.getLoanProductSize().compareTo(investmentVehicle.getTotalAvailableAmount()) > BigInteger.ZERO.intValue()) {
-//            log.warn("Attempt to create loan product that exceeds the investment vehicle available amount.");
-//            throw new MeedlException("Loan product size cannot be greater than investment vehicle available amount.");
-//        }
-        return investmentVehicle;
-    }
-
-    @Override
-    public void deleteLoanProductById(LoanProduct loanProduct) throws MeedlException {
-        MeedlValidator.validateObjectInstance(loanProduct, LoanMessages.LOAN_CANNOT_BE_EMPTY.getMessage());
-        MeedlValidator.validateUUID(loanProduct.getId(), LoanMessages.INVALID_LOAN_PRODUCT_ID.getMessage());
-        loanProductOutputPort.deleteById(loanProduct.getId());
-    }
-
-    @Override
-    public Page<LoanProduct> viewAllLoanProduct(LoanProduct loanProduct) {
-        return loanProductOutputPort.findAllLoanProduct(loanProduct);
-    }
-
-    @Override
-    public Page<LoanProduct> search(String loanProductName, int pageSize, int pageNumber) throws MeedlException {
-        MeedlValidator.validateDataElement(loanProductName, LoanMessages.LOAN_PRODUCT_NAME_REQUIRED.getMessage());
-        return loanProductOutputPort.search(loanProductName,pageSize,pageNumber);
-    }
-
-
-
-    @Override
-    public LoanProduct updateLoanProduct(LoanProduct loanProduct) throws MeedlException {
-        MeedlValidator.validateObjectInstance(loanProduct, LoanMessages.LOAN_PRODUCT_REQUIRED.getMessage());
-        MeedlValidator.validateUUID(loanProduct.getId(), LoanMessages.INVALID_LOAN_PRODUCT_ID.getMessage());
-        LoanProduct foundLoanProduct = loanProductOutputPort.findById(loanProduct.getId());
-        if (foundLoanProduct.getTotalNumberOfLoanee() > BigInteger.ZERO.intValue()) {
-            throw new LoanException("Loan product " + foundLoanProduct.getName() + " cannot be updated as it has already been loaned out");
-        }
-        foundLoanProduct = loanProductMapper.updateLoanProduct(foundLoanProduct, loanProduct);
-        foundLoanProduct.setUpdatedAt(LocalDateTime.now());
-        log.info("Loan product updated {}", foundLoanProduct);
-
-        return loanProductOutputPort.save(foundLoanProduct);
-    }
+    private final DisbursementRuleUseCase disbursementRuleUseCase;
+    private final AsynchronousMailingOutputPort asynchronousMailingOutputPort;
+    private final WalletOutputPort walletOutputPort;
+    private final AesOutputPort aesOutputPort;
+    private final WalletMapper walletMapper;
 
     @Override
     public Loan startLoan(Loan loan) throws MeedlException {
-        log.info("------> loan---> {}", loan);
+        log.info("------> loan---💸💰> {}", loan);
         MeedlValidator.validateObjectInstance(loan, LoanMessages.LOAN_CANNOT_BE_EMPTY.getMessage());
         MeedlValidator.validateUUID(loan.getLoaneeId(), LoaneeMessages.PLEASE_PROVIDE_A_VALID_LOANEE_IDENTIFICATION.getMessage());
+        String disbursementRuleId = loan.getDisbursementRuleId();
+        UserIdentity actor = userIdentityOutputPort.findById(loan.getActorId());
         Loanee foundLoanee = loaneeOutputPort.findLoaneeById(loan.getLoaneeId());
         LoanOffer loanOffer = loanOfferOutputPort.findLoanOfferById(loan.getLoanOfferId());
         if (! foundLoanee.getId().equals(loanOffer.getLoaneeId())) {
@@ -209,7 +110,7 @@ public class LoanService implements CreateLoanProductUseCase, ViewLoanProductUse
         log.info("-----> offer response ----> {}", loanOffer.getLoaneeResponse());
         if (loanOffer.getLoaneeResponse() == null) {
             log.info("Loanee response is null");
-            throw new LoanException(LOAN_DECISION.getMessage());
+            throw new LoanException(LOAN_DECISION_NOT_MADE.getMessage());
         }
         if (loanOffer.getLoaneeResponse().equals(LoanDecision.DECLINED)){
             log.error("{}", LoanMessages.CANNOT_START_LOAN_FOR_LOAN_OFFER_THAT_AS_BEEN_DECLINED.getMessage());
@@ -225,26 +126,138 @@ public class LoanService implements CreateLoanProductUseCase, ViewLoanProductUse
             loan = loan.buildLoan(foundLoanee, getLoanAccountId(foundLoanee),loan.getLoanOfferId(), loan.getStartDate());
         }else {
             log.info("Loan start date wasn't provided");
-            loan = loan.buildLoan(foundLoanee, getLoanAccountId(foundLoanee), loan.getLoanOfferId());
+            loan = loan.buildLoan(foundLoanee, getLoanAccountId(foundLoanee), loan.getLoanOfferId(), loanOffer);
         }
 
         Loan savedLoan = loanOutputPort.save(loan);
-        updateLoanProductOutstandingAmount(loanOffer, savedLoan);
+        updateLoanProductOutstandingAmount(loanOffer);
         log.info("Saved loan: {}", savedLoan);
         updateLoanDetail(foundLoanee,loanOffer,savedLoan.getStartDate());
-        String referBy = loanOutputPort.findLoanReferal(savedLoan.getId());
+        String referBy = loanOutputPort.findLoanReferral(savedLoan.getId());
         CohortLoanee cohortLoanee = cohortLoaneeOutputPort.findCohortLoaneeByLoanId(savedLoan.getId());
         updateLoanDisbursalOnLoamMatrics(referBy,cohortLoanee.getOnboardingMode());
         updateInvestmentVehicleTalentFunded(savedLoan);
+        setSavedLoanOtherDetails(loan, savedLoan, foundLoanee, actor, disbursementRuleId, referBy, loanOffer);
+        addDisbursementRule(disbursementRuleId, savedLoan);
+        log.info("Sending start loan notifications...");
+        asynchronousNotificationOutputPort.sendNotificationsOnLoanStart(savedLoan);
+        asynchronousMailingOutputPort.sendLoaneeLoanStartEmail(savedLoan);
+
+        boolean isThisLoaneeFirstLoan = loanOutputPort.checkIfThisIsLoaneeFirstLoan(foundLoanee.getId());
+        if (isThisLoaneeFirstLoan) {
+            createWalletIfThisIsLoaneeFirstLoan(foundLoanee);
+        }
+
         return savedLoan;
     }
 
-    private void updateLoanProductOutstandingAmount(LoanOffer loanOffer, Loan savedLoan) throws MeedlException {
+    private void createWalletIfThisIsLoaneeFirstLoan(Loanee foundLoanee) throws MeedlException {
+        ProviderResponse providerResponse = walletOutputPort.getProviders();
+
+        Wallet wallet = createWallet(foundLoanee, providerResponse);
+
+        String psuid;
+        String psuidType;
+        if (ObjectUtils.isNotEmpty(foundLoanee.getUserIdentity().getBvn())){
+            psuid = aesOutputPort.decryptAES(foundLoanee.getUserIdentity().getBvn()," ");
+            psuidType = "BVN";
+        }else {
+            psuid = aesOutputPort.decryptAES(foundLoanee.getUserIdentity().getNin()," ");
+            psuidType = "NIN";
+        }
+
+        SubAccountResponse subAccountResponse = createSubAccountAndLinkToWallet(wallet, foundLoanee, psuid, psuidType);
+        log.info("sub account response ==== -- ==={}",subAccountResponse.toString());
+        updateWalletAndSave(wallet, subAccountResponse, providerResponse);
+    }
+
+    private void updateWalletAndSave(Wallet wallet, SubAccountResponse subAccountResponse, ProviderResponse providerResponse) throws MeedlException {
+        walletMapper.updateWalletWithSubAccountResponse(wallet, subAccountResponse);
+        wallet.setProviderId(providerResponse.getData().get(0).getProviderId());
+        wallet.setOperations(List.of("COLLECTION"));
+        wallet.setCurrencies(List.of("NGN"));
+        wallet.setConnectId(providerResponse.getData().get(0).getConnectID());
+        wallet.setBalance(BigDecimal.ZERO);
+        walletOutputPort.save(wallet);
+    }
+
+    private SubAccountResponse createSubAccountAndLinkToWallet(Wallet wallet, Loanee foundLoanee, String psuid, String psuidType) {
+        WalletSubAccount walletSubAccount = WalletSubAccount.builder()
+                .walletID(wallet.getWalletId())
+                .createVirtualAccount(true)
+                .customer(RecitalCustomer.builder()
+                        .name(foundLoanee.getUserIdentity().getFirstName()+" "+ foundLoanee.getUserIdentity().getLastName())
+                        .email(foundLoanee.getUserIdentity().getEmail())
+                        .phone(foundLoanee.getUserIdentity().getPhoneNumber())
+                        .state(foundLoanee.getUserIdentity().getState())
+                        .country("NIGERIA")
+                        .address(foundLoanee.getUserIdentity().getAddress())
+                        .psuId(psuid)
+                        .psuIdType(psuidType)
+                        .build())
+                .build();
+
+        return walletOutputPort.createSubWallet(walletSubAccount);
+    }
+
+    private Wallet createWallet(Loanee foundLoanee, ProviderResponse providerResponse) throws MeedlException {
+        Wallet wallet = Wallet.builder()
+                .alias(foundLoanee.getUserIdentity().getFirstName()+" wallet")
+                .providerId(providerResponse.getData().get(0).getProviderId())
+                .operations(List.of("COLLECTION"))
+                .currencies(List.of("NGN"))
+                .connectId(providerResponse.getData().get(0).getConnectID())
+                .createdAt(LocalDateTime.now())
+                .build();
+        log.info("wallet set up {}", wallet);
+        wallet = walletOutputPort.createWallet(wallet);
+
+        wallet.setIdentity(foundLoanee.getUserIdentity().getId());
+        wallet.setCreatedFor(WalletCreatedFor.LOANEE);
+        wallet = walletOutputPort.save(wallet);
+        return wallet;
+    }
+
+
+    private static void setSavedLoanOtherDetails(Loan loan, Loan savedLoan, Loanee foundLoanee, UserIdentity actor, String disbursementRuleId, String referBy, LoanOffer loanOffer) {
+        log.info("Saved loan start date {}", savedLoan.getStartDate());
+        log.info("Saved loan loanee {}", savedLoan.getLoanee());
+        log.info("Saved loan actor {}", savedLoan.getUserIdentity());
+        savedLoan.setStartDate(loan.getStartDate());
+        savedLoan.setLoanee(foundLoanee);
+        savedLoan.setUserIdentity(actor);
+        savedLoan.setActorId(actor.getId());
+        savedLoan.setDisbursementRuleId(disbursementRuleId);
+        savedLoan.setReferredBy(referBy);
+        savedLoan.setLoanAmountApproved(loanOffer.getAmountApproved());
+    }
+
+    private void addDisbursementRule(String disbursementRuleId, Loan savedLoan) throws MeedlException {
+//        if (StringUtils.isNotEmpty(disbursementRuleId)){
+//            log.info("Disbursement rule id was provided");
+//            try {
+//                disbursementRuleUseCase.applyDisbursementRUleOnLoanStart(disbursementRuleId, savedLoan);
+//            } catch (MeedlException e) {
+//                log.warn("Apply disbursement rule failed on start loan error: {}",e.getMessage(), e);
+//                asynchronousNotificationOutputPort
+//                        .notifyMeedlAdminOfApplyDisbursementRuleOnStartLoanFailure(e.getMessage(), savedLoan);
+//            }
+//        }
+    }
+
+
+    private void updateLoanProductOutstandingAmount(LoanOffer loanOffer) throws MeedlException {
         LoanProduct loanProduct = loanProductOutputPort.findLoanProductByLoanOfferId(loanOffer.getId());
         if (ObjectUtils.isEmpty(loanProduct.getTotalOutstandingLoan())){
             loanProduct.setTotalOutstandingLoan(BigDecimal.ZERO);
         }
         loanProduct.setTotalOutstandingLoan(loanProduct.getTotalOutstandingLoan()
+                .add(loanOffer.getAmountApproved()));
+        loanProduct.setTotalAmountAvailable(loanProduct.getTotalAmountAvailable()
+                .subtract(loanOffer.getAmountApproved()));
+        loanProduct.setAvailableAmountToBeDisbursed(loanProduct.getAvailableAmountToBeDisbursed()
+                .subtract(loanOffer.getAmountApproved()));
+        loanProduct.setTotalAmountDisbursed(loanProduct.getTotalAmountDisbursed()
                 .add(loanOffer.getAmountApproved()));
         loanProductOutputPort.save(loanProduct);
     }
@@ -267,7 +280,7 @@ public class LoanService implements CreateLoanProductUseCase, ViewLoanProductUse
     }
 
     private void updateMeedlPortfolio(LoanOffer loanOffer) throws MeedlException {
-        Portfolio portfolio = Portfolio.builder().portfolioName("Meedl").build();
+        Portfolio portfolio = Portfolio.builder().portfolioName(MeedlConstants.MEEDL).build();
         portfolio = portfolioOutputPort.findPortfolio(portfolio);
         portfolio.setDisbursedLoanAmount(
                 portfolio.getDisbursedLoanAmount().add(loanOffer.getAmountApproved()));
@@ -357,6 +370,9 @@ public class LoanService implements CreateLoanProductUseCase, ViewLoanProductUse
         loanMetrics.get().setLoanDisbursalCount(
                 loanMetrics.get().getLoanDisbursalCount() + 1
         );
+        loanMetrics.get().setLoanOfferCount(
+                loanMetrics.get().getLoanOfferCount() - 1
+        );
         if (onboardingMode.equals(OnboardingMode.FILE_UPLOADED_FOR_DISBURSED_LOANS)){
             loanMetrics.get().setUploadedLoanCount(
                     loanMetrics.get().getUploadedLoanCount() + 1
@@ -396,15 +412,13 @@ public class LoanService implements CreateLoanProductUseCase, ViewLoanProductUse
         UserIdentity userIdentity = userIdentityOutputPort.findById(loan.getActorId());
 
         if (userIdentity.getRole().equals(IdentityRole.LOANEE)){
-            return loanOutputPort.findAllLoanDisburedToLoanee(userIdentity.getId(),loan.getPageNumber(),loan.getPageSize());
+            return loanOutputPort.findAllLoanDisbursedToLoanee(userIdentity.getId(),loan.getPageNumber(),loan.getPageSize());
         }
-        if (StringUtils.isNotEmpty(loan.getOrganizationId())) {
-            return loanOutputPort.findAllByOrganizationId(loan.getOrganizationId(), loan.getPageSize(), loan.getPageNumber());
-        }if (StringUtils.isNotEmpty(loan.getLoaneeId())){
+        if (StringUtils.isNotEmpty(loan.getLoaneeId())){
             MeedlValidator.validateUUID(loan.getLoaneeId(),LoaneeMessages.LOANEES_ID_CANNOT_BE_EMPTY.getMessage());
-            return loanOutputPort.findAllLoanDisburedToLoaneeByLoaneeId(loan.getLoaneeId(),loan.getPageSize(), loan.getPageNumber());
+            return loanOutputPort.findAllLoanDisbursedToLoaneeByLoaneeId(loan.getLoaneeId(),loan.getPageSize(), loan.getPageNumber());
         }else {
-            return loanOutputPort.findAllLoan(loan.getPageSize(), loan.getPageNumber());
+            return loanOutputPort.findAllLoan(loan);
         }
     }
 
@@ -430,7 +444,13 @@ public class LoanService implements CreateLoanProductUseCase, ViewLoanProductUse
             OrganizationEmployeeIdentity organizationEmployeeIdentity =
                     organizationEmployeeIdentityOutputPort.findByMeedlUserId(actorId)
                             .orElseThrow(() -> new IdentityException("User is not an employee of this organization"));
-            loanDetailSummary = loaneeLoanDetailsOutputPort.getOrganizationLoanSummary(organizationEmployeeIdentity.getOrganization());
+            if (ObjectUtils.isNotEmpty(loaneeId)) {
+                MeedlValidator.validateUUID(loaneeId,LoaneeMessages.INVALID_LOANEE_ID.getMessage());
+                loanDetailSummary = loaneeLoanDetailsOutputPort.getLoaneeLoanSummaryInOrganization(
+                        organizationEmployeeIdentity.getOrganization(),loaneeId);
+            }else {
+                loanDetailSummary = loaneeLoanDetailsOutputPort.getOrganizationLoanSummary(organizationEmployeeIdentity.getOrganization());
+            }
             log.info("Found organization loan summary {}", loanDetailSummary);
         }
         return loanDetailSummary;
@@ -463,6 +483,63 @@ public class LoanService implements CreateLoanProductUseCase, ViewLoanProductUse
         return loanReferralOutputPort.searchLoanReferrals(request);
     }
 
+    @Override
+    public Page<Loan> searchDisbursedByLoaneeName(Loan loan) throws MeedlException {
+        MeedlValidator.validatePageNumber(loan.getPageNumber());
+        MeedlValidator.validatePageSize(loan.getPageSize());
+        return loanOutputPort.searchLoanByLoaneeName(loan);
+    }
+
+    @Override
+    public Page<Loan> viewAllLoanProgress(String loaneeUserId, int pageSize, int pageNumber) throws MeedlException {
+        MeedlValidator.validateUUID(loaneeUserId,UserMessages.INVALID_USER_ID.getMessage());
+        MeedlValidator.validatePageSize(pageSize);
+        MeedlValidator.validatePageNumber(pageNumber);
+
+
+        Optional<Loanee> loanee = loaneeOutputPort.findByUserId(loaneeUserId);
+        if (loanee.isEmpty()){
+            throw new ResourceNotFoundException("Loanee does not exist");
+        }
+
+        return loanOutputPort.viewAllLoanProgress(loanee.get().getId(),pageSize,pageNumber);
+    }
+
+    @Override
+    public Page<Loan> searchLoanProgress(Loan loan) throws MeedlException {
+        MeedlValidator.validatePageNumber(loan.getPageNumber());
+        MeedlValidator.validatePageSize(loan.getPageSize());
+
+        Optional<Loanee> loanee = loaneeOutputPort.findByUserId(loan.getLoaneeId());
+        if (loanee.isEmpty()){
+            throw new ResourceNotFoundException("Loanee does not exist");
+        }
+        loan.setLoaneeId(loanee.get().getId());
+
+        return loanOutputPort.searchAllLoanProgress(loan);
+    }
+
+    @Override
+    public Loan viewLoanProgress(String loanProgressId) throws MeedlException {
+        MeedlValidator.validateUUID(loanProgressId,"Loan offer id cannot be empty or invalid");
+        Loan foundLoan = loanOutputPort.viewLoanProgress(loanProgressId);
+        List<LoaneeLoanBreakdown> loaneeLoanBreakdowns =
+                loaneeLoanBreakDownOutputPort.findAllLoaneeLoanBreakDownByCohortLoaneeId(foundLoan.getCohortLoaneeId());
+        log.info("Loanee loan breakdowns returned: {}", loaneeLoanBreakdowns);
+        foundLoan.setLoaneeLoanBreakdowns(loaneeLoanBreakdowns);
+        BigDecimal amountReceived = foundLoan.getLoanAmountApproved();
+        if (amountReceived !=  null && amountReceived.compareTo(BigDecimal.ZERO) > 0) {
+            foundLoan.setDebtPercentage(foundLoan.getLoanAmountOutstanding()
+                    .divide(foundLoan.getLoanAmountApproved(), RoundingMode.UP).multiply(BigDecimal.valueOf(100)));
+            foundLoan.setRepaymentRate(foundLoan.getLoanAmountRepaid()
+                    .divide(foundLoan.getLoanAmountApproved(), RoundingMode.UP).multiply(BigDecimal.valueOf(100)));
+        }else {
+            foundLoan.setDebtPercentage(BigDecimal.ZERO);
+            foundLoan.setRepaymentRate(BigDecimal.ZERO);
+        }
+        return foundLoan;
+    }
+
     private String getLoanAccountId(Loanee foundLoanee) throws MeedlException {
         LoaneeLoanAccount loaneeLoanAccount = loaneeLoanAccountOutputPort.findByLoaneeId(foundLoanee.getId());
         log.info("Found loanee account: {}", loaneeLoanAccount);
@@ -471,31 +548,6 @@ public class LoanService implements CreateLoanProductUseCase, ViewLoanProductUse
             throw new LoanException(LoanMessages.LOANEE_ACCOUNT_NOT_FOUND.getMessage());
         }
         return loaneeLoanAccount.getId();
-    }
-
-    @Override
-    public LoanProduct viewLoanProductDetailsById(String loanProductId) throws MeedlException {
-        MeedlValidator.validateUUID(loanProductId, LoanMessages.INVALID_LOAN_PRODUCT_ID.getMessage());
-        log.info("Service level of view loan product {}", loanProductId);
-        LoanProduct loanProduct = loanProductOutputPort.findById(loanProductId);
-        log.info("Updating loan product vendors on the view ");
-        List<Vendor> vendors = loanProductOutputPort.getVendorsByLoanProductId(loanProductId);
-        loanProduct.setVendors(vendors);
-        getLoanProductSponsors(loanProduct);
-        return loanProduct;
-    }
-
-    private void getLoanProductSponsors(LoanProduct loanProduct) throws MeedlException {
-        if (ObjectUtils.isEmpty(loanProduct.getSponsorIds())){
-            log.warn("Loan product has no sponsors");
-            return;
-        }
-        log.info("Updating sponsors list in view loan product");
-        List<Financier> sponsors = new ArrayList<>();
-        for (String financierId : loanProduct.getSponsorIds()){
-            sponsors.add(financierOutputPort.findById(financierId));
-        }
-        loanProduct.setSponsors(sponsors);
     }
 
     @Override
@@ -773,6 +825,10 @@ public class LoanService implements CreateLoanProductUseCase, ViewLoanProductUse
         log.info("Loan offer identity validated : {}", loanOffer);
         LoanOffer foundLoanOffer = loanOfferOutputPort.findLoanOfferById(loanOffer.getId());
         log.info("found Loan offer : {}", foundLoanOffer);
+        if (foundLoanOffer.getLoanOfferStatus().equals(LoanOfferStatus.WITHDRAW)){
+            throw new LoanException("Operation cannot be performed on this loan offer, cause it has been withdraw");
+        }
+
         Optional<Loanee> optionalLoanee = loaneeOutputPort.findByUserId(loanOffer.getUserId());
         log.info("Loan offer: {}", loanOffer);
         if (optionalLoanee.isEmpty()) {
@@ -793,7 +849,7 @@ public class LoanService implements CreateLoanProductUseCase, ViewLoanProductUse
         if (ObjectUtils.isNotEmpty(loaneeLoanAccount)){
             return loaneeLoanAccount;
         }
-        decreaseLoanOfferOnLoanMetrics(foundLoanOffer.getReferredBy());
+//        decreaseLoanOfferOnLoanMetrics(foundLoanOffer.getReferredBy());
         declineLoanOffer(loanee.getUserIdentity(), loanOffer, foundLoanOffer);
         return loaneeLoanAccount;
     }
@@ -813,7 +869,13 @@ public class LoanService implements CreateLoanProductUseCase, ViewLoanProductUse
 
     private void declineLoanOffer(UserIdentity userIdentity, LoanOffer loanOffer, LoanOffer offer) throws MeedlException {
         loanOfferMapper.updateLoanOffer(offer, loanOffer);
-        loanOfferOutputPort.save(offer);
+        offer = loanOfferOutputPort.save(offer);
+        LoanProduct loanProduct = offer.getLoanProduct();
+        log.info("loan product {}",loanProduct);
+        loanProduct.setAvailableAmountToBeOffered(loanProduct.getAvailableAmountToBeOffered()
+                .add(offer.getAmountApproved()));
+        loanProductOutputPort.save(loanProduct);
+
         notifyPortfolioManager(offer, userIdentity);
     }
 
@@ -835,7 +897,7 @@ public class LoanService implements CreateLoanProductUseCase, ViewLoanProductUse
             loaneeLoanAccount = createLoaneeLoanAccount(foundLoanOffer.getLoaneeId());
             log.info("Loanee account is created : {}", loaneeLoanAccount);
         }
-        decreaseLoanOfferOnLoanMetrics(foundLoanOffer.getReferredBy());
+//        decreaseLoanOfferOnLoanMetrics(foundLoanOffer.getReferredBy());
         log.info("done decreasing  : {}", foundLoanOffer);
         return loaneeLoanAccount;
     }
@@ -882,6 +944,10 @@ public class LoanService implements CreateLoanProductUseCase, ViewLoanProductUse
 
     @Override
     public Page<LoanOffer> viewAllLoanOffers(LoanOffer loanOffer) throws MeedlException {
+
+        log.info("Request that got into service organizationId == {} programID == {} pageNumber == {} pageSize == {}",
+                loanOffer.getOrganizationId(),loanOffer.getProgramId(),
+                loanOffer.getPageNumber(),loanOffer.getPageSize());
         UserIdentity userIdentity = userIdentityOutputPort.findById(loanOffer.getUserId());
         if (userIdentity.getRole().equals(IdentityRole.ORGANIZATION_ADMIN)){
            OrganizationEmployeeIdentity organizationEmployeeIdentity =
@@ -891,13 +957,18 @@ public class LoanService implements CreateLoanProductUseCase, ViewLoanProductUse
         }if (userIdentity.getRole().equals(IdentityRole.LOANEE)){
             return loanOfferOutputPort.findAllLoanOfferAssignedToLoanee(userIdentity.getId(),loanOffer.getPageSize(),
                     loanOffer.getPageNumber());
-        }if (ObjectUtils.isNotEmpty(loanOffer.getOrganizationId())){
-            return loanOfferOutputPort.findAllLoanOfferedToLoaneesInOrganization(loanOffer.getOrganizationId(),
-                    loanOffer.getPageSize(),loanOffer.getPageNumber());
         }
-        return loanOfferOutputPort.findAllLoanOffer(loanOffer.getPageSize(),loanOffer.getPageNumber());
+        return loanOfferOutputPort.findAllLoanOffer(loanOffer);
     }
 
+
+    @Override
+    public Page<LoanOffer> searchLoanOffer(LoanOffer loanOffer) throws MeedlException {
+        MeedlValidator.validatePageNumber(loanOffer.getPageNumber());
+        MeedlValidator.validatePageSize(loanOffer.getPageSize());
+        log.info("request that got into service name == {}",loanOffer.getName());
+        return loanOfferOutputPort.searchLoanOffer(loanOffer);
+    }
 
     @Override
     public LoanOffer viewLoanOfferDetails(String actorId, String loanOfferId) throws MeedlException {
@@ -917,46 +988,6 @@ public class LoanService implements CreateLoanProductUseCase, ViewLoanProductUse
                         LoanOfferMessages.LOAN_OFFER_IS_NOT_ASSIGNED_TO_LOANEE.getMessage());
             }
         return loanOffer;
-    }
-
-    @Override
-    public Page<LoanDetail> searchLoan(LoanOffer loanOffer) throws MeedlException {
-        MeedlValidator.validateUUID(loanOffer.getOrganizationId(), OrganizationMessages.INVALID_ORGANIZATION_ID.getMessage());
-        MeedlValidator.validateObjectName(loanOffer.getName(),LoaneeMessages.LOANEE_NAME_CANNOT_BE_EMPTY.getMessage(),"Loan offer");
-        MeedlValidator.validateUUID(loanOffer.getProgramId(),ProgramMessages.INVALID_PROGRAM_ID.getMessage());
-        MeedlValidator.validateObjectInstance(loanOffer.getType(),"Status cannot be empty");
-        MeedlValidator.validatePageSize(loanOffer.getPageSize());
-        MeedlValidator.validatePageNumber(loanOffer.getPageNumber());
-
-        Program program = programOutputPort.findProgramById(loanOffer.getProgramId());
-        OrganizationIdentity organizationIdentity = programOutputPort.findCreatorOrganization(program.getCreatedBy());
-        if(!organizationIdentity.getId().equals(loanOffer.getOrganizationId())) {
-            throw new LoanException("Program not in organization");
-        }
-
-        return searchResult(loanOffer);
-    }
-
-    private Page<LoanDetail> searchResult(LoanOffer loanOffer) throws MeedlException {
-        Page<LoanDetail> loanDetails;
-        if (loanOffer.getType().equals(LoanType.LOAN_OFFER)){
-            Page<LoanOffer> loanOffers = loanOfferOutputPort.searchLoanOffer(loanOffer);
-            loanDetails = loanOffers.map(loanMetricsMapper::mapLoanOfferToLoanLifeCycles);
-            return loanDetails;
-        }
-        else if (loanOffer.getType().equals(LoanType.LOAN_REQUEST)){
-            Page<LoanRequest> loanRequests = loanRequestOutputPort.searchLoanRequest(loanOffer.getProgramId(),
-                    loanOffer.getOrganizationId(), loanOffer.getName(), loanOffer.getPageSize(), loanOffer.getPageNumber());
-            loanDetails = loanRequests.map(loanMetricsMapper::mapLoanRequestToLoanLifeCycles);
-            return loanDetails;
-        }
-        else if (loanOffer.getType().equals(LoanType.LOAN_DISBURSAL)){
-            Page<Loan> loans = loanOutputPort.searchLoan(loanOffer.getProgramId(),
-                    loanOffer.getOrganizationId(), loanOffer.getName(), loanOffer.getPageSize(), loanOffer.getPageNumber());
-            loanDetails = loans.map(loanMetricsMapper::mapToLoans);
-            return loanDetails;
-        }
-        throw new LoanException(loanOffer.getType().name()+" is not a loan type");
     }
 
 
@@ -982,12 +1013,37 @@ public class LoanService implements CreateLoanProductUseCase, ViewLoanProductUse
         MeedlValidator.validateUUID(loanOfferId,"Loan offer id cannot be empty ");
         MeedlValidator.validateObjectInstance(loanOfferStatus,"Loan offer status cannot be empty");
         LoanOffer loanOffer = loanOfferOutputPort.findById(loanOfferId);
+        operationCannotBePerformOnDeclinedLoanOffer(loanOffer);
+        loanOfferAlreadyWithdraw(loanOffer);
         boolean loanHasStarted = loanOutputPort.checkIfLoanHasBeenDisbursedForLoanOffer(loanOffer.getId());
         if (loanHasStarted){
             throw new LoanException("Loan offer has already been disbursed, it can't be withdraw");
         }
         loanOffer.setLoanOfferStatus(loanOfferStatus);
-        return  loanOfferOutputPort.save(loanOffer);
+        loanOffer = loanOfferOutputPort.save(loanOffer);
+        if (loanOfferStatus.equals(LoanOfferStatus.WITHDRAW)){
+            LoanProduct loanProduct = loanOffer.getLoanProduct();
+            loanProduct.setAvailableAmountToBeOffered(loanProduct.getAvailableAmountToBeOffered()
+                    .add(loanOffer.getAmountApproved()));
+            loanProductOutputPort.save(loanProduct);
+        }
+        return loanOffer;
+    }
+
+    private static void loanOfferAlreadyWithdraw(LoanOffer loanOffer) throws LoanException {
+        if (loanOffer.getLoanOfferStatus() != null){
+            if (loanOffer.getLoanOfferStatus().equals(LoanOfferStatus.WITHDRAW)){
+                throw new LoanException("Loan offer has already been withdraw ");
+            }
+        }
+    }
+
+    private static void operationCannotBePerformOnDeclinedLoanOffer(LoanOffer loanOffer) throws LoanException {
+        if(loanOffer.getLoaneeResponse() != null) {
+            if (loanOffer.getLoaneeResponse().equals(LoanDecision.DECLINED)) {
+                throw new LoanException("Operation cannot be performed on this loan offer, cause it has been declined");
+            }
+        }
     }
 
     private Page<LoanDetail> filterResult(LoanOffer loanOffer) throws MeedlException {

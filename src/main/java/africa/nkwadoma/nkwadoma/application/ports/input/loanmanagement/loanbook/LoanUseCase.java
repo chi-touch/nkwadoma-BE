@@ -5,6 +5,7 @@ import africa.nkwadoma.nkwadoma.domain.model.loan.Loan;
 import africa.nkwadoma.nkwadoma.domain.model.loan.LoanDetailSummary;
 import africa.nkwadoma.nkwadoma.domain.model.loan.LoanReferral;
 import africa.nkwadoma.nkwadoma.domain.model.loan.LoaneeLoanDetail;
+import africa.nkwadoma.nkwadoma.domain.model.meedlPortfolio.Portfolio;
 import org.springframework.data.domain.Page;
 
 import java.util.List;
@@ -23,4 +24,12 @@ public interface LoanUseCase {
     Page<LoanReferral> viewAllLoanReferrals(LoanReferral request) throws MeedlException;
 
     Page<LoanReferral> searchLoanReferrals(LoanReferral request) throws MeedlException;
+
+    Page<Loan> searchDisbursedByLoaneeName(Loan loan) throws MeedlException;
+
+    Page<Loan> viewAllLoanProgress(String loaneeUserId, int pageSize, int pageNumber) throws MeedlException;
+
+    Page<Loan> searchLoanProgress(Loan loan) throws MeedlException;
+
+    Loan viewLoanProgress(String loanProgressId) throws MeedlException;
 }

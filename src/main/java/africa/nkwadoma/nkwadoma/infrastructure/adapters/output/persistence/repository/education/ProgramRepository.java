@@ -42,20 +42,18 @@ public interface ProgramRepository extends JpaRepository<ProgramEntity, String> 
                    join ProgramEntity p on p.organizationIdentity.id = o.id
                    left join ProgramLoanDetailEntity pd on pd.program.id = p.id
                        
-                   where o.id = :organizationId    order by p.createdAt asc 
+                   where o.id = :organizationId    order by p.createdAt desc 
     """)
     Page<ProgramProjection> findAllByOrganizationIdentityId(@Param("organizationId") String organizationId, Pageable pageable);
 
 
     @Query("""
-        SELECT COUNT(cle) > 0
+        SELECT COUNT(cle) >= 1
         
         from ProgramEntity p
-             join CohortEntity cohort on cohort.programId = p.id 
+             join CohortEntity cohort on cohort.programId = p.id
              join CohortLoaneeEntity cle on cle.cohort.id = cohort.id
-                     
              where p.id = :programId
-             
         """)
     boolean checkIfLaoneeExistsByProgramId(@Param("programId") String programId);
 }

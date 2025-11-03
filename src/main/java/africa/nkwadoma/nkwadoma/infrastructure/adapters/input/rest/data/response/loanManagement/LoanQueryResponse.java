@@ -23,6 +23,7 @@ public class LoanQueryResponse {
     private String programName;
     private String loaneeId;
     private String cohortId;
+    private String loanOfferId;
     private BigDecimal amountRequested;
     private LocalDateTime offerDate;
     private LocalDateTime startDate;
@@ -38,9 +39,11 @@ public class LoanQueryResponse {
     private String referredBy;
     private LoanRequestStatus status;
     private String image;
+    private String loanTermsAndCondition;
     private int creditScore;
     private BigDecimal loanAmountRequested;
     private BigDecimal loanAmountApproved;
+    private LoanType loanType;
     private LocalDateTime createdDate;
     private LocalDateTime dateTimeOffered;
     private UserIdentityResponse userIdentity;
