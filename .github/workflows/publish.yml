@@ -23,7 +23,7 @@ on:
 
 jobs:
   publish:
-    name: build and push docker image
+    name: publish to docker
     runs-on: ${{ vars.RUNNER_OS }}
     outputs:
       docker_image: ${{ steps.build_docker_image.outputs.docker_image }}
