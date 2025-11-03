@@ -22,7 +22,7 @@ on:
         description: "Docker image and tag"
         value: ${{ jobs.build-and-push-image.outputs.docker_image }}
 
-t jobs:
+jobs:
   build-and-push-image:
     name: build and push ocker image
     runs-on: ${{ vars.RUNNER_OS }}
