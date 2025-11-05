@@ -6,6 +6,10 @@ on:
       image_name: 
         required: true
         type: string
+      jar_artifact:
+        description: "download artifact name"
+        required: true
+        type: string
       environment:
         description: "Target deployment environment" 
         required: true
@@ -31,18 +35,24 @@ jobs:
     #   contents: write
     #   packages: write
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v5
+      - name: download jar
+        uses: actions/download-artifact@v5
         with:
-          fetch-depth: 0
-          persist-credentials: false
+          name: ${{ inputs.jar_artifact }}
+          path: ${{ inputs.jar_artifact }}.jar
 
-      - name: Cache local maven repository
-        uses: actions/cache@v3
-        with:
-          path: ~/.m2
-          key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
-          restore-keys: ${{ runner.os }}-m2
+      # - name: Checkout code
+      #   uses: actions/checkout@v5
+      #   with:
+      #     fetch-depth: 0
+      #     persist-credentials: false
+
+      # - name: Cache local maven repository
+      #   uses: actions/cache@v3
+      #   with:
+      #     path: ~/.m2
+      #     key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
+      #     restore-keys: ${{ runner.os }}-m2
 
       - name: build datetime tag
         id: get_datetime
@@ -59,7 +69,9 @@ jobs:
         id: build_docker_image
         run: |
           echo "building docker image: " ${{ inputs.image_name }}
+          ls ${{ inputs.jar_artifact }}.jar
           docker build \
+          --build-arg JDK_IMAGE=${{ vars.JDK_IMAGE }} \
           -t "${{ inputs.image_name }}:${{inputs.environment}}-${{steps.get_datetime.outputs.date}}" \
           -t "${{inputs.image_name}}:${{inputs.environment}}-${{github.sha}}" .
           docker push -a ${{inputs.image_name}}
