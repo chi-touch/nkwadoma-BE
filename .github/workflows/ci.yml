@@ -191,13 +191,13 @@ jobs:
         if: always() # Ensures cleanup even if tests fail
         run: docker compose -f docker-compose-ci.yml down -v 
 
-      # - name: Publish Surefire Report
-      #   uses: scacap/action-surefire-report@v1
-      #   if: ${{ always() }} # Ensure this step runs even if tests fail
-      #   with:
-      #     report_paths: 'target/surefire-reports/TEST-*.xml' # Adjust glob pattern if needed
-      #     fail_on_test_failures: true
-      #     # github_token: ${{ secrets.GITHUB_TOKEN }}
+      - name: publish surefire report
+        uses: scacap/action-surefire-report@v1
+        if: ${{ always() }} # Ensure this step runs even if tests fail
+        with:
+          report_paths: 'target/surefire-reports/TEST-*.xml' # Adjust glob pattern if needed
+          fail_on_test_failures: true
+          # github_token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: upload jar
         uses: actions/upload-artifact@v4
