@@ -14,7 +14,7 @@
 # Stage 2: Runtime stage
 ARG JDK_IMAGE
 FROM ${JDK_IMAGE}
-# WORKDIR /app
+WORKDIR /app
 # Copy the executable JAR from the build stage
 # COPY --from=build /app/target/*.jar nkwadoma.jar
 COPY ./nkwadoma.jar ./nkwadoma.jar 

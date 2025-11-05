@@ -12,7 +12,14 @@ build:
 push:
 	docker push $(APP_IMAGE):$(CURRENT_DATE)
 
-test:
+publish:
+	act -b --rm \
+	-W .github/workflows/ci.yml \
+	-j test \
+	--artifact-server-path /tmp/artifacts \
+	| tee ci.log
+
+publish:
 	act -b --rm \
 	-W .github/workflows/ci.yml \
 	-j publish \
