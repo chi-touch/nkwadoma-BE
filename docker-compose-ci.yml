@@ -6,15 +6,21 @@ services:
       # args:
       #   USER_UID: ${UID:?ERROR UID NOT SET}
       #   USER_GID: ${GID:?ERROR GID NOT SET}
+      args:
+        - MAVEN_IMAGE=${MAVEN_IMAGE:?ERROR MAVEN_IMAGE NOT SET}
     command:
       - mvn
       - '-B'
-      - clean
-      - test
-      - '-Dspring.profiles.active=dev'
+      # - clean
+      # - test
+      - package
+      # - '-Dspring.profiles.active=dev'
+      - '-Dmaven.test.failure.ignore=true'
+      - '-Djar.finalName=nkwadoma'
+      - '--batch-mode'
     volumes:
-      - '~/.m2:/root/.m2'
-      - './reports:/app/reports'
+      - './.m2:/root/.m2'
+      - './target:/app/target'
     depends_on:
       keycloak:
         condition: service_healthy
@@ -101,6 +107,10 @@ services:
       - 'EMAIL_PASSWORD=${EMAIL_PASSWORD:?ERROR EMAIL_PASSWORD NOT SET}'
       - 'EMAIL_SENDER=${EMAIL_SENDER:?ERROR EMAIL_SENDER NOT SET}'
       - 'FLYWAY_NEEDS_REPAIR=${FLYWAY_NEEDS_REPAIR:-false}'
+      - 'PROD_SUPPORT_FRONTEND_BASE_URL=${PROD_SUPPORT_FRONTEND_BASE_URL:?ERROR PROD_SUPPORT_FRONTEND_BASE_URL NOT SET}'
+      - 'PROD_SUPPORT_FRONTEND_BASE_URL2=${PROD_SUPPORT_FRONTEND_BASE_URL2:?ERROR PROD_SUPPORT_FRONTEND_BASE_URL2 NOT SET}'
+      - 'FRONTEND_BASE_URL=${FRONTEND_BASE_URL:?ERROR FRONTEND_BASE_URL NOT SET}'
+
   db:
     image: '${POSTGRES_IMAGE:?ERROR POSTGRES_IMAGE NOT SET}'
     container_name: '${POSTGRES_HOST:?ERROR POSTGRES_HOST NOT SET}'
@@ -109,7 +119,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-      start_period: 10s
+      start_period: 5s
     ports:
       - ':${POSTGRES_PORT:?ERROR POSTGRES_PORT NOT SET}'
     environment:
@@ -137,6 +147,7 @@ services:
       -c hot_standby_feedback=on
     volumes:
       - './deploy/infra/postgres/conf:/docker-entrypoint-initdb.d'
+
   keycloak:
     image: '${KEYCLOAK_IMAGE:?ERROR KEYCLOAK_IMAGE NOT SET}'
     # entrypoint: ["/opt/keycloak/init-keycloak.sh"]

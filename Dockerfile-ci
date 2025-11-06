@@ -1,4 +1,5 @@
-FROM maven:3.8.7
+ARG MAVEN_IMAGE
+FROM ${MAVEN_IMAGE}
 WORKDIR /app
 COPY pom.xml .
 COPY src ./src

@@ -121,11 +121,17 @@ env:
   SSH_PRIVATE_KEY: ${{ secrets.DOCKER_DEPLOY_SSH_KEY }}
 
   PORT: ${{ vars.API_PORT }}
+
+  PROD_SUPPORT_FRONTEND_BASE_URL: ${{ vars.PROD_SUPPORT_FRONTEND_BASE_URL }}
+  PROD_SUPPORT_FRONTEND_BASE_URL2: ${{ vars.PROD_SUPPORT_FRONTEND_BASE_URL2 }}
+  FRONTEND_BASE_URL: ${{ vars.FRONTEND_BASE_URL }}
   
+  MAVEN_IMAGE: ${{ vars.MAVEN_IMAGE }}
+  JAR_NAME: "nkwadoma"
 
 
 
-jobs:
+jobs: 
   test:
     name: test
     runs-on: ${{ vars.RUNNER_OS }}
@@ -176,22 +182,41 @@ jobs:
           docker compose -f docker-compose-ci.yml up \
           --build --force-recreate --renew-anon-volumes \
           --exit-code-from app-test
+          echo "test run done..."
+          ls -alh target/*.jar
+          cp target/*.jar ${{ env.JAR_NAME }}.jar
+
 
       - name: Stop and remove services (cleanup)
         if: always() # Ensures cleanup even if tests fail
         run: docker compose -f docker-compose-ci.yml down -v 
+
+      - name: publish surefire report
+        uses: scacap/action-surefire-report@v1
+        if: ${{ always() }} # Ensure this step runs even if tests fail
+        with:
+          report_paths: 'target/surefire-reports/TEST-*.xml' # Adjust glob pattern if needed
+          fail_on_test_failures: true
+          # github_token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: upload jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.JAR_NAME }}
+          path: ${{ env.JAR_NAME }}.jar
 
   lint:
     name: lint
     uses: ./.github/workflows/lint.yml
 
   publish:
-    # name: publish-image
+    name: publish-image
     needs: test
     uses: ./.github/workflows/publish.yml
     with: 
       image_name: ${{ vars.DOCKER_IMAGE_NAME }}
-      environment: "prod"
+      jar_artifact: "nkwadoma" # ${{ env.JAR_NAME }}
+      environment: "dev"
     secrets:
       registry_username: ${{ vars.GHCR_USER }}
       registry_password: ${{ secrets.GHCR_PUSH_TOKEN }}
