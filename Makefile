@@ -12,5 +12,19 @@ build:
 push:
 	docker push $(APP_IMAGE):$(CURRENT_DATE)
 
+publish:
+	act -b --rm \
+	-W .github/workflows/ci.yml \
+	-j test \
+	--artifact-server-path /tmp/artifacts \
+	| tee ci.log
+
+publish:
+	act -b --rm \
+	-W .github/workflows/ci.yml \
+	-j publish \
+	--artifact-server-path /tmp/artifacts \
+	| tee ci.log
+
 # build-no-cache:
 # 	docker build --no-cache -t ghcr.io/nkwadoma/nkwadoma-fe:$(CURRENT_DATE) .
