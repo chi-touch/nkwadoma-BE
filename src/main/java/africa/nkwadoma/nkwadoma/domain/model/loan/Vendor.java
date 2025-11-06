@@ -1,6 +1,7 @@
 package africa.nkwadoma.nkwadoma.domain.model.loan;
 
 import africa.nkwadoma.nkwadoma.domain.enums.*;
+import africa.nkwadoma.nkwadoma.domain.enums.constants.loan.LoaneeLoanBreakdownMessages;
 import africa.nkwadoma.nkwadoma.domain.exceptions.MeedlException;
 import africa.nkwadoma.nkwadoma.domain.validation.MeedlValidator;
 import lombok.*;
@@ -27,8 +28,15 @@ public class Vendor {
     public void validate() throws MeedlException {
         validateProviderServices();
         log.info("Validating vendor cost of funds {}", this.costOfService);
-        MeedlValidator.validateNegativeAmount(this.costOfService, "Provider cost of service cannot be lesser than zero");
+        validateCostOfService();
 
+    }
+    private void validateCostOfService() throws MeedlException {
+        MeedlValidator.validateBigDecimalDataElement(this.costOfService, "Provider cost of service cannot be lesser than zero");
+        if (this.costOfService.compareTo(BigDecimal.ZERO) < 0) {
+            log.info("{} --- {}", LoaneeLoanBreakdownMessages.AMOUNT_CANNOT_BE_LESS_THAN_ZERO.getMessage(),this.costOfService);
+            throw new MeedlException("Provider cost of service cannot be lesser than zero");
+        }
     }
 
     public void validateId() throws MeedlException {
