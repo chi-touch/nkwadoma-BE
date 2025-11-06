@@ -212,16 +212,16 @@ public class LoanBookValidator {
             return;
         }
 
-        BigDecimal initialDeposit = new BigDecimal(initialDepositString);
-        BigDecimal amountReceived = new BigDecimal(amountReceivedString);
-        if (ObjectUtils.isNotEmpty(initialDeposit) && ObjectUtils.isNotEmpty(amountReceived)) {
-            if (initialDeposit.compareTo(amountReceived) > 0) {
-                log.error("Initial deposit: {} cannot be greater than amount received: {}", initialDeposit, amountReceived);
-                validationErrorMessage.append("Initial deposit cannot be greater than amount received. Row : ")
-                        .append(rowCount)
-                        .append("\n");
-            }
-        }
+//        BigDecimal initialDeposit = new BigDecimal(initialDepositString);
+//        BigDecimal amountReceived = new BigDecimal(amountReceivedString);
+//        if (ObjectUtils.isNotEmpty(initialDeposit) && ObjectUtils.isNotEmpty(amountReceived)) {
+//            if (initialDeposit.compareTo(amountReceived) > 0) {
+//                log.error("Initial deposit: {} cannot be greater than amount received: {}", initialDeposit, amountReceived);
+//                validationErrorMessage.append("Initial deposit cannot be greater than amount received. Row : ")
+//                        .append(rowCount)
+//                        .append("\n");
+//            }
+//        }
     }
     public boolean isValueNotPresentInColumn(String header, int index, String[] values) {
         if (index >= values.length) {
