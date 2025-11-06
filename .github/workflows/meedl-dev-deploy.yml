@@ -44,8 +44,11 @@ jobs:
         uses: aws-actions/amazon-ecr-login@v1
 
       - name: Build Docker image
-        run: docker build -t meedl-dev:$GITHUB_SHA -f Dockerfile .
-
+        run: |
+          docker build \
+          --build-arg MAVEN_IMAGE=${MAVEN_IMAGE} \
+          --build-arg JDK_IMAGE=${JDK_IMAGE} \
+          -t venture-marker:$GITHUB_SHA .
       - name: Tag Docker image
         run: |
           DOCKER_TAG=${{ env.REPO_URL }}:alpha
