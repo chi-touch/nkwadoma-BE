@@ -623,18 +623,23 @@ public class AsynchronousNotificationAdapter implements AsynchronousNotification
     }
 
     private static String getContentDetailForPmOnStartLoan(Loan savedLoan, UserIdentity userIdentity) {
-        String contentDetail = String.format(
+        return String.format(
                 """
                This is to inform you that a new loan has officially started for a loanee under the organization %s.
             
             
+            
                 Loan Details:
                 
-                - Loanee Name: %s %s
+                
+                - Loanee Name: %s
+
                 
                 - Loanee Email: %s 
                  
+                 
                 - Organization: %s  
+                
                 
                 - Loan Start Date: %s  
                 
@@ -642,15 +647,13 @@ public class AsynchronousNotificationAdapter implements AsynchronousNotification
                 Kindly take note of this update and monitor the loan’s progress through the portfolio dashboard as part of your oversight responsibilities.
 
                 """,
+                savedLoan.getReferredBy(),
                 userIdentity.getFullName(),
-                savedLoan.getReferredBy(), // Organization name
-                savedLoan.getLoanee().getUserIdentity().getFirstName(),
-                savedLoan.getLoanee().getUserIdentity().getLastName(),
                 savedLoan.getLoanee().getUserIdentity().getEmail(),
                 savedLoan.getReferredBy(),
                 savedLoan.getStartDate()
+
         );
-        return contentDetail;
     }
 
     private void sendOrganizationNotificationOnStartLoan(Loan savedLoan) throws MeedlException {

@@ -19,44 +19,44 @@ Here’s the standard structure you should use for each environment variable:
 
 🛡️ Keycloak Configuration & OAuth2 Security
 
-| Variable             | Description                                                                                                | Default Value | Required | Example                            |
-| -------------------- | ---------------------------------------------------------------------------------------------------------- | ------------- | -------- | ---------------------------------- |
-| `KEYCLOAK_SERVER`    | The base URL of the Keycloak authentication server used for user login and token validation.               | None          |`http://localhost:8090`         |
-| `KEYCLOAK_USERNAME`  | The admin or service account username used to authenticate with Keycloak for administrative or API operations. | None          |`admin`                         |
-| `KEYCLOAK_PASSWORD`  | The password for the Keycloak admin or service account user.                                               | None          |`admin123`                      |
-| `KEYCLOAK_REALM`     | The Keycloak realm name that the application belongs to. Defines the security domain for users and clients. | None          |`nkwadoma-realm`                |
-| `KEYCLOAK_CLIENT_ID` | The client ID registered in Keycloak that represents this Spring Boot application.                         | None          |`nkwadoma-api`                  |
+| Variable             | Description                                                                                                | Default Value | Required                               | Example                            |
+| -------------------- | ---------------------------------------------------------------------------------------------------------- | ------------- |----------------------------------------| ---------------------------------- |
+| `KEYCLOAK_SERVER`    | The base URL of the Keycloak authentication server used for user login and token validation.               | None          | `http://localhost:8080`                |
+| `KEYCLOAK_USERNAME`  | The admin or service account username used to authenticate with Keycloak for administrative or API operations. | None          | `admin`                                |
+| `KEYCLOAK_PASSWORD`  | The password for the Keycloak admin or service account user.                                               | None          | `admin123`                             |
+| `KEYCLOAK_REALM`     | The Keycloak realm name that the application belongs to. Defines the security domain for users and clients. | None          | `nkwadoma-realm`                       |
+| `KEYCLOAK_CLIENT_ID` | The client ID registered in Keycloak that represents this Spring Boot application.                         | None          | `nkwadoma-api`                         |
 | `KEYCLOAK_CLIENT_SECRET` | The secret associated with the Keycloak client (used for confidential clients).                            | None          | `e4a12b1f-89a4-4eab-93f9-7d08d8a5d3c2` |
-| `PREFERRED_USERNAME` | Specifies the Keycloak user attribute to treat as the principal username in authentication.                   | `preferred_username` | `email`                            |
+| `PREFERRED_USERNAME` | Specifies the Keycloak user attribute to treat as the principal username in authentication.                   | `preferred_username` | `email`                                |
 
 
 🧩 Prembly Integration
 
-| Variable           | Description                                                                                                                                      | Default Value                                       | Example                                                |
-| ------------------ |--------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------|--------------------------------------------------------|
-| `PREMBLY_BASE_URL` | Base API endpoint for Prembly’s IdentityPass verification services.                                                                              | `https://api.prembly.com/identitypass/verification` | `https://api.prembly.com/identitypass/verification`    |
-| `PREMBLY_LIVE_APP_ID` | The application ID used for authenticating requests to the Prembly API.                                                                          | None                                                | `H3je1ce3-838j-ex9M-a744-0c28a50393r4`                 |
-| `PREMBLY_LIVE_APP_KEY` | The secret key used to securely authenticate with the Prembly API. For production use live credentisal but for test environment use sand box key | `None                                               | `live_sk_R3alAPIKe.....` `sandbox_sk_RXvP6AphGtLKa...` |
+| Variable           | Description                                                                                                                                      | Default Value | Example                       |
+| ------------------ |--------------------------------------------------------------------------------------------------------------------------------------------------|--------------|-------------------------------|
+| `PREMBLY_BASE_URL` | Base API endpoint for Prembly’s IdentityPass verification services.                                                                              | None         | `https://api.prembly.com/`    |
+| `PREMBLY_LIVE_APP_ID` | The application ID used for authenticating requests to the Prembly API.                                                                          | None         | `H3je1ce3-838j-ex9M-a744-0c28a50393r4` |
+| `PREMBLY_LIVE_APP_KEY` | The secret key used to securely authenticate with the Prembly API. For production use live credentisal but for test environment use sand box key | None         | `live_sk_R3alAPIKe.....` `sandbox_sk_RXvP6AphGtLKa...` |
 
 📧 Email Configuration
 
-| Variable     | Description                                                    | Default Value | Example            |
-| ------------ | -------------------------------------------------------------- | ------------- | ------------------ |
-| `EMAIL_HOST` | SMTP mail server host address used for sending emails.         | None          | `smtp.gmail.com`   |
-| `EMAIL_PORT` | Port number for the SMTP mail server.                          | None          | `587`              |
-| `EMAIL_USERNAME` | Username or email address for SMTP authentication.             | None          | `noreply@nkwadoma.com` |
-| `EMAIL_PASSWORD` | Password or app-specific key for the SMTP email account.       | None          | `your-email-password` |
-| `EMAIL_SENDER` | The display email address used in the “From” field of sent emails. | None          | `support@nkwadoma.com` |
+| Variable     | Description                                                    | Default Value | Example                  |
+| ------------ | -------------------------------------------------------------- | ------------- |--------------------------|
+| `EMAIL_HOST` | SMTP mail server host address used for sending emails.         | None          | `smtp.gmail.com`         |
+| `EMAIL_PORT` | Port number for the SMTP mail server.                          | None          | `587`                    |
+| `EMAIL_USERNAME` | Username or email address for SMTP authentication.             | None          | `noreply@backenddev.com` |
+| `EMAIL_PASSWORD` | Password or app-specific key for the SMTP email account.       | None          | `your-email-password`    |
+| `EMAIL_SENDER` | The display email address used in the “From” field of sent emails. | None          | `support@backenddev.com`   |
 
 🏦 Credit Registry Integration
 
-| Variable                     | Description                                                               | Default Value | Example                             |
-| ---------------------------- |---------------------------------------------------------------------------| --------- |-------------------------------------|
-| `CREDIT_REGISTRY_EMAIL_ADDRESS` | Registered email address for authenticating with the Credit Registry API. | None      | `apiuser@creditregistry.com`        |
-| `CREDIT_REGISTRY_SUBSCRIBERID` | Unique subscriber ID assigned by Credit Registry for API access.          | None      | `SUB-123456-ID`                     |
-| `CREDIT_REGISTRY_AGENT_PASSWORD` | Authentication password for Credit Registry API access.                   | None      | `CR@g49tPass123`                    |
-| `CREDIT_REGISTRY_URL`        | Base URL for Credit Registry API endpoints.                               | None      | `https://api.creditregistry.com/v2` |
-| `TEST_BVN_VALUE`             | Sample BVN used for sandbox integration testing only.                     | 22200085865          | `12345678901`                       |
+| Variable                     | Description                                                               | Default Value | Example                           |
+| ---------------------------- |---------------------------------------------------------------------------| --------- |-----------------------------------|
+| `CREDIT_REGISTRY_EMAIL_ADDRESS` | Registered email address for authenticating with the Credit Registry API. | None      | `apiuser@creditregistry.com`      |
+| `CREDIT_REGISTRY_SUBSCRIBERID` | Unique subscriber ID assigned by Credit Registry for API access.          | None      | `SUB-123456-ID`                   |
+| `CREDIT_REGISTRY_AGENT_PASSWORD` | Authentication password for Credit Registry API access.                   | None      | `CR@g49tPass123`                  |
+| `CREDIT_REGISTRY_URL`        | Base URL for Credit Registry API endpoints.                               | None      | `https://api.creditregistry.com/` |
+| `TEST_BVN_VALUE`             | Sample BVN used for sandbox integration testing only.                     | 22200085865          | `12345678901`                     |
 
 🔐 JWT & Encryption
 

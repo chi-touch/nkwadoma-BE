@@ -14,7 +14,6 @@ public class LocalPatterns implements AllowedHost{
     private String[] allowedOrigins;
     @Override
     public String[] getPatterns() {
-        System.out.println("Wig of seed : "+Arrays.toString(allowedOrigins));
         return allowedOrigins;
     }
 }
