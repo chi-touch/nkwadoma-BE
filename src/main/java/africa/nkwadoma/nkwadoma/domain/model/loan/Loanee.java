@@ -15,12 +15,14 @@ import africa.nkwadoma.nkwadoma.domain.model.identity.UserIdentity;
 import africa.nkwadoma.nkwadoma.domain.model.loan.loanBook.RepaymentHistory;
 import africa.nkwadoma.nkwadoma.domain.validation.MeedlValidator;
 import lombok.*;
+import lombok.extern.slf4j.Slf4j;
 
 import java.math.BigDecimal;
 import java.time.*;
 import java.time.LocalDateTime;
 import java.util.List;
 
+@Slf4j
 @Setter
 @Getter
 @ToString
@@ -86,6 +88,7 @@ public class Loanee {
         MeedlValidator.validateObjectInstance(userIdentity, IdentityMessages.USER_IDENTITY_CANNOT_BE_NULL.getMessage());
         MeedlValidator.validateDataElement(userIdentity.getFirstName(), "User first name is required.");
         MeedlValidator.validateDataElement(userIdentity.getLastName(), "User last name is required.");
+        log.info("user identity email validated {}", userIdentity.getEmail());
         MeedlValidator.validateEmail(userIdentity.getEmail());
         MeedlValidator.validateUUID(userIdentity.getCreatedBy(), "Id of actor performing this action is required.");
     }

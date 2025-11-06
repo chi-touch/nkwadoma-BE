@@ -496,8 +496,8 @@ public class LoanBookService implements LoanBookUseCase {
             try {
                 saveUploadedUserIdentity(cohortLoanee);
                 log.info("Loanee loan details before saving in add loanee to cohort on upload {}", cohortLoanee.getLoaneeLoanDetail());
+                log.info("The user being up loaded is {}", cohortLoanee.getLoanee().getUserIdentity());
                 LoaneeLoanDetail savedLoaneeLoanDetail = loaneeLoanDetailsOutputPort.save(cohortLoanee.getLoaneeLoanDetail());
-                cohortLoanee.setLoaneeLoanDetail(savedLoaneeLoanDetail);
                 log.info("Loanee's loan details after saving in file upload {}", savedLoaneeLoanDetail);
                 cohortLoanee.setLoaneeLoanDetail(savedLoaneeLoanDetail);
 
@@ -533,11 +533,13 @@ public class LoanBookService implements LoanBookUseCase {
     }
 
     private Loanee getSavedLoanee(CohortLoanee cohortLoanee) throws MeedlException {
-        Optional<Loanee> optionalLoaneeFound = loaneeOutputPort.findByUserId(cohortLoanee.getLoanee().getUserIdentity().getId());
-        if (optionalLoaneeFound.isPresent()){
-            log.info("Loanee been uploaded exist previously as a loanee ");
-            cohortLoanee.getLoanee().setId(optionalLoaneeFound.get().getId());
-            return cohortLoanee.getLoanee();
+        if (StringUtils.isNotEmpty(cohortLoanee.getLoanee().getUserIdentity().getId())) {
+            Optional<Loanee> optionalLoaneeFound = loaneeOutputPort.findByUserId(cohortLoanee.getLoanee().getUserIdentity().getId());
+            if (optionalLoaneeFound.isPresent()) {
+                log.info("Loanee been uploaded exist previously as a loanee ");
+                cohortLoanee.getLoanee().setId(optionalLoaneeFound.get().getId());
+                return cohortLoanee.getLoanee();
+            }
         }
         Loanee loanee = loaneeOutputPort.save(cohortLoanee.getLoanee());
         setUpLoaneeLoanAggregate(loanee);
