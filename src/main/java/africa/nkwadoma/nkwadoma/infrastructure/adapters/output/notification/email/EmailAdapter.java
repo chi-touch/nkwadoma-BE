@@ -154,7 +154,7 @@ public class EmailAdapter implements EmailOutputPort {
         context.setVariable(ContextMessages.CONTEXT_FIRST_NAME.getMessage(), loan.getLoanee().getUserIdentity().getFirstName());
         context.setVariable(ContextMessages.CONTEXT_ORGANIZATION_NAME.getMessage(), loan.getReferredBy());
         context.setVariable(ContextMessages.CONTEXT_START_DATE.getMessage(), loan.getStartDate());
-        context.setVariable(ContextMessages.CONTEXT_TOKEN.getMessage(), link);
+        context.setVariable(ContextMessages.CONTEXT_LINK.getMessage(), link);
         return context;
     }
 
