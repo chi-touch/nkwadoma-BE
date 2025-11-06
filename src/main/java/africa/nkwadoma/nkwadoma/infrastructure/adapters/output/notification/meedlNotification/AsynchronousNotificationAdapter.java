@@ -718,11 +718,15 @@ public class AsynchronousNotificationAdapter implements AsynchronousNotification
             
                 Loan Details:
                 
+                
                 - Amount approved: %s
+                
                 
                 - Organization: %s
                 
+                
                 - Start Date: %s
+            
             
                 You can now view and manage your loan directly from your Meedl dashboard. 
                  
@@ -748,10 +752,10 @@ public class AsynchronousNotificationAdapter implements AsynchronousNotification
                 savedLoan.getLoanAmountApproved(),
                 savedLoan.getLoanee().getUserIdentity().getFirstName(),
                 savedLoan.getLoanee().getUserIdentity().getLastName(),
-                savedLoan.getReferredBy(),                                // Organization name
-                savedLoan.getStartDate(),               // Loan start date
-                savedLoan.getReferredBy(),                                // Repeat for clarity
-                savedLoan.getStartDate()                // Optional second mention
+                savedLoan.getReferredBy(),
+                savedLoan.getStartDate().toLocalDate(),
+                savedLoan.getReferredBy(),
+                savedLoan.getStartDate()
         );
         return contentDetail;
     }
