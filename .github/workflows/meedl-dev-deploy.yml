@@ -48,11 +48,11 @@ jobs:
           docker build \
           --build-arg MAVEN_IMAGE=${MAVEN_IMAGE} \
           --build-arg JDK_IMAGE=${JDK_IMAGE} \
-          -t meedl-dev:$GITHUB_SHA .
+          -t meedl:$GITHUB_SHA .
       - name: Tag Docker image
         run: |
           DOCKER_TAG=${{ env.REPO_URL }}:alpha
-          docker tag meedl-dev:$GITHUB_SHA $DOCKER_TAG
+          docker tag meedl:$GITHUB_SHA $DOCKER_TAG
           echo "DOCKER_TAG=$DOCKER_TAG" >> $GITHUB_ENV
 
       - name: Push Docker image to Amazon ECR
