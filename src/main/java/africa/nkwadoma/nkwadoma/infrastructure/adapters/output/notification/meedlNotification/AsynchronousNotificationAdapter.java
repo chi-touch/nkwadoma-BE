@@ -651,7 +651,7 @@ public class AsynchronousNotificationAdapter implements AsynchronousNotification
                 userIdentity.getFullName(),
                 savedLoan.getLoanee().getUserIdentity().getEmail(),
                 savedLoan.getReferredBy(),
-                savedLoan.getStartDate()
+                savedLoan.getStartDate().toLocalDate()
 
         );
     }
@@ -682,47 +682,53 @@ public class AsynchronousNotificationAdapter implements AsynchronousNotification
     private static String getContentDetailForOrganizationLoanStart(Loan savedLoan, OrganizationEmployeeIdentity organizationEmployeeIdentity) {
         return String.format(
                 """
-                We are pleased to inform you that the loan for your loanee %s %s (%s) has officially started on %s through the Meedl Loan Management System.
+                We are pleased to inform you that the loan for your loanee %s (%s) has officially started on %s through the Meedl Loan Management System.
                 
             
                 Loan Details:
                 
-                - Loanee Name: %s %s
+                
+                - Loanee Name: %s
+                
                 
                 - Loanee Email: %s
                 
+                
                 - Organization: %s
+                
                 
                 - Loan Start Date: %s
                 
             
                 You can track this loan and monitor its progress via your Meedl organization dashboard underLoans .
                 """,
-                savedLoan.getLoanee().getUserIdentity().getFirstName(),
-                savedLoan.getLoanee().getUserIdentity().getLastName(),
+                savedLoan.getLoanee().getUserIdentity().getFullName(),
                 savedLoan.getLoanee().getUserIdentity().getEmail(),
-                savedLoan.getStartDate(),
-                savedLoan.getLoanee().getUserIdentity().getFirstName(),
-                savedLoan.getLoanee().getUserIdentity().getLastName(),
+                savedLoan.getStartDate().toLocalDate(),
+                savedLoan.getLoanee().getUserIdentity().getFullName(),
                 savedLoan.getLoanee().getUserIdentity().getEmail(),
                 savedLoan.getReferredBy(),
-                savedLoan.getStartDate()
+                savedLoan.getStartDate().toLocalDate()
         );
     }
 
     private static String getContentDetailForLoaneeStartLoanNotification(Loan savedLoan) {
-        String contentDetail = String.format(
+        return String.format(
                 """
-               We are pleased to inform you that your loan with **%s** has officially started on %s through the Meedl Loan Management System.
+               We are pleased to inform you that your loan with %s has officially started on %s through the Meedl Loan Management System.
             
             
                 Loan Details:
                 
+                
                 - Amount approved: %s
+                
                 
                 - Organization: %s
                 
+                
                 - Start Date: %s
+            
             
                 You can now view and manage your loan directly from your Meedl dashboard. 
                  
@@ -745,15 +751,12 @@ public class AsynchronousNotificationAdapter implements AsynchronousNotification
             
                 Please ensure timely repayments according to your loan terms to maintain eligibility for future financing.
                 """,
+                savedLoan.getReferredBy(),
+                savedLoan.getStartDate().toLocalDate(),
                 savedLoan.getLoanAmountApproved(),
-                savedLoan.getLoanee().getUserIdentity().getFirstName(),
-                savedLoan.getLoanee().getUserIdentity().getLastName(),
-                savedLoan.getReferredBy(),                                // Organization name
-                savedLoan.getStartDate(),               // Loan start date
-                savedLoan.getReferredBy(),                                // Repeat for clarity
-                savedLoan.getStartDate()                // Optional second mention
+                savedLoan.getReferredBy(),
+                savedLoan.getStartDate().toLocalDate()
         );
-        return contentDetail;
     }
 
     private void sendLoaneeStartLoanNotification(Loan savedLoan) throws MeedlException {

@@ -154,8 +154,8 @@ public class LoanBookValidator {
     }
 
     private void validateAmountRequestedAndAmountReceived(String amountRequested, String amountReceived, int rowCount) {
-        BigDecimal convertedAmountRequested = new BigDecimal(amountRequested);
-        BigDecimal convertedAmountReceived = new BigDecimal(amountReceived);
+        BigDecimal convertedAmountRequested = new BigDecimal(amountRequested.replace(",",""));
+        BigDecimal convertedAmountReceived = new BigDecimal(amountReceived.replace(",", ""));
         if (convertedAmountReceived.compareTo(convertedAmountRequested) > 0){
             log.info("Amount received {} is greater than amount requested {} ",amountReceived, amountRequested);
             validationErrorMessage.append(" Amount received is greater than amount requested for row : ")
